@@ -1,0 +1,324 @@
+package com.antdm.showcase
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import com.antdm.compose.*
+import com.antdm.compose.internal.PlatformBack
+import com.antdm.compose.locale.enUS
+import com.antdm.compose.theme.AntTheme
+
+private enum class SamplePage(val title: String, val icon: String) {
+    Home("Home", "home"),
+    Icons("Icons", "appstore"),
+    Colors("Colors", "bg-colors"),
+    Typography("Typography", "font-size"),
+    Settings("Settings", "setting"),
+}
+
+private val DemosByTitle by lazy { Demos.all.associateBy(Demo::title) }
+
+private val Groups by lazy {
+    listOf("Display & feedback" to Demos.uiViews, "Inputs & selection" to Demos.uiControls,
+        "Layout & utilities" to Demos.others, "Navigation & bars" to Demos.uiBars)
+}
+
+/** A library explorer with the Miuix sample's top-level navigation structure. */
+@Composable
+fun AntSampleApp() {
+    var selected by rememberSaveable { mutableStateOf(SamplePage.Home.name) }
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var showDescriptions by rememberSaveable { mutableStateOf(true) }
+    var showBadge by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val pages = rememberSaveableStateHolder()
+    val page = SamplePage.valueOf(selected)
+    AntProvider(locale = enUS) {
+        val theme = AntTheme.current
+        BoxWithConstraints(
+            Modifier.fillMaxSize().background(theme.fillBase)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+        ) {
+            val useRail = maxWidth >= 720.dp
+            val showPage: @Composable (SamplePage) -> Unit = { current ->
+                pages.SaveableStateProvider(current.name) {
+                    when (current) {
+                        SamplePage.Home -> HomePage(search, { search = it }, showDescriptions) { detail = it }
+                        SamplePage.Icons -> IconsPage()
+                        SamplePage.Colors -> ColorsPage()
+                        SamplePage.Typography -> TypographyPage()
+                        SamplePage.Settings -> SettingsPage(showDescriptions, { showDescriptions = it }, showBadge, { showBadge = it })
+                    }
+                }
+            }
+            PageTransition(
+                destination = detail,
+                depth = { if (it == null) 0 else 1 },
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            ) { visibleDetail ->
+                val demo = visibleDetail?.let(DemosByTitle::get)
+                Column(Modifier.fillMaxSize().background(theme.fillBase)) {
+                    NavBar(
+                        title = demo?.title ?: page.title,
+                        onBack = if (demo != null) ({ detail = null }) else null,
+                    )
+                    Divider()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (demo != null) {
+                            Box(Modifier.fillMaxSize().background(theme.fillBase)) { demo.content?.invoke() }
+                        } else if (useRail) {
+                            Row(Modifier.fillMaxSize()) {
+                                Column(Modifier.width(theme.listItemHeight * 4).fillMaxHeight().background(theme.fillBase)) {
+                                    ListHeader("Ant Design")
+                                    SamplePage.entries.forEach { item ->
+                                        ListItem(
+                                            onPress = { selected = item.name },
+                                            backgroundColor = if (item == page) theme.fillBody else theme.fillBase,
+                                            thumb = { Icon(item.icon, Modifier.padding(end = theme.hSpacingMd), color = theme.brandPrimary) },
+                                        ) { Text(item.title) }
+                                    }
+                                }
+                                Box(Modifier.weight(1f)) { SamplePages(page, showPage) }
+                            }
+                        } else {
+                            TabBar(SamplePage.entries.map { item ->
+                                TabBarItem(
+                                    title = item.title, selected = page == item,
+                                    icon = { tint -> Icon(item.icon, color = tint) },
+                                    badge = if (showBadge && item == SamplePage.Home) DemosByTitle.size else null,
+                                    onPress = { selected = item.name },
+                                    content = {},
+                                )
+                            }, pageContent = { SamplePages(page, showPage) })
+                        }
+                    }
+                }
+            }
+        }
+        PlatformBack(enabled = detail != null) { detail = null }
+    }
+}
+
+/** Warms pages after the first frame and places only the selected page. */
+@Composable
+private fun SamplePages(active: SamplePage, content: @Composable (SamplePage) -> Unit) {
+    val prepared = remember { mutableStateListOf(active) }
+    SideEffect { if (active !in prepared) prepared.add(active) }
+    LaunchedEffect(Unit) {
+        for (page in SamplePage.entries) {
+            if (page !in prepared) {
+                withFrameNanos { }
+                if (page !in prepared) prepared.add(page)
+            }
+        }
+    }
+    val composed = if (active in prepared) prepared.toList() else prepared.toList() + active
+
+    Layout(
+        modifier = Modifier.fillMaxSize(),
+        content = {
+            composed.forEach { page ->
+                key(page) {
+                    Box(Modifier.fillMaxSize()) { content(page) }
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val selected = measurables[composed.indexOf(active)].measure(constraints)
+        layout(selected.width, selected.height) {
+            selected.placeRelative(0, 0)
+        }
+    }
+}
+
+@Composable
+private fun SampleScroll(content: @Composable ColumnScope.() -> Unit) {
+    val theme = AntTheme.current
+    Column(
+        modifier = Modifier.fillMaxSize().background(theme.fillBody)
+            .verticalScroll(rememberScrollState()).padding(bottom = theme.vSpacingLg),
+        content = content,
+    )
+}
+
+@Composable
+private fun SampleGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    List(renderHeader = title, content = content)
+}
+
+@Composable
+private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean, open: (String) -> Unit) {
+    val theme = AntTheme.current
+    val term = query.trim()
+    val matches = remember(term) {
+        Groups.map { (name, entries) ->
+            name to entries.filter { it.title.contains(term, ignoreCase = true) || it.description.contains(term) }
+        }.filter { it.second.isNotEmpty() }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(theme.fillBody),
+        contentPadding = PaddingValues(bottom = theme.vSpacingLg),
+    ) {
+        item(key = "search") {
+            SearchBar(value = query, placeholder = "Find a component", onChange = onQuery)
+        }
+        if (term.isEmpty()) {
+            item(key = "playground") {
+                WhiteSpace()
+                SamplePlayground(open)
+            }
+        }
+        if (matches.isEmpty()) {
+            item(key = "empty") {
+                WhiteSpace()
+                Result(title = "No components found", message = "Try another name or clear the search.")
+            }
+        }
+        for ((group, entries) in matches) {
+            item(key = "group:$group", contentType = "group") { ListHeader(group) }
+            items(entries, key = { "demo:${it.title}" }, contentType = { "demo" }) { demo ->
+                ListItem(
+                    onPress = { open(demo.title) },
+                    arrow = ListArrow.Horizontal,
+                    thumb = { Icon("appstore", size = IconSize.Xs, modifier = Modifier.padding(end = theme.hSpacingMd)) },
+                ) {
+                    Column {
+                        Text(demo.title)
+                        if (captions) Brief(demo.description)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SamplePlayground(open: (String) -> Unit) {
+    val theme = AntTheme.current
+    Card(modifier = Modifier.padding(horizontal = theme.hSpacingLg)) {
+        CardHeader(title = "Component playground")
+        CardBody {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = theme.hSpacingLg, vertical = theme.vSpacingLg),
+                horizontalArrangement = Arrangement.spacedBy(theme.hSpacingMd),
+            ) {
+                Button("Try a form", onPress = { open("Form") }, modifier = Modifier.weight(1f), type = ButtonType.Primary)
+                Button("Open a dialog", onPress = { open("Modal") }, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+private val SampleIcons = listOf(
+    "home", "search", "appstore", "setting", "font-size", "bg-colors", "star", "heart", "like",
+    "user", "team", "mail", "bell", "calendar", "clock-circle", "picture", "camera", "gift",
+    "shopping-cart", "credit-card", "environment", "compass", "filter", "download", "upload",
+    "check-circle", "close-circle", "info-circle", "warning", "question-circle", "arrow-left", "arrow-right",
+)
+
+@Composable
+private fun IconsPage() {
+    val theme = AntTheme.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val icons = remember(query) { SampleIcons.filter { it.contains(query.trim(), ignoreCase = true) } }
+    Column(Modifier.fillMaxSize().background(theme.fillBody)) {
+        SearchBar(value = query, placeholder = "Find an icon", onChange = { query = it })
+        WhiteSpace()
+        if (icons.isEmpty()) {
+            Result(title = "No icons found")
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(theme.listItemHeight * 2),
+                contentPadding = PaddingValues(start = theme.hSpacingLg, end = theme.hSpacingLg, bottom = theme.vSpacingLg),
+                horizontalArrangement = Arrangement.spacedBy(theme.hSpacingMd),
+                verticalArrangement = Arrangement.spacedBy(theme.vSpacingMd),
+            ) {
+                items(icons, key = { it }) { name ->
+                    Column(
+                        Modifier.height(theme.listItemHeight * 2).clip(RoundedCornerShape(theme.radiusMd)).background(theme.fillBase),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(name, color = theme.brandPrimary)
+                        Text(name, Modifier.padding(top = theme.vSpacingSm), style = TextStyle(fontSize = theme.fontSizeCaptionSm, color = theme.colorTextCaption), maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorsPage() {
+    val theme = AntTheme.current
+    SampleScroll {
+        SampleGroup("Brand") {
+            Swatch("Primary", theme.brandPrimary)
+            Swatch("Success", theme.brandSuccess)
+            Swatch("Warning", theme.brandWarning)
+            Swatch("Error", theme.brandError)
+        }
+        SampleGroup("Surface & text") {
+            Swatch("Canvas", theme.fillBody)
+            Swatch("Surface", theme.fillBase)
+            Swatch("Primary text", theme.colorTextBase)
+            Swatch("Secondary text", theme.colorTextCaption)
+        }
+    }
+}
+
+@Composable
+private fun Swatch(name: String, color: Color) {
+    val theme = AntTheme.current
+    val code = listOf(color.red, color.green, color.blue).joinToString("", "#") {
+        (it * 255 + 0.5f).toInt().toString(16).padStart(2, '0').uppercase()
+    }
+    ListItem(
+        text = name, extra = code,
+        thumb = { Box(Modifier.padding(end = theme.hSpacingMd).size(theme.iconSizeMd).background(color, RoundedCornerShape(theme.radiusMd))) },
+    )
+}
+
+@Composable
+private fun TypographyPage() {
+    val theme = AntTheme.current
+    SampleScroll {
+        SampleGroup("Type scale") {
+            listOf("Heading" to theme.fontSizeHeading, "Caption" to theme.fontSizeCaption,
+                "Subheading" to theme.fontSizeSubhead, "Body" to theme.fontSizeBase, "Small" to theme.fontSizeCaptionSm)
+                .forEach { (label, size) ->
+                    ListItem { Text(label, style = TextStyle(fontSize = size, color = theme.colorTextBase)) }
+                }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPage(captions: Boolean, setCaptions: (Boolean) -> Unit, badge: Boolean, setBadge: (Boolean) -> Unit) {
+    SampleScroll {
+        SampleGroup("Catalog") {
+            ListItem(extra = { Switch(checked = captions, onChange = { setCaptions(it) }) }) { Text("Show component descriptions") }
+            ListItem(extra = { Switch(checked = badge, onChange = { setBadge(it) }) }) { Text("Show component count on Home") }
+        }
+        SampleGroup("About") {
+            ListItem(text = "Ant Design Mobile for Compose")
+            ListItem(text = "Component demos", extra = DemosByTitle.size.toString())
+        }
+    }
+}

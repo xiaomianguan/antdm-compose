@@ -26,6 +26,7 @@ kotlin {
             api(libs.compose.animation)
             api(libs.compose.components.resources)
             api(libs.coil.compose)
+            api(libs.kotlinx.datetime)
             implementation(libs.coil.network.ktor3)
         }
         androidMain.dependencies {

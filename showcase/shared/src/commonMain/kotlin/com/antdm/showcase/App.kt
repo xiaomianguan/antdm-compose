@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,10 +33,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.AntProvider
-import com.antdm.compose.Icon
 import com.antdm.compose.List
 import com.antdm.compose.ListArrow
 import com.antdm.compose.ListItem
+import com.antdm.compose.PageTransition
 import com.antdm.compose.SearchBar
 import com.antdm.compose.Text
 import com.antdm.compose.internal.PlatformBack
@@ -52,15 +53,15 @@ fun ShowcaseApp(initial: String? = null) {
     val nav = remember { Navigator().apply { if (initial != null && Demos.all.any { it.title == initial }) push(initial) } }
     val saveable = rememberSaveableStateHolder()
     AntProvider {
-        Column(Modifier.fillMaxSize().background(Color.White)) {
-            val top = nav.stack.lastOrNull()
-            Header(title = top ?: "Ant Design", canGoBack = top != null, onBack = { nav.pop() })
-            Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
-                if (top == null) {
-                    saveable.SaveableStateProvider("home") { Home(onOpen = nav::push) }
-                } else {
-                    val demo = Demos.all.firstOrNull { it.title == top }
-                    androidx.compose.runtime.key(nav.stack.size, top) {
+        PageTransition(nav.stack.toList(), depth = { it.size }, modifier = Modifier.fillMaxSize().background(Color.Black)) { stack ->
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                val top = stack.lastOrNull()
+                Header(title = top ?: "Ant Design", canGoBack = top != null, onBack = { nav.pop() })
+                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
+                    if (top == null) {
+                        saveable.SaveableStateProvider("home") { Home(onOpen = nav::push) }
+                    } else {
+                        val demo = Demos.all.firstOrNull { it.title == top }
                         demo?.content?.invoke() ?: Text("Missing demo: $top")
                     }
                 }
@@ -93,11 +94,11 @@ private val HeaderTitle = TextStyle(color = Color.White, fontSize = 20.sp, fontW
 
 @Composable
 private fun Home(onOpen: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     val regex = remember(text) { runCatching { Regex(text, RegexOption.IGNORE_CASE) }.getOrNull() }
     fun match(d: Demo) = regex?.containsMatchIn(d.title) ?: true
     Column(Modifier.fillMaxSize()) {
-        SearchBar(onChange = { text = it })
+        SearchBar(value = text, onChange = { text = it })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             listOf(
                 "UI Views" to Demos.uiViews,

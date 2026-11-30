@@ -21,10 +21,12 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":antd-mobile"))
+            implementation(libs.kotlinx.serialization.json)
         }
     }
 }
 
 compose.resources {
     packageOfResClass = "com.antdm.showcase.resources"
+    generateResClass = always
 }

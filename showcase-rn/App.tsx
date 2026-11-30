@@ -18,8 +18,14 @@ const headerOptions = (title: string) => ({
 
 function Home({ navigation }: any) {
   const [text, setText] = React.useState('')
-  const regex = new RegExp(String(text), 'i')
-  const filter = (c: DemoEntry) => regex.test(c.title)
+  const regex = React.useMemo(() => {
+    try {
+      return new RegExp(text, 'i')
+    } catch {
+      return null
+    }
+  }, [text])
+  const filter = (c: DemoEntry) => regex?.test(c.title) ?? true
   const sections: [string, DemoEntry[]][] = [
     ['UI Views', UIVIEWS.filter(filter)],
     ['UI Controls', UICONTROLS.filter(filter)],

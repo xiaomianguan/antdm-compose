@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 include(":antd-mobile")
 include(":showcase:shared")
 include(":showcase:android")
+include(":showcase:sample")
 include(":showcase:desktop")

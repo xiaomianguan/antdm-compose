@@ -64,29 +64,35 @@ fun List(
     val theme = AntTheme.current
     List(
         modifier = modifier,
-        header = renderHeader?.let { h ->
-            {
-                Text(
-                    h,
-                    Modifier.fillMaxWidth().padding(
-                        start = theme.hSpacingLg, end = theme.hSpacingLg,
-                        top = theme.vSpacingLg, bottom = theme.vSpacingMd,
-                    ),
-                    style = ListStyles.header(),
-                )
-            }
-        },
-        footer = renderFooter?.let { f ->
-            {
-                Text(
-                    f,
-                    Modifier.fillMaxWidth().padding(horizontal = theme.hSpacingLg, vertical = theme.vSpacingMd),
-                    style = ListStyles.header(),
-                )
-            }
-        },
+        header = renderHeader?.let { h -> { ListHeader(h) } },
+        footer = renderFooter?.let { f -> { ListFooter(f) } },
         backgroundColor = backgroundColor,
         content = content,
+    )
+}
+
+/** The caption-styled string header of a [List] (RN `renderHeader="..."`). */
+@Composable
+fun ListHeader(text: String, modifier: Modifier = Modifier) {
+    val theme = AntTheme.current
+    Text(
+        text,
+        modifier.fillMaxWidth().padding(
+            start = theme.hSpacingLg, end = theme.hSpacingLg,
+            top = theme.vSpacingLg, bottom = theme.vSpacingMd,
+        ),
+        style = ListStyles.header(),
+    )
+}
+
+/** The caption-styled string footer of a [List] (RN `renderFooter="..."`). */
+@Composable
+fun ListFooter(text: String, modifier: Modifier = Modifier) {
+    val theme = AntTheme.current
+    Text(
+        text,
+        modifier.fillMaxWidth().padding(horizontal = theme.hSpacingLg, vertical = theme.vSpacingMd),
+        style = ListStyles.header(),
     )
 }
 

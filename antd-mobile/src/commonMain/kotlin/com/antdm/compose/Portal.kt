@@ -32,13 +32,12 @@ class PortalHostState {
     }
 
     internal val entries = mutableStateListOf<Entry>()
-    private var nextKey = 0
 
     /** Mounts [content] above everything; returns the key needed by [remove]. */
     fun add(content: @Composable () -> Unit): Int = mount(content, null)
 
     internal fun mount(content: @Composable () -> Unit, context: CompositionLocalContext?): Int {
-        val k = nextKey++
+        val k = Portal.allocateKey()
         entries.add(Entry(k, content, context))
         return k
     }
@@ -64,6 +63,9 @@ val LocalPortalHost = staticCompositionLocalOf<PortalHostState?> { null }
  */
 object Portal {
     private val hosts = mutableListOf<PortalHostState>()
+    private var nextKey = 0
+
+    internal fun allocateKey(): Int = nextKey++
 
     internal fun attach(host: PortalHostState) { hosts.add(host) }
     internal fun detach(host: PortalHostState) { hosts.remove(host) }
