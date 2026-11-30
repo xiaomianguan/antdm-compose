@@ -5,8 +5,3 @@ local.properties
 .kotlin/
 *.iml
 .DS_Store
-showcase-rn/node_modules/
-showcase-rn/android/app/build/
-showcase-rn/android/build/
-showcase-rn/android/.gradle/
-showcase-rn/android/app/.cxx/

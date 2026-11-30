@@ -14,12 +14,10 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 /** Runs the showcase's public navigation and Compose semantics on an Android device. */
 class ShowcaseSmokeInstrumentation : Instrumentation() {
-    private var testReactNative = false
     private var interactionsOnly = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
-        testReactNative = arguments?.getString("reactNative") == "true"
         interactionsOnly = arguments?.getString("interactionsOnly") == "true"
         start()
     }
@@ -105,7 +103,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             withDemo("SwipeAction") {
                 awaitText("SwipeAction")
                 val actionLabel = "Show right actions"
-                val row = visibleNodes(targetContext.packageName).first { node ->
+                val row = visibleNodes().first { node ->
                     node.actionList.any { it.label?.toString() == actionLabel }
                 }
                 val bounds = Rect().also(row::getBoundsInScreen)
@@ -130,12 +128,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 clickText("重置")
                 awaitMissing("地址不能为空")
             }
-            val reference = if (testReactNative) {
-                checkReactNative()
-                " React Native Pagination accepted input."
-            } else ""
             val coverage = if (interactionsOnly) "" else "Opened ${demos.size} Compose demos. "
-            result.putString("stream", "\n${coverage}Passed 15 targeted behavior checks.$reference\n")
+            result.putString("stream", "\n${coverage}Passed 15 targeted behavior checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
             result.putString("stream", "\n${failure.stackTraceToString()}")
@@ -167,25 +161,10 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         }
     }
 
-    private fun checkReactNative() {
-        withDemo("Pagination") {
-            awaitText("Pagination")
-            val target = "com.antdm.showcase.rn"
-            targetContext.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("antdshowcase://Pagination"))
-                    .setClassName(target, "$target.MainActivity")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            awaitText("Pagination", expectedPackage = target)
-            clickText("下一步", expectedPackage = target)
-            awaitText("2", expectedPackage = target)
-        }
-    }
-
     private fun awaitMissing(text: String) {
         val deadline = SystemClock.uptimeMillis() + 5_000
         while (SystemClock.uptimeMillis() < deadline) {
-            val nodes = visibleNodes(targetContext.packageName)
+            val nodes = visibleNodes()
             if (nodes.isNotEmpty() && nodes.none { it.text?.toString() == text }) return
             SystemClock.sleep(50)
         }
@@ -205,8 +184,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         }
     }
 
-    private fun clickText(text: String, expectedPackage: String = targetContext.packageName) {
-        var node: AccessibilityNodeInfo? = awaitText(text, expectedPackage)
+    private fun clickText(text: String) {
+        var node: AccessibilityNodeInfo? = awaitText(text)
         while (node != null) {
             if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
             node = node.parent
@@ -214,11 +193,11 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         error("No clickable node for '$text'")
     }
 
-    private fun awaitText(text: String, expectedPackage: String = targetContext.packageName): AccessibilityNodeInfo {
+    private fun awaitText(text: String): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 5_000
         var visibleText = emptyList<String>()
         while (SystemClock.uptimeMillis() < deadline) {
-            val nodes = visibleNodes(expectedPackage)
+            val nodes = visibleNodes()
             nodes.firstOrNull { it.text?.toString() == text || it.contentDescription?.toString() == text }?.let { return it }
             visibleText = nodes.mapNotNull { it.text?.toString() ?: it.contentDescription?.toString() }
             SystemClock.sleep(50)
@@ -226,10 +205,10 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         error("Timed out waiting for '$text'. Visible text: ${visibleText.take(20)}")
     }
 
-    private fun visibleNodes(expectedPackage: String): List<AccessibilityNodeInfo> {
+    private fun visibleNodes(): List<AccessibilityNodeInfo> {
         val roots = listOfNotNull(uiAutomation.rootInActiveWindow) + uiAutomation.windows.mapNotNull { it.root }
         return roots.asSequence().flatMap(::descendants).filter {
-            it.isVisibleToUser && it.packageName?.toString() == expectedPackage
+            it.isVisibleToUser && it.packageName?.toString() == targetContext.packageName
         }.toList()
     }
 
