@@ -22,23 +22,6 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
 
 @Composable
-fun SearchBarDemo() {
-    val alert = LocalNativeAlert.current
-    var search by remember { mutableStateOf("美食") }
-    Column(Modifier.padding(top = 30.dp)) {
-        SearchBar(defaultValue = "初始值", placeholder = "搜索")
-        SearchBar(
-            value = search,
-            placeholder = "搜索",
-            onChange = { search = it },
-            onSubmit = alert,
-            onCancel = { search = "" },
-            showCancelButton = true,
-        )
-    }
-}
-
-@Composable
 fun PaginationDemo() {
     val locale = PaginationLocale("上一步", "下一步")
     var page by remember { mutableIntStateOf(1) }

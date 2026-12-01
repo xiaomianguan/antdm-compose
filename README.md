@@ -1,6 +1,6 @@
 # Ant Design Mobile for Compose Multiplatform
 
-Ant Design Mobile components for Kotlin and Compose Multiplatform. The `antd-mobile` library targets Android, iOS, and desktop JVM. Use the sample app to see how the components work together, or open the component showcase to try individual APIs.
+A Kotlin and Compose Multiplatform port of [Ant Design Mobile](https://ant-design-mobile.antgroup.com). The `antd-mobile` library targets Android, iOS, and desktop JVM. Use the sample app to see how the components work together, or open the component showcase to try individual APIs.
 
 ## Try the samples
 
@@ -24,6 +24,7 @@ From this checkout, publish the library to your local Maven repository.
 
 Add `mavenLocal()` to the consuming Gradle build and declare `implementation("com.antdm:antd-mobile:0.1.0")` in your Compose module. See the [integration guide](docs/integration.md) for complete examples and Android setup.
 
+- [Web component parity and migration status](docs/web-parity.md)
 - [Components and usage](docs/components.md)
 - [Repository layout and verification](docs/development.md)
 

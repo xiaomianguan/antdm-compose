@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
 import com.antdm.compose.internal.PlatformBack
 import com.antdm.compose.locale.enUS
@@ -34,11 +35,6 @@ private enum class SamplePage(val title: String, val icon: String) {
 }
 
 private val DemosByTitle by lazy { Demos.all.associateBy(Demo::title) }
-
-private val Groups by lazy {
-    listOf("Display & feedback" to Demos.uiViews, "Inputs & selection" to Demos.uiControls,
-        "Layout & utilities" to Demos.others, "Navigation & bars" to Demos.uiBars)
-}
 
 /** A library explorer with the Miuix sample's top-level navigation structure. */
 @Composable
@@ -82,7 +78,7 @@ fun AntSampleApp() {
                     Divider()
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (demo != null) {
-                            Box(Modifier.fillMaxSize().background(theme.fillBase)) { demo.content?.invoke() }
+                            Box(Modifier.fillMaxSize().background(theme.fillBase)) { demo.content() }
                         } else if (useRail) {
                             Row(Modifier.fillMaxSize()) {
                                 Column(Modifier.width(theme.listItemHeight * 4).fillMaxHeight().background(theme.fillBase)) {
@@ -91,22 +87,27 @@ fun AntSampleApp() {
                                         ListItem(
                                             onPress = { selected = item.name },
                                             backgroundColor = if (item == page) theme.fillBody else theme.fillBase,
-                                            thumb = { Icon(item.icon, Modifier.padding(end = theme.hSpacingMd), color = theme.brandPrimary) },
+                                            arrow = ListArrow.Empty,
+                                            thumb = { Icon(item.icon, color = theme.brandPrimary) },
                                         ) { Text(item.title) }
                                     }
                                 }
                                 Box(Modifier.weight(1f)) { SamplePages(page, showPage) }
                             }
                         } else {
-                            TabBar(SamplePage.entries.map { item ->
-                                TabBarItem(
-                                    title = item.title, selected = page == item,
-                                    icon = { tint -> Icon(item.icon, color = tint) },
-                                    badge = if (showBadge && item == SamplePage.Home) DemosByTitle.size else null,
-                                    onPress = { selected = item.name },
-                                    content = {},
-                                )
-                            }, pageContent = { SamplePages(page, showPage) })
+                            Column(Modifier.fillMaxSize()) {
+                                Box(Modifier.weight(1f)) { SamplePages(page, showPage) }
+                                Divider()
+                                TabBarStrip(SamplePage.entries.map { item ->
+                                    TabBarItem(
+                                        title = item.title,
+                                        selected = page == item,
+                                        icon = { tint -> Icon(item.icon, size = 24.sp, color = tint) },
+                                        badge = if (showBadge && item == SamplePage.Home) DemosByTitle.size else null,
+                                        onPress = { selected = item.name },
+                                    )
+                                })
+                            }
                         }
                     }
                 }
@@ -168,8 +169,8 @@ private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean
     val theme = AntTheme.current
     val term = query.trim()
     val matches = remember(term) {
-        Groups.map { (name, entries) ->
-            name to entries.filter { it.title.contains(term, ignoreCase = true) || it.description.contains(term) }
+        Demos.groups.map { (name, entries) ->
+            name to entries.filter { it.title.contains(term, ignoreCase = true) || it.description.contains(term, ignoreCase = true) }
         }.filter { it.second.isNotEmpty() }
     }
     LazyColumn(
@@ -197,7 +198,7 @@ private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean
                 ListItem(
                     onPress = { open(demo.title) },
                     arrow = ListArrow.Horizontal,
-                    thumb = { Icon("appstore", size = IconSize.Xs, modifier = Modifier.padding(end = theme.hSpacingMd)) },
+                    thumb = { Icon("appstore", size = IconSize.Xs) },
                 ) {
                     Column {
                         Text(demo.title)

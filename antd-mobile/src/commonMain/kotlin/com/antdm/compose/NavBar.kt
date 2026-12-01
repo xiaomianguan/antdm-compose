@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 
 /** Ant Design Mobile's centered top bar. Place it above the scrolling content to pin it. */
@@ -29,43 +31,46 @@ fun NavBar(
     backgroundColor: Color = AntTheme.current.fillBase,
     safeArea: Boolean = false,
     onBack: (() -> Unit)? = null,
+    backLabel: String? = null,
+    left: (@Composable () -> Unit)? = null,
+    right: (@Composable () -> Unit)? = null,
 ) {
     val theme = AntTheme.current
     Column(
         modifier.fillMaxWidth().background(backgroundColor)
             .then(if (safeArea) Modifier.statusBarsPadding() else Modifier),
     ) {
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = theme.listItemHeight)
-                .padding(horizontal = theme.hSpacingMd),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 45.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    Row(
+                        Modifier.heightIn(min = 45.dp)
+                            .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon("left", size = 24.sp, color = theme.colorTextBase)
+                        backLabel?.let { Text(it, Modifier.padding(start = 4.dp), maxLines = 1) }
+                    }
+                }
+                left?.invoke()
+            }
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = theme.listItemHeight, vertical = theme.vSpacingSm),
+                Modifier.weight(3f).padding(horizontal = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     title, Modifier.semantics { heading() },
-                    style = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeHeading, textAlign = TextAlign.Center),
+                    style = TextStyle(color = theme.colorTextBase, fontSize = 18.sp, textAlign = TextAlign.Center),
                     maxLines = 1,
                 )
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = TextStyle(color = theme.colorTextCaption, fontSize = theme.fontSizeCaptionSm, textAlign = TextAlign.Center),
-                    )
+                subtitle?.let {
+                    Text(it, style = TextStyle(color = theme.colorTextCaption, fontSize = theme.fontSizeCaptionSm), maxLines = 1)
                 }
             }
-            if (onBack != null) {
-                Row(
-                    Modifier.align(Alignment.CenterStart).heightIn(min = theme.listItemHeight)
-                        .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack)
-                        .padding(horizontal = theme.hSpacingMd),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon("left", color = theme.colorTextBase)
-                }
-            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { right?.invoke() }
         }
     }
 }

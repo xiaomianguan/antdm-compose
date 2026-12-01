@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -19,14 +21,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.internal.hairlineWidth
-import com.antdm.compose.internal.overlayLines
 import com.antdm.compose.internal.rememberPressState
 import com.antdm.compose.internal.rnPressable
 import com.antdm.compose.internal.sideBorders
@@ -40,17 +41,19 @@ enum class ListArrow { Horizontal, Down, Up, Empty }
 /** RN `List.Item` `align` (only effective with `multipleLine`). */
 enum class ListAlign { Top, Middle, Bottom }
 
+enum class ListMode { Default, Card }
+
 object ListStyles {
-    @Composable fun header(): TextStyle = AntTheme.current.let { TextStyle(fontSize = it.fontSizeBase, color = it.colorTextCaption) }
-    @Composable fun content(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextBase, fontSize = it.fontSizeHeading) }
+    @Composable fun header(): TextStyle = AntTheme.current.let { TextStyle(fontSize = it.fontSizeSubhead, color = it.colorTextCaption) }
+    @Composable fun content(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextBase, fontSize = it.fontSizeHeading, lineHeight = it.fontSizeHeading * 1.5f) }
     @Composable fun extra(): TextStyle = AntTheme.current.let {
-        TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeHeading, textAlign = TextAlign.End)
+        TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeSubhead, textAlign = TextAlign.End)
     }
-    @Composable fun brief(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeSubhead) }
+    @Composable fun brief(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeBase) }
 }
 
 /**
- * Port of RN `List`. A string [renderHeader]/[renderFooter] is rendered with the caption style;
+ * A full-width or card-style list. String headers and footers use the caption style;
  * use the composable overload for custom header/footer content.
  */
 @Composable
@@ -59,27 +62,27 @@ fun List(
     renderHeader: String? = null,
     renderFooter: String? = null,
     backgroundColor: Color? = null,
+    mode: ListMode = ListMode.Default,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val theme = AntTheme.current
     List(
         modifier = modifier,
-        header = renderHeader?.let { h -> { ListHeader(h) } },
+        header = renderHeader?.let { h -> { ListHeader(h, inset = mode == ListMode.Default) } },
         footer = renderFooter?.let { f -> { ListFooter(f) } },
         backgroundColor = backgroundColor,
+        mode = mode,
         content = content,
     )
 }
 
 /** The caption-styled string header of a [List] (RN `renderHeader="..."`). */
 @Composable
-fun ListHeader(text: String, modifier: Modifier = Modifier) {
-    val theme = AntTheme.current
+fun ListHeader(text: String, modifier: Modifier = Modifier, inset: Boolean = true) {
     Text(
         text,
         modifier.fillMaxWidth().padding(
-            start = theme.hSpacingLg, end = theme.hSpacingLg,
-            top = theme.vSpacingLg, bottom = theme.vSpacingMd,
+            start = if (inset) 12.dp else 0.dp, end = 12.dp,
+            top = 8.dp, bottom = 8.dp,
         ),
         style = ListStyles.header(),
     )
@@ -102,19 +105,25 @@ fun List(
     header: (@Composable () -> Unit)?,
     footer: (@Composable () -> Unit)? = null,
     backgroundColor: Color? = null,
+    mode: ListMode = ListMode.Default,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val theme = AntTheme.current
     val hairline = hairlineWidth()
-    Column(modifier.background(backgroundColor ?: theme.fillBody)) {
+    val card = mode == ListMode.Card
+    Column(
+        modifier
+            .background(backgroundColor ?: theme.fillBody)
+            .then(if (card) Modifier.padding(12.dp) else Modifier),
+    ) {
         header?.invoke()
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .sideBorders(theme.borderColorThin, top = hairline)
-                .overlayLinesAfter(theme.borderColorThin, hairline),
-            content = content,
-        )
+        val body = if (card) {
+            Modifier.clip(RoundedCornerShape(theme.radiusMd))
+        } else {
+            Modifier.sideBorders(theme.borderColorBase, top = hairline)
+                .overlayLinesAfter(theme.borderColorBase, hairline)
+        }
+        Column(Modifier.fillMaxWidth().then(body).background(theme.fillBase), content = content)
         footer?.invoke()
     }
 }
@@ -127,12 +136,12 @@ private fun Modifier.overlayLinesAfter(color: Color, width: Dp): Modifier = this
 }
 
 /**
- * Port of RN `List.Item`.
+ * A full-width list row with optional leading and trailing content.
  *
  * @param extra trailing content (RN `extra`); string extras use [ListItemExtraText].
  * @param thumb leading content; use [ListItem] with `thumbUrl` for an image URL.
- * @param wrap when false (default) string children are single-line with ellipsis.
- * @param onPress makes the row tappable with RN `TouchableHighlight` feedback.
+ * @param wrap when false, string children are single-line with ellipsis.
+ * @param onPress makes the row tappable and shows a trailing arrow by default.
  */
 @Composable
 fun ListItem(
@@ -143,10 +152,10 @@ fun ListItem(
     thumb: (@Composable () -> Unit)? = null,
     thumbUrl: String? = null,
     extra: (@Composable () -> Unit)? = null,
-    arrow: ListArrow? = null,
+    arrow: ListArrow? = if (onPress != null) ListArrow.Horizontal else null,
     multipleLine: Boolean = false,
     align: ListAlign = ListAlign.Middle,
-    wrap: Boolean = false,
+    wrap: Boolean = true,
     backgroundColor: Color? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -160,14 +169,13 @@ fun ListItem(
     Box(
         modifier
             .fillMaxWidth()
-            .background(if (pressed) theme.fillTap else Color.Transparent)
+            .background(if (pressed) theme.fillTap else backgroundColor ?: theme.fillBase)
             .let { if (pressable) it.rnPressable(press, onLongPress = onLongPress, onPress = onPress!!) else it },
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .alpha(if (pressed) 0.5f else 1f)
-                .background(backgroundColor ?: theme.fillBase)
+                .alpha(if (disabled) 0.4f else 1f)
                 .padding(start = theme.hSpacingLg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -177,15 +185,14 @@ fun ListItem(
                     Modifier.padding(end = theme.hSpacingLg)
                         .size(if (multipleLine) theme.iconSizeLg else theme.iconSizeMd),
                 )
-                thumb != null -> thumb()
+                thumb != null -> Box(Modifier.padding(end = 12.dp)) { thumb() }
             }
             val lineAlign = if (multipleLine) align else ListAlign.Middle
             ListLine(
                 Modifier
                     .weight(1f)
                     .sideBorders(theme.borderColorBase, bottom = hairline)
-                    .heightIn(min = theme.listItemHeight - hairline)
-                    .padding(end = theme.hSpacingLg, top = theme.vSpacingSm, bottom = theme.vSpacingSm),
+                    .padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
                 align = lineAlign,
                 extraMaxFraction = theme.extraMaxWidth,
                 content = {
@@ -196,7 +203,7 @@ fun ListItem(
                 },
                 extra = extra?.let { e ->
                     {
-                        Box(Modifier.padding(start = theme.hSpacingMd)) {
+                        Box(Modifier.padding(start = 12.dp)) {
                             CompositionLocalProvider(
                                 LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.extra()),
                                 LocalAntTextMaxLines provides lines,
@@ -207,7 +214,7 @@ fun ListItem(
                 arrow = arrow?.let { a ->
                     {
                         when (a) {
-                            ListArrow.Horizontal -> Icon("right", Modifier.padding(start = theme.hSpacingMd, top = theme.vSpacingXs))
+                            ListArrow.Horizontal -> Icon("right", Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
                             ListArrow.Down -> Icon("down", Modifier.padding(start = theme.hSpacingMd))
                             ListArrow.Up -> Icon("up", Modifier.padding(start = theme.hSpacingMd))
                             ListArrow.Empty -> Box(Modifier.padding(start = theme.hSpacingMd, top = theme.vSpacingXs))
@@ -230,10 +237,10 @@ fun ListItem(
     disabled: Boolean = LocalAntDisabled.current,
     thumb: (@Composable () -> Unit)? = null,
     thumbUrl: String? = null,
-    arrow: ListArrow? = null,
+    arrow: ListArrow? = if (onPress != null) ListArrow.Horizontal else null,
     multipleLine: Boolean = false,
     align: ListAlign = ListAlign.Middle,
-    wrap: Boolean = false,
+    wrap: Boolean = true,
 ) = ListItem(
     modifier = modifier,
     onPress = onPress,

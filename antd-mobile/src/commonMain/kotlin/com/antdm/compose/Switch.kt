@@ -1,6 +1,7 @@
 package com.antdm.compose
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,11 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,17 +35,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.antdm.compose.internal.RnDefaultEasing
 import com.antdm.compose.internal.rememberPressState
 import com.antdm.compose.internal.rnPressable
 import com.antdm.compose.theme.AntTheme
-import com.antdm.compose.theme.hexAlpha
 import kotlinx.coroutines.launch
 
 /**
- * Port of RN `Switch` (antd's own animated switch, not the platform one).
+ * Ant Design Mobile switch with an animated track and handle.
  *
- * [onChange] may suspend: like a returned Promise in RN, the switch shows a loading
+ * [onChange] may suspend: like a returned Promise, the switch shows a loading
  * spinner until it completes. [checked] non-null → controlled.
  */
 @Composable
@@ -71,45 +71,19 @@ fun Switch(
     val mergedDisabled = disabled || isLoading
     val scope = rememberCoroutineScope()
 
-    val padding = 11f
-    val trackPadding = 5f
-    val border = 2f
-    val itemHeight = 31f
-
-    val anim = remember { Animatable(if (isChecked) 1f else 0f) }
-    val anim2 = remember { Animatable(0f) }
-    LaunchedEffect(isChecked) {
-        if (isChecked) {
-            launch { anim.animateTo(1f, tween(200, easing = RnDefaultEasing)) }
-            launch { anim2.animateTo(0f, tween(200, easing = RnDefaultEasing)) }
-        } else {
-            anim.animateTo(0f, tween(200, easing = RnDefaultEasing))
-        }
-    }
-    val press = rememberPressState(
-        onPressIn = { scope.launch { anim2.animateTo(1f, tween(200, easing = RnDefaultEasing)) } },
-        onPressOut = { scope.launch { anim2.animateTo(0f, tween(200, easing = RnDefaultEasing)) } },
+    val border = 2.dp
+    val itemHeight = 31.dp
+    val handleSize = 27.dp
+    val position by animateFloatAsState(
+        if (isChecked) 1f else 0f, tween(200, easing = CssEase), label = "Switch handle",
     )
-
-    val custom = trackColorTrue != null || trackColorFalse != null || color != null
-    val trackColor: Color = if (isChecked) color ?: trackColorTrue ?: theme.brandPrimary else trackColorFalse ?: theme.switchUnchecked
-    val bg = when {
-        custom -> trackColor
-        isChecked && mergedDisabled -> theme.brandPrimary.hexAlpha(0x66)
-        !isChecked && mergedDisabled -> theme.switchUncheckedDisabled
-        isChecked -> theme.brandPrimary
-        else -> theme.switchUnchecked
-    }
-    val trackAlpha = if (custom && mergedDisabled) 0.6f else 1f
-
-    fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
-    val v = anim.value
-    val handleSize = itemHeight - border * 2
-    val handleWidth = lerp(handleSize, handleSize + trackPadding, anim2.value)
-    val sideOffset = if (isChecked) lerp(padding, border, v) else lerp(border, padding, v)
-    val marginLeft = lerp(itemHeight - border, border, v)
-    val marginRight = lerp(border, itemHeight - border, v)
-    val shape = RoundedCornerShape(31.dp)
+    val innerScale by animateFloatAsState(
+        if (isChecked) 0f else 1f, tween(200, easing = CssEase), label = "Switch track",
+    )
+    val press = rememberPressState()
+    val trackColor = if (isChecked) color ?: trackColorTrue ?: theme.brandPrimary
+        else trackColorFalse ?: theme.switchUnchecked
+    val shape = RoundedCornerShape(itemHeight)
 
     Box(
         modifier
@@ -129,30 +103,43 @@ fun Switch(
                 }
                 haptics?.invoke(HapticsComponent.Switch)
             }
-            .alpha(trackAlpha)
-            .width(55.dp)
-            .height(itemHeight.dp)
-            .background(bg, shape),
+            .alpha(if (disabled) 0.4f else 1f)
+            .widthIn(min = 51.dp)
+            .height(itemHeight)
+            .background(trackColor, shape),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
-            Modifier.fillMaxHeight().padding(start = marginLeft.dp, end = marginRight.dp),
+            Modifier.matchParentSize().padding(border).scale(innerScale)
+                .background(theme.fillBase, shape),
+        )
+        Box(
+            Modifier.fillMaxHeight().padding(
+                start = if (isChecked) 8.dp else 34.dp,
+                end = if (isChecked) 34.dp else 8.dp,
+            ),
             contentAlignment = Alignment.Center,
         ) {
-            ProvideAntTextStyle(TextStyle(color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)) {
+            ProvideAntTextStyle(
+                TextStyle(
+                    color = if (isChecked) theme.colorTextBaseInverse else theme.colorTextCaption,
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center,
+                ),
+            ) {
                 if (isChecked) checkedChildren?.invoke() else unCheckedChildren?.invoke()
             }
         }
-        Box(
-            Modifier
-                .align(if (isChecked) Alignment.CenterEnd else Alignment.CenterStart)
-                .offset(x = if (isChecked) (-sideOffset).dp else sideOffset.dp)
-                .size(width = handleWidth.dp, height = handleSize.dp)
-                .shadow(10.dp, CircleShape, ambientColor = Color(0, 35, 11), spotColor = Color(0, 35, 11))
-                .background((if (isChecked) thumbTintColor else thumbColor) ?: Color.White, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isLoading) Box(Modifier.alpha(0.4f)) { Spinner(trackColor, 18.dp) }
+        BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
+            Box(
+                Modifier.offset(x = border + (maxWidth - handleSize - border * 2) * position)
+                    .size(handleSize)
+                    .shadow(3.dp, CircleShape)
+                    .background((if (isChecked) thumbTintColor else thumbColor) ?: theme.colorTextBaseInverse, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isLoading) Spinner(theme.colorTextCaption, 14.dp)
+            }
         }
     }
 }
@@ -171,3 +158,5 @@ fun Switch(
     modifier = modifier, checked = checked, defaultChecked = defaultChecked, disabled = disabled, onChange = onChange,
     checkedChildren = { Text(checkedText) }, unCheckedChildren = { Text(unCheckedText) },
 )
+
+private val CssEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)

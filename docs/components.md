@@ -4,10 +4,10 @@ The public composables live in `com.antdm.compose`. Open the Android or desktop 
 
 | Area | Components |
 | --- | --- |
-| Layout and navigation | `NavBar`, `Tabs`, `TabBar`, `Drawer`, `PageTransition`, `Flex`, `Grid`, `Divider`, `WhiteSpace`, `WingBlank` |
-| Data display | `List`, `ListView`, `Card`, `Badge`, `Tag`, `Icon`, `Carousel`, `Accordion`, `Collapse`, `Steps`, `Pagination` |
-| Inputs | `Button`, `Input`, `TextArea`, `SearchBar`, `Form`, `Checkbox`, `Radio`, `Switch`, `Slider`, `RangeSlider`, `Stepper`, `Rate`, `Picker`, `PickerView`, `DatePicker`, `DatePickerView` |
-| Feedback and overlays | `ActivityIndicator`, `Skeleton`, `Progress`, `Result`, `NoticeBar`, `Marquee`, `Toast`, `Modal`, `ActionSheet`, `Popover`, `Tooltip`, `SwipeAction`, `Portal` |
+| Layout and navigation | `NavBar`, `Tabs`, `TabBarStrip`, `Space`, `Drawer`, `PageTransition`, `Flex`, `Grid`, `Divider`, `WhiteSpace`, `WingBlank` |
+| Data display | `List`, `PageIndicator`, `Card`, `Badge`, `Tag`, `Icon`, `Carousel`, `Accordion`, `Collapse`, `Steps`, `Pagination` |
+| Inputs | `Button`, `Input`, `TextArea`, `SearchBar`, `Form`, `Checkbox`, `Radio`, `Selector`, `Switch`, `Slider`, `RangeSlider`, `Stepper`, `Rate`, `Picker`, `PickerView`, `DatePicker`, `DatePickerView` |
+| Feedback and overlays | `DotLoading`, `Skeleton`, `ProgressBar`, `Popup`, `Result`, `NoticeBar`, `Marquee`, `Toast`, `Modal`, `ActionSheet`, `Popover`, `Tooltip`, `SwipeAction`, `Portal` |
 
 ## Own field state in your screen
 
@@ -37,4 +37,4 @@ For long catalogs, use a Compose `LazyColumn` with `ListHeader` and `ListItem` a
 
 ## Platform behavior
 
-The port follows the Ant Design Mobile React Native component family. Component parameters use Kotlin and Compose conventions. The Android showcases have runtime smoke tests, and shared code targets desktop JVM and iOS. Native sharing uses the Android chooser or the iOS share sheet. Desktop sharing reports that a system share sheet is unavailable.
+The [web parity tracker](web-parity.md) covers the migration to the web reference. Some earlier APIs are still available for existing Compose consumers. Component parameters use Kotlin and Compose conventions. The Android showcases have runtime smoke tests, and shared code targets desktop JVM and iOS. Native sharing uses the Android chooser or the iOS share sheet. Desktop sharing reports that a system share sheet is unavailable.

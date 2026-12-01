@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import com.antdm.compose.theme.AntTheme
 import com.antdm.compose.internal.RnPlatformTextStyle
 
 /**
@@ -51,10 +52,11 @@ fun ProvideAntTextStyle(style: TextStyle, content: @Composable () -> Unit) {
 @Composable
 @ReadOnlyComposable
 fun currentTextStyle(style: TextStyle = TextStyle.Default): TextStyle =
-    RnBaseTextStyle.merge(LocalAntTextStyle.current).merge(style)
+    TextStyle(fontSize = AntTheme.current.fontSizeBase, color = AntTheme.current.colorTextBase)
+        .merge(LocalAntTextStyle.current).merge(style)
 
 /**
- * Port of RN `<Text>`: [BasicText] with React Native's Android metrics.
+ * Themed Compose text with optional single-line ellipsis.
  * `maxLines = 1` reproduces `numberOfLines={1}` (tail ellipsis).
  */
 @Composable

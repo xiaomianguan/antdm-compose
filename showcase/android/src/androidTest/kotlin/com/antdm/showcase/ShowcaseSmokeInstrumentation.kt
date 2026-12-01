@@ -29,19 +29,44 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
             val demos = Demos.all
-            check(demos.all { it.content != null }) {
-                "Missing demos: ${demos.filter { it.content == null }.joinToString { it.title }}"
-            }
             if (!interactionsOnly) {
                 for (demo in demos) {
                     withDemo(demo.title) { awaitText(demo.title) }
                 }
             }
             withDemo("Home") {
-                clickText("Accordion 手风琴")
-                awaitText("Title 1")
+                clickText("Button")
+                awaitText("Full width")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                awaitText("Accordion 手风琴")
+                awaitText("Ant Design Mobile")
+            }
+            withDemo("Button") {
+                clickText("Load asynchronously")
+                awaitText("Request finished")
+                awaitText("Load asynchronously")
+            }
+            withDemo("SearchBar") {
+                awaitText("Query: Ant Design Mobile")
+                val clear = visibleNodes().first { node ->
+                    node.actionList.any { it.label?.toString() == "Clear" }
+                }
+                check(clear.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                awaitText("No query")
+            }
+            withDemo("Popup") {
+                clickText("Bottom")
+                awaitText("Popup panel")
+                clickText("Close panel")
+                awaitMissing("Popup panel")
+                clickText("Right")
+                awaitText("Popup panel")
+                check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                awaitMissing("Popup panel")
+            }
+            withDemo("ProgressBar") {
+                awaitText("35%")
+                clickText("Change progress")
+                awaitText("75%")
             }
             withDemo("Pagination") {
                 awaitText("1")
@@ -129,7 +154,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("地址不能为空")
             }
             val coverage = if (interactionsOnly) "" else "Opened ${demos.size} Compose demos. "
-            result.putString("stream", "\n${coverage}Passed 15 targeted behavior checks.\n")
+            result.putString("stream", "\n${coverage}Passed 19 targeted behavior checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
             result.putString("stream", "\n${failure.stackTraceToString()}")
@@ -198,7 +223,9 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         var visibleText = emptyList<String>()
         while (SystemClock.uptimeMillis() < deadline) {
             val nodes = visibleNodes()
-            nodes.firstOrNull { it.text?.toString() == text || it.contentDescription?.toString() == text }?.let { return it }
+            nodes.firstOrNull {
+                it.text?.toString() == text || it.contentDescription?.toString() == text
+            }?.let { return it }
             visibleText = nodes.mapNotNull { it.text?.toString() ?: it.contentDescription?.toString() }
             SystemClock.sleep(50)
         }

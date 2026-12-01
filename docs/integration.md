@@ -81,16 +81,10 @@ The default locale is Simplified Chinese. Pass a locale to change built-in label
 
 ## Theme a screen or the app
 
-Pass an `AntTheme` to `AntProvider`, and read the active tokens through `AntTheme.current` inside composables. A nested provider can override the theme or locale for one screen. Component-specific tokens such as `primaryButtonFill` are initialized independently, so override them along with the brand color when changing the palette.
+Pass an `AntTheme` to `AntProvider`, and read the active tokens through `AntTheme.current` inside composables. A nested provider can override the theme or locale for one screen. Set `brandPrimary` when constructing a theme to change the accent used by web-style buttons, switches, and navigation. Use `AntTheme.dark()` to opt in to the upstream dark palette.
 
 ```kotlin
-val accent = Color(0xFF165DFF)
-val theme = AntTheme(
-    brandPrimary = accent,
-    colorLink = accent,
-    primaryButtonFill = accent,
-    primaryButtonFillTap = Color(0xFF0E42D2),
-)
+val theme = AntTheme(brandPrimary = Color(0xFF165DFF))
 
 AntProvider(theme = theme, locale = enUS) {
     AppContent()

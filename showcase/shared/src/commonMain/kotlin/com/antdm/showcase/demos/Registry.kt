@@ -2,10 +2,10 @@ package com.antdm.showcase.demos
 
 import androidx.compose.runtime.Composable
 
-/** Demo screens, keyed by the RN kitchen-sink title. Each mirrors `components/<name>/demo/basic.tsx`. */
+/** Demo screens keyed by their catalog or deep-link title. */
 internal val registry: Map<String, @Composable () -> Unit> = mapOf(
-    "Button" to { ButtonDemo() },
-    "List" to { ListDemo() },
+    "Button" to { WebButtonDemo() },
+    "List" to { WebListDemo() },
     "WhiteSpace" to { WhiteSpaceDemo() },
     "WingBlank" to { WingBlankDemo() },
     "ActivityIndicator" to { ActivityIndicatorDemo() },
@@ -26,7 +26,7 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "Flex" to { FlexDemo() },
     "View" to { ViewDemo() },
     "Icon" to { IconDemo() },
-    "SearchBar" to { SearchBarDemo() },
+    "SearchBar" to { WebSearchBarDemo() },
     "Pagination" to { PaginationDemo() },
     "Accordion" to { AccordionDemo() },
     "Collapse" to { CollapseDemo() },
@@ -53,6 +53,16 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "SwipeAction" to { SwipeActionDemo() },
     "InputItem" to { InputItemDemo() },
     "Form" to { FormDemo() },
+    "Selector" to { WebSelectorDemo() },
+    "Space" to { WebSpaceDemo() },
+    "NavBar" to { WebNavBarDemo() },
+    "PageIndicator" to { WebPageIndicatorDemo() },
+    "ProgressBar" to { WebProgressBarDemo() },
+    "Popup" to { WebPopupDemo() },
+    "DotLoading" to { WebDotLoadingDemo() },
+    "Swiper" to { CarouselDemo() },
+    "TextArea" to { TextareaItemDemo() },
+    "ConfigProvider" to { ProviderDemo() },
 )
 
 fun demo(title: String): (@Composable () -> Unit)? = registry[title]

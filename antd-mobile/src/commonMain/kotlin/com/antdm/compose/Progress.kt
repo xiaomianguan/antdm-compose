@@ -1,19 +1,31 @@
 package com.antdm.compose
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,5 +73,39 @@ fun Progress(
                 .height(barHeight)
                 .background(barColor ?: theme.brandPrimary),
         )
+    }
+}
+
+/** Web ProgressBar with an animated fill and optional percentage label. */
+@Composable
+fun ProgressBar(
+    percent: Float,
+    modifier: Modifier = Modifier,
+    rounded: Boolean = true,
+    showText: Boolean = false,
+    trackWidth: Dp = 8.dp,
+    trackColor: Color = AntTheme.current.borderColorBase,
+    fillColor: Color = AntTheme.current.brandPrimary,
+    textWidth: Dp = 40.dp,
+) {
+    val value = if (percent.isNaN()) 0f else percent.coerceIn(0f, 100f)
+    val ratio by animateFloatAsState(value / 100f, tween(300), label = "ProgressBar fill")
+    val shape = if (rounded) RoundedCornerShape(trackWidth) else RectangleShape
+    Row(
+        modifier.fillMaxWidth().semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..100f) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).height(trackWidth).clip(shape).background(trackColor)) {
+            Box(Modifier.fillMaxWidth(ratio).height(trackWidth).background(fillColor, shape))
+        }
+        if (showText) {
+            val label = if (value % 1f == 0f) value.toInt().toString() else value.toString()
+            Text(
+                "$label%",
+                modifier = Modifier.width(textWidth + 8.dp).padding(start = 8.dp),
+                style = TextStyle(color = AntTheme.current.colorTextCaption),
+                maxLines = 1,
+            )
+        }
     }
 }
