@@ -1,0 +1,680 @@
+package com.antdm.showcase.demos
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.antdm.compose.*
+import com.antdm.showcase.resources.Res
+import com.antdm.showcase.resources.error_alternate_empty
+import com.antdm.showcase.resources.error_custom_empty
+import org.jetbrains.compose.resources.painterResource
+import com.antdm.compose.theme.AntTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+
+@Composable
+internal fun WebCalendarDemo() {
+    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+    val start = LocalDate(2022, 3, 9)
+    val end = LocalDate(2022, 3, 21)
+    val initialRange = remember(today) { today.plus(-2, DateTimeUnit.DAY)..today.plus(2, DateTimeUnit.DAY) }
+    var controlled by remember { mutableStateOf<ClosedRange<LocalDate>>(initialRange) }
+    var styled by remember { mutableStateOf<ClosedRange<LocalDate>>(initialRange) }
+    val custom = CalendarNavigation(
+        previousYear = { Text("上一年") },
+        previousMonth = { Text("上一月") },
+        nextMonth = { Text("下一月") },
+        nextYear = { Text("下一年") },
+    )
+    val theme = AntTheme.current
+    LazyColumn {
+        item {
+            ListHeader("仅展示")
+            Calendar()
+        }
+        item {
+            ListHeader("自定义导航")
+            Calendar(navigation = custom)
+        }
+        item {
+            ListHeader("选择某一天")
+            Calendar(defaultValue = start..start, onChange = {})
+        }
+        item {
+            ListHeader("选择日期范围")
+            Calendar(defaultValue = start..end, range = true, onChange = {})
+        }
+        item {
+            ListHeader("受控模式")
+            Calendar(value = controlled, range = true, onChange = { controlled = it })
+        }
+        item {
+            ListHeader("周一作为每周的第一天")
+            Calendar(mondayFirst = true)
+        }
+        item {
+            ListHeader("给日期添加一些标记")
+            Calendar(renderLabel = { date ->
+                when {
+                    date == today -> "今天"
+                    date.dayOfWeek.isoDayNumber >= 6 -> "周末"
+                    else -> null
+                }
+            })
+        }
+        item {
+            ListHeader("限制日期范围")
+            Calendar(
+                min = LocalDate(today.year, today.month, 5),
+                max = LocalDate(today.year, today.month, 20),
+                range = true,
+                onChange = {},
+            )
+        }
+        item {
+            ListHeader("限制可切换的页面")
+            Calendar(minPage = LocalDate(2022, 8, 1), maxPage = LocalDate(2022, 12, 1))
+        }
+        item {
+            ListHeader("默认展示 4 月")
+            val state = rememberCalendarState()
+            LaunchedEffect(state) { state.jumpTo(LocalDate(2022, 4, 1)) }
+            Calendar(state = state)
+        }
+        item {
+            ListHeader("自定义样式")
+            Calendar(
+                value = styled,
+                range = true,
+                cellHeight = 38.dp,
+                onChange = { styled = it },
+                renderCell = { cell, default ->
+                    if (cell.selected) {
+                        val edge = cell.rangeStart || cell.rangeEnd
+                        Box(
+                            Modifier.fillMaxSize()
+                                .background(Color(0xFFE5F2FA))
+                                .padding(horizontal = 2.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier.size(36.dp).background(
+                                    if (edge) theme.brandPrimary else Color(0xFFE5F2FA),
+                                    CircleShape,
+                                ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    cell.date.day.toString(),
+                                    style = TextStyle(fontSize = 18.sp, color = if (edge) Color.White else theme.brandPrimary),
+                                )
+                            }
+                        }
+                    } else default()
+                },
+            )
+        }
+        item {
+            ListHeader("自定义日期渲染")
+            Calendar(renderDate = { date ->
+                Box(
+                    Modifier.size(26.dp).background(
+                        if (date.day in 16..19) theme.fillSelection else Color.Transparent,
+                        CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) { Text(date.day.toString(), style = TextStyle(fontSize = 18.sp)) }
+            })
+        }
+        item {
+            ListHeader("自定义日期单元格渲染")
+            Calendar(onChange = {}, renderCell = { cell, default ->
+                val color = when {
+                    cell.date.dayOfWeek.isoDayNumber >= 6 -> theme.fillSelection
+                    cell.date.month.ordinal == 0 && cell.date.day == 1 -> theme.brandWarning.copy(alpha = 0.18f)
+                    cell.date.day == 1 -> theme.brandSuccess.copy(alpha = 0.14f)
+                    cell.date < today -> theme.fillGrey
+                    else -> Color.Transparent
+                }
+                Box(Modifier.fillMaxSize().padding(1.dp).background(color)) { default() }
+            })
+        }
+        item {
+            ListHeader("禁用导航按钮")
+            Calendar(navigation = CalendarNavigation(null, null, null, null))
+        }
+        item {
+            ListHeader("自定义部分导航按钮")
+            Calendar(navigation = custom.copy(previousYear = null, nextYear = null))
+        }
+    }
+}
+
+@Composable
+internal fun WebCalendarPickerViewDemo() {
+    Column {
+        ListHeader("只展示内容区域")
+        CalendarPickerView()
+    }
+}
+
+@Composable
+internal fun WebCalendarPickerDemo() {
+    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+    val start = LocalDate(2023, 6, 3)
+    val minMonth = today.plus(-1, DateTimeUnit.MONTH)
+    val maxMonth = today.plus(1, DateTimeUnit.MONTH)
+    val monthJump = rememberCalendarState(today)
+    val yearJump = rememberCalendarState(today)
+    var example by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    fun open(label: String) {
+        example = label
+        visible = true
+    }
+    var selected by remember {
+        mutableStateOf<ClosedRange<LocalDate>?>(today.plus(-2, DateTimeUnit.DAY)..today.plus(2, DateTimeUnit.DAY))
+    }
+    var styledSelection by remember { mutableStateOf(selected) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        List(renderHeader = "日期选择") {
+            for (label in listOf("选择单个日期", "选择日期范围", "受控日期选择")) {
+                ListItem(label, onPress = { open(label) })
+            }
+        }
+        List(renderHeader = "基础配置") {
+            for (label in listOf("自定义标题", "自定义确认文案", "周一作为每周的第一天", "限制日期范围（单选）", "限制日期范围（多选）")) {
+                ListItem(label, onPress = { open(label) })
+            }
+        }
+        List(renderHeader = "自定义样式") {
+            for (label in listOf("自定义日期顶部信息", "自定义日期底部信息", "自定义日期渲染", "高级自定义样式")) {
+                ListItem(label, onPress = { open(label) })
+            }
+        }
+        List(renderHeader = "自定义跳转") {
+            ListItem("跳转到 3 月后", onPress = {
+                monthJump.jumpTo(monthJump.month.plus(3, DateTimeUnit.MONTH))
+                open("跳转到 3 月后")
+            })
+            ListItem("跳转到 3 年后", onPress = {
+                yearJump.jumpTo(yearJump.month.plus(3, DateTimeUnit.YEAR))
+                open("跳转到 3 年后")
+            })
+        }
+    }
+    val bounded = example == "限制日期范围（单选）" || example == "限制日期范围（多选）"
+    val theme = AntTheme.current
+    CalendarPicker(
+        visible = visible,
+        onClose = { visible = false },
+        onConfirm = {},
+        onConfirmSelection = {
+            when (example) {
+                "受控日期选择" -> selected = it
+                "高级自定义样式" -> styledSelection = it
+            }
+        },
+        showTopLabel = example != "高级自定义样式",
+        showBottomLabel = example != "高级自定义样式",
+        value = when (example) {
+            "选择单个日期" -> start..start
+            "选择日期范围" -> today..today.plus(2, DateTimeUnit.DAY)
+            "受控日期选择" -> selected
+            "高级自定义样式" -> styledSelection
+            "限制日期范围（单选）" -> today..today
+            else -> null
+        },
+        range = example in setOf("选择日期范围", "受控日期选择", "限制日期范围（多选）", "高级自定义样式"),
+        min = when {
+            bounded -> LocalDate(minMonth.year, minMonth.month, 5)
+            example == "跳转到 3 年后" -> LocalDate(2024, 9, 1)
+            else -> null
+        },
+        max = when {
+            bounded -> LocalDate(maxMonth.year, maxMonth.month, 20)
+            example == "跳转到 3 年后" -> LocalDate(2029, 11, 1)
+            else -> null
+        },
+        title = if (example == "自定义标题") "请选择日期" else null,
+        confirmText = if (example == "自定义确认文案") "确认选择" else "确定",
+        mondayFirst = example == "周一作为每周的第一天",
+        state = when (example) {
+            "跳转到 3 月后" -> monthJump
+            "跳转到 3 年后" -> yearJump
+            else -> null
+        },
+        renderTop = if (example == "自定义日期顶部信息") {
+            { date -> listOf("初一", "初二", "初三").getOrNull(date.day - 1) }
+        } else null,
+        renderLabel = if (example == "自定义日期底部信息") {
+            { date -> if (date.day in 16..19) "¥100" else null }
+        } else null,
+        renderDate = if (example == "自定义日期渲染") {
+            { date ->
+                Box(
+                    Modifier.size(26.dp).background(
+                        if (date.day in 16..19) theme.fillSelection else Color.Transparent,
+                        CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) { Text(date.day.toString(), style = TextStyle(fontSize = 18.sp)) }
+            }
+        } else null,
+        renderCell = if (example == "高级自定义样式") {
+            { cell, default ->
+                if (cell.selected) {
+                    Box(
+                        Modifier.fillMaxSize().background(theme.fillSelection, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(cell.date.day.toString(), style = TextStyle(color = theme.brandPrimary, fontSize = 18.sp)) }
+                } else default()
+            }
+        } else null,
+    )
+}
+
+@Composable
+internal fun WebDropdownDemo() {
+    var sort by remember { mutableStateOf("综合排序") }
+    val imperative = rememberDropdownState()
+    var outsideTaps by remember { mutableIntStateOf(0) }
+    val theme = AntTheme.current
+    val twoItems = listOf(
+        DropdownItem("sorter", "排序") { DropdownText("排序内容", 4) },
+        DropdownItem("bizop", "商机筛选") { DropdownText("商机筛选内容", 4) },
+    )
+    val threeItems = twoItems + DropdownItem("more", "更多筛选") { DropdownText("更多筛选内容", 4) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ListHeader("一列")
+        Dropdown(listOf(DropdownItem("sorter", "排序") {
+            RadioGroup(Modifier.padding(12.dp), value = sort, onChange = { sort = it as String }) {
+                Space(vertical = true, block = true) {
+                    for (label in listOf("综合排序", "距离最近", "评分最高")) {
+                        Radio(label, Modifier.fillMaxWidth(), value = label)
+                    }
+                }
+            }
+        }))
+        ListHeader("两列")
+        Dropdown(twoItems)
+        ListHeader("三列")
+        Dropdown(threeItems)
+        ListHeader("自定义arrow")
+        Dropdown(
+            threeItems.map { item ->
+                if (item.key == "bizop") item.copy(arrow = {
+                    Icon(MobileIcon.ArrowDownCircleOutline, size = 9.sp, color = theme.colorIconBase)
+                }) else item
+            },
+            arrow = { Icon(MobileIcon.DownOutline, size = 9.sp, color = theme.colorIconBase) },
+        )
+        ListHeader("点击内部按钮隐藏")
+        Dropdown(
+            listOf(DropdownItem("sorter", "排序") {
+                DropdownText("排序内容", 4)
+                Button(
+                    "确定", type = ButtonType.Primary, block = true,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    onPress = imperative::close,
+                )
+            }),
+            state = imperative,
+        )
+        ListHeader("避免自动关闭")
+        Dropdown(
+            listOf(DropdownItem("sorter", "排序") { DropdownText("内容", 4) }),
+            closeOnMaskClick = false,
+            closeOnClickAway = false,
+        )
+        ListHeader("点击外部关闭")
+        Button("外部操作 $outsideTaps", modifier = Modifier.padding(horizontal = 12.dp), onPress = { outsideTaps++ })
+        Dropdown(
+            listOf(DropdownItem("sorter", "外部关闭排序") { DropdownText("外部关闭内容", 4) }),
+            closeOnMaskClick = false,
+            closeOnClickAway = true,
+        )
+    }
+}
+
+@Composable
+private fun DropdownText(label: String, lines: Int) {
+    Text(List(lines) { label }.joinToString("\n"), Modifier.padding(12.dp))
+}
+
+@Composable
+internal fun WebErrorBlockDemo() {
+    var fullPage by remember { mutableStateOf(false) }
+    val theme = AntTheme.current
+    if (fullPage) {
+        Column(Modifier.fillMaxSize().background(theme.fillBase)) {
+            Button("返回示例", modifier = Modifier.padding(horizontal = 12.dp), onPress = { fullPage = false })
+            ErrorBlock(Modifier.weight(1f), fullPage = true)
+        }
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+            ListHeader("全页错误")
+            Button("显示全页错误", onPress = { fullPage = true })
+            ListHeader("四种状态")
+            Space(vertical = true, block = true, verticalGap = 16.dp) {
+                for (status in ErrorBlockStatus.entries) ErrorBlock(status = status)
+            }
+            ListHeader("自定义")
+            ErrorBlock(
+                imageHeight = 150.dp,
+                image = {
+                    androidx.compose.foundation.Image(
+                        painterResource(Res.drawable.error_custom_empty), null, Modifier.fillMaxHeight(),
+                    )
+                },
+                descriptionContent = {
+                    Row {
+                        Text("Customize ")
+                        Text("Description", style = TextStyle(color = theme.brandPrimary))
+                    }
+                },
+            ) {
+                Button("Create Now", type = ButtonType.Primary)
+            }
+            ListHeader("替换图片")
+            Space(vertical = true, block = true, verticalGap = 16.dp) {
+                ErrorBlock()
+                ErrorBlock(status = ErrorBlockStatus.Empty, image = {
+                    androidx.compose.foundation.Image(
+                        painterResource(Res.drawable.error_alternate_empty), null, Modifier.fillMaxHeight(),
+                    )
+                })
+            }
+            ListHeader("使用图标")
+            Space(vertical = true, block = true, verticalGap = 16.dp) {
+                for ((status, icon) in listOf(
+                    ErrorBlockStatus.Default to MobileIcon.FileWrongOutline,
+                    ErrorBlockStatus.Empty to MobileIcon.SearchOutline,
+                )) {
+                    ErrorBlock(status = status, image = {
+                        Icon(icon, size = 48.sp, color = theme.colorTextCaption)
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WebFloatingBubbleDemo() {
+    val variants = listOf("基础", "磁吸", "角落", "受控")
+    var variant by remember { mutableStateOf(variants.first()) }
+    var controlled by remember { mutableStateOf(FloatingBubbleOffset((-24).dp, (-24).dp)) }
+    Box(Modifier.fillMaxSize()) {
+        Segmented(
+            variants.map { SegmentedOption(it) },
+            modifier = Modifier.padding(12.dp),
+            value = variant,
+            block = true,
+            onChange = { variant = it },
+        )
+        Column(Modifier.align(Alignment.Center).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(when (variant) {
+                "磁吸" -> "在 x 轴、y 轴方向上都允许拖动，并且会自动磁吸到 x 轴方向上最近的一边"
+                "角落" -> "只允许在左下角和右下角"
+                "受控" -> "受控模式"
+                else -> "尝试拖拽和点击一下气泡吧"
+            })
+            if (variant == "受控") {
+                Divider()
+                Text("x: ${controlled.x.value.toInt()}")
+                Text("y: ${controlled.y.value.toInt()}")
+            }
+        }
+        key(variant) {
+            FloatingBubble(
+                onClick = { if (variant == "基础") Toast.show("你点击了气泡") },
+                axis = when (variant) {
+                    "角落" -> FloatingBubbleAxis.Horizontal
+                    "基础" -> FloatingBubbleAxis.Vertical
+                    else -> FloatingBubbleAxis.Both
+                },
+                magnetic = if (variant == "磁吸" || variant == "角落") FloatingBubbleMagnetic.Horizontal else null,
+                edgeDistance = if (variant == "受控") 0.dp else 24.dp,
+                initialRight = if (variant == "受控") 0.dp else 24.dp,
+                initialBottom = if (variant == "受控") 0.dp else 24.dp,
+                offset = if (variant == "受控") controlled else null,
+                onOffsetChange = { if (variant == "受控") controlled = it },
+            ) {
+                Icon(
+                    MobileIcon.MessageFill,
+                    Modifier.semantics { contentDescription = "浮动气泡" },
+                    size = 32.sp,
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WebFloatingPanelDemo() {
+    val variants = listOf("基础", "透明度", "组合", "顶部")
+    var variant by remember { mutableStateOf(variants.first()) }
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize()) {
+        Segmented(
+            variants.map { SegmentedOption(it) },
+            modifier = Modifier.padding(12.dp),
+            value = variant,
+            block = true,
+            onChange = { variant = it },
+        )
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(theme.fillGrey)) {
+            val maxPanel = maxHeight * 0.8f
+            val stops = when (variant) {
+                "组合" -> listOf(72.dp, 191.dp, maxPanel)
+                "透明度" -> listOf(100.dp, maxHeight * 0.2f, maxPanel)
+                else -> listOf(100.dp, maxHeight * 0.4f, maxPanel)
+            }.map { it.coerceAtMost(maxHeight) }
+            key(variant) {
+                val state = rememberFloatingPanelState()
+                var shown by remember { mutableStateOf(stops.first()) }
+                val top = variant == "顶部"
+                if (variant == "组合") {
+                    Button("展开地点面板", modifier = Modifier.padding(12.dp), onPress = { state.setHeight(stops[1]) })
+                } else if (variant == "透明度") {
+                    Text("结合 onHeightChange 实现透明度变化", Modifier.padding(12.dp))
+                }
+                FloatingPanel(
+                    stops,
+                    Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter),
+                    placement = if (top) FloatingPanelPlacement.Top else FloatingPanelPlacement.Bottom,
+                    state = state,
+                    onHeightChange = { shown = it },
+                ) {
+                    when (variant) {
+                        "透明度" -> {
+                            val alpha = (shown.value / maxPanel.value).coerceIn(0f, 1f)
+                            Box(
+                                Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                                    Color(0xFFB993D6).copy(alpha = alpha), Color(0xFF8CA6DB).copy(alpha = alpha),
+                                ))),
+                            )
+                        }
+                        "组合" -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                            var focused by remember { mutableStateOf(false) }
+                            Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SearchBar(
+                                    modifier = Modifier.weight(1f),
+                                    placeholder = "Search for a place or address",
+                                    showCancelButton = true,
+                                    onFocus = { focused = true; state.setHeight(maxPanel) },
+                                    onBlur = { focused = false },
+                                )
+                                if (!focused) Avatar(null)
+                            }
+                            List(renderHeader = "Favorites") {
+                                Space(Modifier.padding(12.dp), block = true, justify = SpaceJustify.Around) {
+                                    for (name in listOf("Home", "Work", "School")) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Avatar(null)
+                                            Text(name)
+                                        }
+                                    }
+                                }
+                            }
+                            List(renderHeader = "Find Nearby") {
+                                for (name in listOf("Restaurants", "Coffee", "Shopping", "Hotels")) {
+                                    ListItem(name, thumb = { Icon(MobileIcon.SearchOutline, size = 18.sp) })
+                                }
+                            }
+                        }
+                        else -> LazyColumn {
+                            items(('A'..'Q').toList()) { ListItem(it.toString()) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val SecondPhoto = "https://images.unsplash.com/photo-1620476214170-1d8080f65cdb?auto=format&w=800&q=80"
+
+@Composable internal fun WebImageViewerDemo() {
+    var show by remember { mutableStateOf(false) }
+    var multiple by remember { mutableStateOf(false) }
+    Space(Modifier.padding(12.dp), vertical = true) {
+        Button("Preview one image", onPress = { multiple = false; show = true })
+        Button("Preview multiple images", onPress = { multiple = true; show = true })
+    }
+    ImageViewer(show, if (multiple) listOf(DemoPhoto, SecondPhoto) else listOf(DemoPhoto), onClose = { show = false })
+}
+
+@Composable internal fun WebImageUploaderDemo() {
+    var images by remember { mutableStateOf(emptyList<ImageUploadItem>()) }
+    var nextId by remember { mutableIntStateOf(0) }
+    var preview by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.padding(12.dp)) {
+        Text("Add a sample image to preview the upload states")
+        Spacer(Modifier.height(12.dp))
+        ImageUploader(
+            items = images,
+            onAdd = {
+                val id = nextId++.toString()
+                val photo = if (nextId % 2 == 0) DemoPhoto else SecondPhoto
+                images += ImageUploadItem(id, photo, ImageUploadStatus.Uploading)
+                scope.launch {
+                    delay(450)
+                    images = images.map { if (it.key == id) it.copy(status = ImageUploadStatus.Complete) else it }
+                }
+            },
+            maxCount = 4,
+            onRemove = { item -> images = images.filterNot { it.key == item.key } },
+            onPreview = { preview = it.uri },
+        )
+    }
+    ImageViewer(preview != null, listOfNotNull(preview), onClose = { preview = null })
+}
+
+@Composable
+internal fun WebIndexBarDemo() {
+    val variants = listOf("基础", "指定索引", "搜索")
+    var variant by remember { mutableStateOf(variants.first()) }
+    Column(Modifier.fillMaxSize()) {
+        Segmented(variants.map { SegmentedOption(it) }, modifier = Modifier.padding(12.dp), value = variant, block = true, onChange = { variant = it })
+        key(variant) {
+            val state = rememberIndexBarState()
+            var query by remember { mutableStateOf("") }
+            if (variant == "指定索引" || variant == "搜索") {
+                LaunchedEffect(state) { state.scrollTo("D") }
+            }
+            if (variant == "搜索") {
+                SearchBar(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    placeholder = "请输入搜索关键词",
+                    value = query,
+                    showCancelButton = true,
+                    onChange = { query = it },
+                )
+            }
+            val letters = ('A'..'Z').filter { query.isBlank() || it.toString().startsWith(query.trim(), ignoreCase = true) }
+            IndexBar(
+                letters.map { letter ->
+                    IndexBarSection(letter.toString(), title = "标题$letter") {
+                        repeat(6) { ListItem("$letter · Contact ${it + 1}") }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+                state = state,
+            )
+        }
+    }
+}
+
+@Composable internal fun WebPullToRefreshDemo() {
+    var revision by remember { mutableIntStateOf(1) }
+    PullToRefresh(
+        onRefresh = { delay(650); revision++ },
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn {
+            items((1..25).toList()) { item -> ListItem("List $revision · Item $item") }
+        }
+    }
+}
+
+@Composable internal fun WebResultPageDemo() {
+    ResultPage(
+        "Payment complete",
+        description = "A receipt is available in your account.",
+        details = listOf(ResultDetail("Recipient", "Alex"), ResultDetail("Amount", "€100.00")),
+        primaryAction = FooterLink("Done") { Toast.show("Done") },
+        secondaryAction = FooterLink("Receipt") { Toast.show("Receipt") },
+    ) {
+        List { ListItem("Payment details", extra = "Card") }
+    }
+}
+
+@Composable internal fun WebScrollMaskDemo() {
+    ScrollMask(Orientation.Horizontal, Modifier.fillMaxWidth().padding(12.dp)) {
+        Text(
+            "Swipe horizontally to see the fade follow the obscured edges. ".repeat(6),
+            modifier = Modifier.padding(vertical = 12.dp),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable internal fun WebWaterMarkDemo() {
+    Column {
+        ListHeader("Watermarked content")
+        WaterMark("Ant Design Mobile", Modifier.fillMaxWidth().height(220.dp)) {
+            Text("Sample document", Modifier.padding(16.dp))
+        }
+        ListHeader("Watermarked image")
+        WaterMark("Preview", Modifier.size(240.dp, 140.dp)) {
+            Image(DemoPhoto, Modifier.fillMaxSize())
+        }
+    }
+}

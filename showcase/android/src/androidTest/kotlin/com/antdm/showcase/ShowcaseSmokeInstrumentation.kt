@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -15,10 +16,20 @@ import android.view.accessibility.AccessibilityNodeInfo
 /** Runs the showcase's public navigation and Compose semantics on an Android device. */
 class ShowcaseSmokeInstrumentation : Instrumentation() {
     private var interactionsOnly = false
+    private var catalogOnly = false
+    private var dialogOnly = false
+    private var pagingOnly = false
+    private var catalogOffset = 0
+    private var catalogLimit = Int.MAX_VALUE
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         interactionsOnly = arguments?.getString("interactionsOnly") == "true"
+        dialogOnly = arguments?.getString("dialogOnly") == "true"
+        pagingOnly = arguments?.getString("pagingOnly") == "true"
+        catalogOnly = arguments?.getString("catalogOnly") == "true"
+        catalogOffset = arguments?.getString("catalogOffset")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        catalogLimit = arguments?.getString("catalogLimit")?.toIntOrNull()?.coerceAtLeast(1) ?: Int.MAX_VALUE
         start()
     }
 
@@ -28,11 +39,30 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
+            if (dialogOnly) {
+                verifyDialog()
+                result.putString("stream", "\nPassed the Dialog interaction check.\n")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
+            if (pagingOnly) {
+                verifyOffscreenPagination()
+                result.putString("stream", "\nPassed off-screen paging completion.\n")
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             val demos = Demos.all
-            if (!interactionsOnly) {
-                for (demo in demos) {
+            val batch = if (catalogOnly) demos.drop(catalogOffset).take(catalogLimit) else demos
+            if (!interactionsOnly || catalogOnly) {
+                for (demo in batch) {
                     withDemo(demo.title) { awaitText(demo.title) }
                 }
+            }
+            if (catalogOnly) {
+                check(batch.isNotEmpty()) { "No entries in this catalog batch" }
+                result.putString("stream", "\nOpened ${batch.size} Compose demos starting at offset $catalogOffset.\n")
+                finish(Activity.RESULT_OK, result)
+                return
             }
             withDemo("Home") {
                 clickText("Button")
@@ -40,10 +70,43 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
                 awaitText("Ant Design Mobile")
             }
+            withDemo("NavBar") {
+                awaitText("NavBar")
+                uiAutomation.waitForIdle(400, 4_000)
+                val centerX = targetContext.resources.displayMetrics.widthPixels / 2
+                val titles = visibleNodes().filter { it.text?.toString() == "Title" }
+                check(titles.size >= 5) { "Expected to see the NavBar variants" }
+                for (title in titles) {
+                    val bounds = Rect().also(title::getBoundsInScreen)
+                    check(kotlin.math.abs(bounds.centerX() - centerX) <= 2) {
+                        "NavBar title was not centered: $bounds"
+                    }
+                }
+                check(visibleNodes().none { it.text?.toString() == "?" }) { "Missing NavBar icon" }
+            }
             withDemo("Button") {
                 clickText("Load asynchronously")
                 awaitText("Request finished")
-                awaitText("Load asynchronously")
+            }
+            withDemo("Badge") {
+                awaitText("更新啦")
+                awaitText("99+")
+                awaitText("新消息!")
+                awaitText("自定义颜色和偏移量")
+            }
+            withDemo("Icon") {
+                awaitText("Icon gallery")
+                awaitText("Copy Name")
+                clickText("Filled")
+                awaitText("AntOutline")
+                clickText("Copy Name")
+                clickText("AntOutline")
+                awaitText("Copied successfully")
+            }
+            withDemo("Segmented") {
+                awaitText("Daily")
+                awaitText("Transit")
+                awaitText("Load more options")
             }
             withDemo("SearchBar") {
                 awaitText("Query: Ant Design Mobile")
@@ -54,6 +117,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("No query")
             }
             withDemo("Popup") {
+                awaitText("Popup")
+                uiAutomation.waitForIdle(400, 4_000)
                 clickText("Bottom")
                 awaitText("Popup panel")
                 clickText("Close panel")
@@ -62,6 +127,18 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("Popup panel")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
                 awaitMissing("Popup panel")
+                clickText("Open first popup")
+                clickText("Open second popup")
+                awaitText("Second popup")
+                check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                awaitMissing("Second popup")
+                awaitText("First popup")
+                check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                awaitMissing("First popup")
+                clickText("Center popup")
+                awaitText("Centered popup")
+                check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                awaitMissing("Centered popup")
             }
             withDemo("ProgressBar") {
                 awaitText("35%")
@@ -76,6 +153,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("1")
             }
             withDemo("Collapse") {
+                awaitText("Collapse")
+                uiAutomation.waitForIdle(400, 4_000)
                 clickText("第一项")
                 awaitText("手风琴模式只能同时展开一个")
                 clickText("第一项")
@@ -95,9 +174,21 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("OK")
             }
             withDemo("ActionSheet") {
-                clickText("showActionSheet")
-                clickText("Operation2")
-                awaitText("clicked button: Operation2")
+                clickText("取消按钮和额外描述")
+                awaitText("请选择你要进行的操作")
+                uiAutomation.waitForIdle(400, 4_000)
+                clickText("取消")
+                awaitMissing("请选择你要进行的操作")
+                clickText("禁用和危险的选项")
+                awaitText("删除后数据不可恢复")
+                check(generateSequence(awaitText("修改")) { it.parent }.any { !it.isEnabled }) {
+                    "Expected the edit action to be disabled"
+                }
+                check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+                awaitMissing("删除后数据不可恢复")
+                clickText("显示")
+                clickText("修改")
+                awaitText("动作面板关闭")
             }
             withDemo("Drawer") {
                 clickText("Open drawer")
@@ -144,7 +235,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             }
             withDemo("NoticeBar") {
                 awaitText("这条通知可以关闭")
-                clickText("×")
+                clickText("Close notice")
                 awaitMissing("这条通知可以关闭")
             }
             withDemo("Form") {
@@ -154,11 +245,73 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("地址不能为空")
             }
             val coverage = if (interactionsOnly) "" else "Opened ${demos.size} Compose demos. "
-            result.putString("stream", "\n${coverage}Passed 19 targeted behavior checks.\n")
+            result.putString("stream", "\n${coverage}Passed showcase interaction checks, including Badge, Icon and stacked/center popups.\n")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
             result.putString("stream", "\n${failure.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    private fun verifyDialog() {
+        withDemo("Dialog") {
+            awaitText("Open dialog")
+            uiAutomation.waitForIdle(400, 4_000)
+            tapText("Open dialog")
+            awaitText("Would you like to continue?")
+            tapText("Confirm")
+            awaitMissing("Would you like to continue?")
+        }
+    }
+
+    private fun tapText(text: String) {
+        awaitText(text)
+        uiAutomation.waitForIdle(300, 4_000)
+        val bounds = Rect().also(awaitText(text)::getBoundsInScreen)
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(
+                now, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0,
+            )
+            try {
+                sendPointerSync(event)
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+
+    private fun verifyOffscreenPagination() {
+        check(Build.VERSION.SDK_INT >= 30) { "Paging verification requires accessibility state descriptions" }
+        withDemo("InfiniteScroll") {
+            clickText("虚拟列表")
+            awaitText("Novalee Spicer 0")
+
+            fun listWithCount(count: Int): AccessibilityNodeInfo? = visibleNodes().firstOrNull {
+                it.isScrollable && it.stateDescription?.toString() == "$count items"
+            }
+            repeat(3) {
+                if (visibleNodes().none { it.contentDescription?.toString() == "Loading more rows" }) {
+                    val list = checkNotNull(listWithCount(20)) { "The initial list should contain 20 rows" }
+                    check(list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                    SystemClock.sleep(350)
+                }
+            }
+            awaitText("Loading more rows")
+            val inFlight = checkNotNull(listWithCount(20)) { "The request completed before scrolling away" }
+            check(inFlight.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+            val deadline = SystemClock.uptimeMillis() + 5_000
+            var movedAwayBeforeCompletion = false
+            while (SystemClock.uptimeMillis() < deadline) {
+                val footerVisible = visibleNodes().any { it.contentDescription?.toString() == "Loading more rows" }
+                if (!footerVisible && listWithCount(20) != null) movedAwayBeforeCompletion = true
+                if (!footerVisible && listWithCount(37) != null) {
+                    check(movedAwayBeforeCompletion) { "The footer did not leave the viewport before the load completed" }
+                    return@withDemo
+                }
+                SystemClock.sleep(50)
+            }
+            error("The expected 17 rows did not arrive while the footer was off-screen")
         }
     }
 
@@ -233,7 +386,9 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
     }
 
     private fun visibleNodes(): List<AccessibilityNodeInfo> {
-        val roots = listOfNotNull(uiAutomation.rootInActiveWindow) + uiAutomation.windows.mapNotNull { it.root }
+        if (Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache()
+        val roots = (listOfNotNull(uiAutomation.rootInActiveWindow) + uiAutomation.windows.mapNotNull { it.root })
+            .distinctBy { it.windowId }
         return roots.asSequence().flatMap(::descendants).filter {
             it.isVisibleToUser && it.packageName?.toString() == targetContext.packageName
         }.toList()

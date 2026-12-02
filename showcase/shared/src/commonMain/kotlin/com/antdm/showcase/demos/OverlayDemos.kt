@@ -30,26 +30,63 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun ActionSheetDemo() {
-    val alert = LocalNativeAlert.current
-    var clicked by remember { mutableStateOf("none") }
-    var shared by remember { mutableStateOf("") }
-    Column(Modifier.padding(top = 30.dp)) {
-        Button("showActionSheet", modifier = Modifier.padding(8.dp), onPress = {
-            val choices = listOf("Operation1", "Operation2", "Operation3", "Delete", "Cancel")
-            ActionSheet.showActionSheetWithOptions(
-                ActionSheetOptions(choices, "Title", "Description", cancelButtonIndex = 4, destructiveButtonIndices = setOf(3)),
-            ) { index -> clicked = choices.getOrNull(index).orEmpty() }
-        })
-        Text("clicked button: $clicked", Modifier.padding(8.dp))
-        Button("showShareActionSheet", modifier = Modifier.padding(8.dp), onPress = {
-            ActionSheet.showShareActionSheetWithOptions(
-                ShareActionSheetOptions("Message to go with the shared url", "Share Actionsheet"),
-                onFailure = { alert(it.message.orEmpty()) },
-                onResult = { success, method -> shared = if (success) "Shared with ${method ?: "undefined"}" else "Did not share" },
+    var example by remember { mutableStateOf<Int?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    var imperative by remember { mutableStateOf<ActionSheetHandle?>(null) }
+    val actions = remember {
+        listOf(ActionSheetAction("copy", "复制"), ActionSheetAction("edit", "修改"), ActionSheetAction("save", "保存"))
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+        ListHeader("基础用法")
+        Space(wrap = true) {
+            Button("最简单的用法", onPress = { example = 0 })
+            Button("取消按钮和额外描述", onPress = { example = 1 })
+        }
+        ListHeader("选项状态")
+        Button("禁用和危险的选项", onPress = { example = 2 })
+        ListHeader("事件处理")
+        Button("事件处理", onPress = { example = 3 })
+        ListHeader("指令式")
+        Button("显示", onPress = {
+            imperative = ActionSheet.show(
+                actions = actions.take(2).map { action ->
+                    if (action.key == "edit") action.copy(onClick = { imperative?.close() }) else action
+                },
+                onClose = {
+                    imperative = null
+                    Toast.show("动作面板关闭")
+                },
             )
         })
-        Text(shared, Modifier.padding(8.dp))
     }
+
+    for (index in 0..3) {
+        ActionSheet(
+            visible = example == index,
+            actions = when (index) {
+                2 -> listOf(
+                    actions[0],
+                    actions[1].copy(disabled = true),
+                    ActionSheetAction("delete", "删除", "删除后数据不可恢复", danger = true, bold = true),
+                )
+                3 -> actions.map { if (it.key == "save") it.copy(onClick = { confirm = true }) else it }
+                else -> actions
+            },
+            onClose = { example = null },
+            extra = if (index == 1) "请选择你要进行的操作" else null,
+            cancelText = if (index == 1) "取消" else null,
+            onAction = { if (index == 3 && it.key != "save") Toast.show("点击了${it.text}") },
+            afterClose = { if (index == 3) Toast.show("动作面板已关闭") },
+        )
+    }
+    Dialog(
+        confirm,
+        onClose = { confirm = false },
+        actions = listOf(ModalAction("取消"), ModalAction("确定") {
+            Toast.show("执行了保存操作")
+            true
+        }),
+    ) { Text("确定要保存吗？") }
 }
 
 @Composable

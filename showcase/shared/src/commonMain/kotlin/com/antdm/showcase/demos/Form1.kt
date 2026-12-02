@@ -1,11 +1,13 @@
 package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -15,47 +17,113 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
+import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
 
 /** components/input/demo/basic.tsx */
 @Composable
 fun InputDemo() {
     var value by remember { mutableStateOf("") }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基本用法") { ListItem { Input(placeholder = "请输入内容") } }
-        List(renderHeader = "受控模式") {
+    var passwordVisible by remember { mutableStateOf(false) }
+    var formPasswordVisible by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
+        List(renderHeader = "基础用法") {
             ListItem { Input(placeholder = "请输入内容", value = value, onChangeText = { value = it }) }
         }
-        List(renderHeader = "带清除按钮") { ListItem { Input(allowClear = true, placeholder = "allowClear") } }
-        List(renderHeader = "前缀和后缀") {
-            ListItem { Input(prefix = { Text("前缀") }, suffix = { Text("后缀") }, placeholder = "prefix / suffix") }
+        List(renderHeader = "带清除按钮") {
+            ListItem { Input(allowClear = true, placeholder = "请输入内容") }
         }
-        List(renderHeader = "带字数提示") {
-            ListItem { Input(showCount = true, placeholder = "showCount") }
+        List(renderHeader = "输入内容右对齐") {
             ListItem {
                 Input(
-                    maxLength = 5,
-                    countFormatter = { "${it.count}/${it.maxLength}" },
-                    placeholder = "showCount.formatter",
+                    placeholder = "请输入验证码",
+                    inputStyle = TextStyle(textAlign = TextAlign.End),
+                    allowClear = true,
                 )
             }
         }
-        List(renderHeader = "TextArea") {
+        List(renderHeader = "只读状态") {
+            ListItem { Input(value = "只读模式的输入框", readOnly = true) }
+        }
+        List(renderHeader = "禁用状态") {
+            ListItem { Input(value = "被禁用的输入框", disabled = true) }
+        }
+        List(renderHeader = "查看密码") {
             ListItem {
-                TextArea(rows = 4, maxLength = 100, showCount = true, allowClear = true, placeholder = "固定行数 row={4}")
+                Input(
+                    placeholder = "请输入密码",
+                    type = if (passwordVisible) InputType.Text else InputType.Password,
+                    suffix = { PasswordVisibility(passwordVisible) { passwordVisible = !passwordVisible } },
+                )
             }
         }
-        List(renderHeader = "根据内容自动调整高度") {
-            ListItem { TextArea(autoSize = AutoSize(), placeholder = "autoSize={true}", onChangeText = { println(it) }) }
-            ListItem { TextArea(autoSize = AutoSize(minRows = 2, maxRows = 6), placeholder = "autoSize={{ minRows: 2, maxRows: 6 }}") }
+        CredentialInputs("配合列表使用-水平布局", FormLayout.Horizontal)
+        CredentialInputs("配合列表使用-竖直布局", FormLayout.Vertical)
+        Form(renderHeader = "带辅助操作", layout = FormLayout.Horizontal) {
+            FormItem(label = "短信验证码", extra = {
+                Button(
+                    "发送验证码", fill = ButtonFill.None, type = ButtonType.Primary, size = ButtonSize.Small,
+                    onPress = { Toast.show("点击了发送验证码") },
+                )
+            }) {
+                Input(placeholder = "请输入验证码", allowClear = true, type = InputType.Number)
+            }
         }
+        Form(renderHeader = "带密码可见", layout = FormLayout.Horizontal) {
+            FormItem(label = "用户名", name = "username") { field ->
+                Input(placeholder = "请输入用户名", allowClear = true, value = field.value as? String ?: "", onChangeText = field::change)
+            }
+            FormItem(label = "密码", name = "password", extra = {
+                PasswordVisibility(formPasswordVisible) { formPasswordVisible = !formPasswordVisible }
+            }) { field ->
+                Input(
+                    placeholder = "请输入密码",
+                    allowClear = true,
+                    type = if (formPasswordVisible) InputType.Text else InputType.Password,
+                    value = field.value as? String ?: "",
+                    onChangeText = field::change,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CredentialInputs(heading: String, layout: FormLayout) {
+    Form(renderHeader = heading, layout = layout) {
+        FormItem(label = "用户名", name = "username") { field ->
+            Input(placeholder = "请输入用户名", allowClear = true, value = field.value as? String ?: "", onChangeText = field::change)
+        }
+        FormItem(label = "密码", name = "password") { field ->
+            Input(
+                placeholder = "请输入密码", allowClear = true, type = InputType.Password,
+                value = field.value as? String ?: "", onChangeText = field::change,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PasswordVisibility(visible: Boolean, onClick: () -> Unit) {
+    val label = if (visible) "隐藏密码" else "显示密码"
+    Box(
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(start = 8.dp),
+    ) {
+        Icon(if (visible) MobileIcon.EyeOutline else MobileIcon.EyeInvisibleOutline, size = 18.sp)
     }
 }
 
@@ -120,8 +188,8 @@ fun SwitchDemo() {
             ListItem(
                 extra = {
                     Switch(
-                        checkedChildren = { Icon("check", color = Color.White) },
-                        unCheckedChildren = { Icon("close", color = Color.White) },
+                        checkedChildren = { Icon(MobileIcon.CheckOutline, size = 18.sp, color = Color.White) },
+                        unCheckedChildren = { Icon(MobileIcon.CloseOutline, size = 18.sp, color = AntTheme.current.colorTextCaption) },
                         defaultChecked = true,
                     )
                 },
@@ -132,78 +200,78 @@ fun SwitchDemo() {
             ListItem(extra = { Switch(loading = true) })
         }
         List(renderHeader = "颜色") {
-            ListItem(extra = { Switch(checked = true, color = Color.Red) }) { Text("color=\"red\"") }
+            ListItem(extra = { Switch(defaultChecked = true, color = AntTheme.current.brandSuccess, width = 60.dp, height = 36.dp) }) { Text("Custom width and height") }
         }
         List(renderHeader = "异步") {
+            ListItem(extra = { Switch(disabled = true, defaultChecked = true) }) { Text("Disabled and checked") }
+            ListItem(extra = { Switch(beforeChange = { delay(1000); true }) }) { Text("Wait before changing") }
             ListItem(extra = { Switch(checked = checked, onChange = { v -> delay(1000); checked = v }) }) { Text("onChange 返回 Promise") }
         }
     }
 }
 
-/** components/checkbox/demo/basic.tsx */
 @Composable
 fun CheckboxDemo() {
-    var checked by remember { mutableStateOf(true) }
-    var disabled by remember { mutableStateOf(false) }
-    var checkboxItem1 by remember { mutableStateOf(true) }
-    val label = "${if (checked) "Checked" else "Unchecked"}-${if (disabled) "Disabled" else "Enabled"}"
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基本用法") {
-            ListItem(thumb = { Checkbox("Checkbox", onChange = { println("checked = $it") }) })
-        }
-        List(renderHeader = "不可用") {
-            ListItem(thumb = { Checkbox(defaultChecked = false, disabled = true) })
-            ListItem(thumb = { Checkbox(defaultChecked = true, disabled = true) })
-        }
-        List(
-            header = { ListHeader("受控的Checkbox") },
-            footer = {
-                Flex {
-                    Box(Modifier.flexItem().padding(10.dp)) {
-                        Button(if (!checked) "Check" else "Uncheck", onPress = { checked = !checked }, type = ButtonType.Primary, size = ButtonSize.Small, modifier = Modifier.fillMaxWidth())
-                    }
-                    Box(Modifier.flexItem().padding(10.dp)) {
-                        Button(if (!disabled) "Disable" else "Enable", onPress = { disabled = !disabled }, type = ButtonType.Primary, size = ButtonSize.Small, modifier = Modifier.fillMaxWidth())
+    val fruits = listOf("Apple", "Orange", "Banana")
+    val translated = listOf("苹果", "橘子", "香蕉")
+    var selected by remember { mutableStateOf(setOf("Apple")) }
+    var groupSelection by remember { mutableStateOf(emptySet<String>()) }
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            ListHeader("基础用法")
+            Space(vertical = true) {
+                Checkbox()
+                Checkbox("有描述的复选框")
+            }
+            ListHeader("默认选中")
+            Checkbox("默认选中", defaultChecked = true)
+            ListHeader("占满整行宽度")
+            Space(vertical = true, block = true) {
+                Checkbox("块级元素", block = true)
+                Checkbox("非块级元素")
+            }
+            ListHeader("全选和半选")
+            Space(vertical = true) {
+                Checkbox(
+                    "半选",
+                    checked = selected.size == fruits.size,
+                    indeterminate = selected.isNotEmpty() && selected.size < fruits.size,
+                    onChange = { selected = if (it) fruits.toSet() else emptySet() },
+                )
+                CheckboxGroup(value = selected, onChange = { selected = it }) {
+                    Space(vertical = true) {
+                        for (fruit in fruits) Item(fruit, fruit)
                     }
                 }
-            },
-        ) {
-            ListItem(thumb = { Checkbox(label, checked = checked, disabled = disabled, onChange = { checked = it }) })
-        }
-        List(renderHeader = "AgreeItem") {
-            AgreeItem { Text("Agree agreement agreement agreement agreement agreement agreement agreement") }
-        }
-        List(renderHeader = "CheckboxItem") {
-            CheckboxItem("Option 1", checked = checkboxItem1, onChange = { checkboxItem1 = it })
-            CheckboxItem("Option 2")
-            CheckboxItem("Option 3", disabled = true)
-            CheckboxItem("More...", disabled = true, checked = true, right = true)
-        }
-        List(renderHeader = "全选\n在实现全选效果时，你可能会用到 indeterminate 属性。") {
-            CheckboxGroupExample()
-        }
-    }
-}
-
-private val plainOptions = listOf("Apple", "Pear", "Orange")
-
-@Composable
-private fun CheckboxGroupExample() {
-    val checkedList = remember { mutableStateListOf("Apple", "Orange") }
-    var indeterminate by remember { mutableStateOf(true) }
-    var checkAll by remember { mutableStateOf(false) }
-    CheckboxItem("Check all", indeterminate = indeterminate, checked = checkAll, onChange = { c ->
-        checkedList.clear(); if (c) checkedList.addAll(plainOptions)
-        indeterminate = false
-        checkAll = c
-    })
-    WingBlank {
-        plainOptions.forEach { a ->
-            CheckboxItem(a, checked = a in checkedList, onChange = { c ->
-                if (c) { if (a !in checkedList) checkedList.add(a) } else checkedList.remove(a)
-                indeterminate = checkedList.isNotEmpty() && checkedList.size < plainOptions.size
-                checkAll = checkedList.size == plainOptions.size
+            }
+            ListHeader("自定义图标")
+            Checkbox("自定义图标", icon = { checked, _ ->
+                Icon(
+                    if (checked) MobileIcon.SmileFill else MobileIcon.SmileOutline,
+                    size = 22.sp,
+                    color = if (checked) theme.brandPrimary else theme.colorTextCaption,
+                )
             })
+            ListHeader("自定义大小")
+            Checkbox("小号的复选框", iconSize = 18.dp, fontSize = 14.sp, gap = 6.dp)
+            ListHeader("禁用状态")
+            Checkbox("禁用状态", defaultChecked = true, disabled = true)
+            ListHeader("复选框组")
+            CheckboxGroup(value = groupSelection, onChange = { groupSelection = it }) {
+                Space(vertical = true) {
+                    for (fruit in translated) Item(fruit, fruit)
+                }
+            }
+            ListHeader("复选框组禁用")
+            CheckboxGroup(defaultValue = translated.drop(1).toSet(), disabled = true) {
+                Space(vertical = true) {
+                    for (fruit in translated) Item(fruit, fruit)
+                }
+            }
+        }
+        List(renderHeader = "配合 List 使用") {
+            for (fruit in fruits) CheckboxItem { Text(fruit) }
         }
     }
 }

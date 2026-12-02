@@ -43,6 +43,7 @@ fun ShowcaseApp(initial: String? = null) {
     val nav = remember { Navigator().apply { if (initial != null && demo(initial) != null) push(initial) } }
     val saveable = rememberSaveableStateHolder()
     AntProvider {
+        PlatformBack(enabled = nav.stack.isNotEmpty()) { nav.pop() }
         val theme = AntTheme.current
         PageTransition(nav.stack.toList(), depth = { it.size }, modifier = Modifier.fillMaxSize().background(theme.fillBase)) { stack ->
             Column(Modifier.fillMaxSize().background(theme.fillBase)) {
@@ -57,7 +58,6 @@ fun ShowcaseApp(initial: String? = null) {
                 }
             }
         }
-        PlatformBack(enabled = nav.stack.isNotEmpty()) { nav.pop() }
     }
 }
 

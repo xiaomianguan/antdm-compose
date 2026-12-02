@@ -1,11 +1,11 @@
 package com.antdm.showcase.demos
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,55 +23,86 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
-import com.antdm.showcase.resources.Res
-import com.antdm.showcase.resources.alipay
-import org.jetbrains.compose.resources.painterResource
+import com.antdm.compose.theme.AntTheme
 
-/** components/badge/demo/basic.tsx */
 @Composable
 fun BadgeDemo() {
     @Composable
-    fun box() = Box(Modifier.size(52.dp).background(Color(255, 140, 101).copy(alpha = 0.15f)))
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Badge(text = 9) { box() }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Badge(text = 109, overflowCount = 100) { box() }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Badge(text = 109) { box() }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Badge(text = "new") { box() }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Badge(text = 109, dot = true) { box() }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Badge(text = 33, corner = true) { box() }
+    fun box(dark: Boolean = false) {
+        Box(
+            Modifier.size(40.dp).background(
+                if (dark) Color(0xFF666666) else Color(0xFFEEEEEE),
+                androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            ),
+        )
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+        ListHeader("基础用法")
+        Space(horizontalGap = 24.dp) {
+            Badge(text = "5") { box() }
+            Badge(text = "新") { box() }
+            Badge(dot = true) { box() }
+        }
+        ListHeader("带边框")
+        Badge(text = "更新啦", bordered = true) { box(dark = true) }
+        ListHeader("独立使用")
+        Space {
+            Badge(text = "99+")
+            Badge(text = "新消息!")
+        }
+        ListHeader("自定义颜色和偏移量")
+        Space(horizontalGap = 24.dp) {
+            Badge(dot = true, color = Color(0xFF108EE9), rightFraction = 1f, topFraction = 1f) { box() }
+            Badge(dot = true, color = Color(0xFF87D068), rightFraction = 1f) { box() }
+            Badge(dot = true) { box() }
+            Badge(dot = true, color = Color(0xFFFFA500), topFraction = 1f) { box() }
+        }
     }
 }
 
-private const val CardThumb = "https://gw.alipayobjects.com/zos/rmsportal/MRhHctKOineMbKAZslML.jpg"
-
-/** components/card/demo/basic.tsx */
 @Composable
 fun CardDemo() {
-    Column(Modifier.padding(top = 30.dp)) {
-        WingBlank(size = WingBlankSize.Lg) {
-            Card {
-                CardHeader(title = "This is title", thumbSize = 30.dp, thumbUrl = CardThumb, extra = "this is extra")
-                CardBody {
-                    Box(Modifier.height(42.dp)) { Text("Card Content", Modifier.padding(start = 16.dp)) }
-                }
-                CardFooter(content = "footer content", extra = "footer extra content")
-            }
+    val theme = AntTheme.current
+    val onClick = { Toast.show("点击了卡片"); Unit }
+    Column(
+        Modifier.fillMaxSize().background(theme.fillBody)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+    ) {
+        ListHeader("基础用法")
+        Card("卡片标题", onClick = onClick) { Text("卡片内容") }
+        ListHeader("没有卡片内容")
+        Card("卡片标题", onClick = onClick)
+        ListHeader("没有卡片标题")
+        Card(title = null, onClick = onClick) { Text("卡片内容") }
+        ListHeader("自定义卡片内容")
+        Card(
+            title = null,
+            radius = 16.dp,
+            titleContent = { Text("卡片标题", style = TextStyle(fontWeight = FontWeight.Normal)) },
+            icon = { Icon(MobileIcon.AntOutline, size = 16.sp, color = theme.brandPrimary) },
+            extra = { Icon(MobileIcon.RightOutline, size = 16.sp) },
+            onHeaderClick = { Toast.show("点击了卡片Header区域") },
+            onBodyClick = { Toast.show("点击了卡片Body区域") },
+        ) {
+            Box(Modifier.height(50.dp)) { Text("卡片内容") }
+            Spacer(Modifier.fillMaxWidth().height(1.dp).background(theme.borderColorBase))
+            Button(
+                "底部按钮",
+                modifier = Modifier.align(Alignment.End).padding(top = 11.dp),
+                type = ButtonType.Primary,
+                onPress = { Toast.show("点击了底部按钮") },
+            )
         }
-        WhiteSpace(WhiteSpaceSize.Lg)
-        Card(full = true) {
-            CardHeader(title = "Full Column", thumbSize = 30.dp, thumbUrl = CardThumb, extra = "this is extra")
-            CardBody {
-                Box(Modifier.height(42.dp)) { Text("Card Content", Modifier.padding(start = 16.dp)) }
-            }
-            CardFooter(content = "footer content", extra = "footer extra content")
-        }
+        ListHeader("自定义卡片样式")
+        Card(
+            "卡片标题",
+            headerStyle = TextStyle(color = theme.brandPrimary),
+            bodyStyle = TextStyle(color = theme.brandSuccess),
+        ) { Text("卡片内容") }
     }
 }
 
@@ -98,35 +129,16 @@ fun TagDemo() {
 /** components/result/demo/basic.tsx */
 @Composable
 fun ResultDemo() {
-    val alert = LocalNativeAlert.current
-    val caption = TextStyle(color = Color(0xFF999999))
-    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F9)).verticalScroll(rememberScrollState())) {
-        Text("URI 图片", Modifier.padding(10.dp), style = caption)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        for (status in ResultStatus.entries) {
+            ListHeader(status.name)
+            Result(status = status, title = status.name, message = "Result details")
+        }
+        ListHeader("Custom icon")
         Result(
-            imgUrl = "https://zos.alipayobjects.com/rmsportal/GcBguhrOdlYvGfnsXgrE.png",
-            title = "验证成功",
-            message = "所提交内容已成功完成验证",
-        )
-        Text("Image source", Modifier.padding(10.dp), style = caption)
-        Result(
-            img = { Image(painterResource(Res.drawable.alipay), null, Modifier.size(60.dp)) },
-            title = "验证成功",
-            message = "所提交内容已成功完成验证",
-        )
-        Text("Image element", Modifier.padding(10.dp), style = caption)
-        Result(
-            img = { Image(painterResource(Res.drawable.alipay), null, Modifier.size(60.dp)) },
-            title = "验证成功",
-            messageContent = { Text("所提交内容已成功完成验证") },
-        )
-        Text("含 button 操作", Modifier.padding(10.dp), style = caption)
-        Result(
-            img = { Image(painterResource(Res.drawable.alipay), null, Modifier.size(60.dp)) },
-            title = "验证成功",
-            message = "所提交内容已成功完成验证",
-            buttonText = "完成",
-            buttonType = ButtonType.Primary,
-            onButtonClick = { alert("[object Object]") },
+            img = { Icon(MobileIcon.SmileOutline, size = 52.sp, color = AntTheme.current.brandPrimary) },
+            title = "Custom result",
+            message = "Result details",
         )
     }
 }

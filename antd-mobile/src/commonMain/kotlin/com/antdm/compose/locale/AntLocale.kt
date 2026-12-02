@@ -62,6 +62,10 @@ data class AntLocale(
     val searchBar: SearchBarLocale,
     val listView: ListViewLocale,
     val form: FormLocale,
+    val errorBlock: ErrorBlockLocale = enUSErrorBlock,
+    val dialogOkText: String = "OK",
+    val confirmText: String = "Confirm",
+    val cancelText: String = "Cancel",
 ) {
     companion object {
         val current: AntLocale

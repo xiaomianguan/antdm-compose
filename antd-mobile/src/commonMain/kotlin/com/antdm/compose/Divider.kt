@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.antdm.compose.internal.hairlineWidth
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 
 enum class DividerOrientation { Horizontal, Vertical }
@@ -47,14 +47,14 @@ fun Divider(
     thickness: Dp? = null,
     color: Color? = null,
     pattern: Pair<Float, Float>? = null,
-    innerPadding: Dp = 10.dp,
+    innerPadding: Dp = 16.dp,
     orientationMargin: Dp? = null,
+    contentStyle: TextStyle = TextStyle.Default,
 ) {
     val theme = AntTheme.current
-    val t = thickness?.takeIf { it >= 0.1.dp } ?: hairlineWidth()
-    val c = color ?: theme.fillDivider
+    val t = thickness?.takeIf { it >= 0.1.dp } ?: 1.dp
+    val c = color ?: theme.borderColorBase
     val horizontal = orientation == DividerOrientation.Horizontal
-    val hasCustomMargin = orientationMargin != null
     val hasContent = content != null || contentSlot != null
 
     @Composable
@@ -63,16 +63,20 @@ fun Divider(
     @Composable
     fun contentBox() {
         val pad = when {
-            hasCustomMargin && position == DividerPosition.Left ->
-                if (horizontal) Modifier.padding(start = orientationMargin!!, end = innerPadding)
-                else Modifier.padding(top = orientationMargin!!, bottom = innerPadding)
-            hasCustomMargin && position == DividerPosition.Right ->
-                if (horizontal) Modifier.padding(start = innerPadding, end = orientationMargin!!)
-                else Modifier.padding(top = innerPadding, bottom = orientationMargin!!)
+            orientationMargin != null && position == DividerPosition.Left ->
+                if (horizontal) Modifier.padding(start = orientationMargin, end = innerPadding)
+                else Modifier.padding(top = orientationMargin, bottom = innerPadding)
+            orientationMargin != null && position == DividerPosition.Right ->
+                if (horizontal) Modifier.padding(start = innerPadding, end = orientationMargin)
+                else Modifier.padding(top = innerPadding, bottom = orientationMargin)
             else -> if (horizontal) Modifier.padding(horizontal = innerPadding) else Modifier.padding(vertical = innerPadding)
         }
         Box(pad) {
-            contentSlot?.invoke() ?: Text(content!!, style = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeBase))
+            ProvideAntTextStyle(
+                TextStyle(color = theme.colorTextCaption, fontSize = 14.sp).merge(contentStyle),
+            ) {
+                if (contentSlot != null) contentSlot() else Text(content.orEmpty())
+            }
         }
     }
 
@@ -83,14 +87,14 @@ fun Divider(
             } else {
                 when (position) {
                     DividerPosition.Left -> {
-                        if (!hasCustomMargin) line(Modifier.fillMaxWidth(0.05f))
+                        if (orientationMargin == null) line(Modifier.fillMaxWidth(0.1f))
                         contentBox()
                         line(Modifier.weight(1f))
                     }
                     DividerPosition.Right -> {
                         line(Modifier.weight(1f))
                         contentBox()
-                        if (!hasCustomMargin) line(Modifier.fillMaxWidth(0.05f))
+                        if (orientationMargin == null) line(Modifier.fillMaxWidth(0.1f))
                     }
                     DividerPosition.Center -> {
                         line(Modifier.weight(1f)); contentBox(); line(Modifier.weight(1f))
@@ -105,12 +109,12 @@ fun Divider(
             } else {
                 when (position) {
                     DividerPosition.Left -> {
-                        if (!hasCustomMargin) line(Modifier.fillMaxHeight(0.05f))
+                        if (orientationMargin == null) line(Modifier.fillMaxHeight(0.1f))
                         contentBox(); line(Modifier.weight(1f))
                     }
                     DividerPosition.Right -> {
                         line(Modifier.weight(1f)); contentBox()
-                        if (!hasCustomMargin) line(Modifier.fillMaxHeight(0.05f))
+                        if (orientationMargin == null) line(Modifier.fillMaxHeight(0.1f))
                     }
                     DividerPosition.Center -> {
                         line(Modifier.weight(1f)); contentBox(); line(Modifier.weight(1f))

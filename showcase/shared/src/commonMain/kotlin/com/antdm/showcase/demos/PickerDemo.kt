@@ -17,8 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
 import com.antdm.compose.locale.*
 import kotlinx.datetime.LocalDateTime
@@ -178,28 +181,121 @@ fun ProviderDemo() {
     val seasons = PickerData.Independent(listOf(listOf("2013", "2014"), listOf("春", "夏")).map { column ->
         column.map { PickerOption(it, it) }
     })
-    AntProvider(locale = locale) {
-        WingBlank {
-            Picker(options, value = listOf(language), onChange = { language = it.values.first() }) { extra, open ->
-                ListItem("Choose language", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        for ((label, sampleLocale) in listOf(
+            "中文" to zhCN, "英文" to enUS, "中文(台湾繁体)" to zhTW,
+            "中文(香港繁体)" to zhHK, "波斯语" to faIR,
+        )) {
+            ListHeader(label)
+            AntProvider(locale = sampleLocale, isRTL = sampleLocale == faIR) {
+                ErrorBlock(status = if (sampleLocale == faIR) ErrorBlockStatus.Default else ErrorBlockStatus.Disconnected)
             }
-            WhiteSpace()
-            Pagination(total = 5)
-            WhiteSpace()
-            List(backgroundColor = Color.White) {
-                DatePicker(
-                    title = "Select date",
-                    minDate = LocalDateTime(2015, 8, 6, 8, 30),
-                    maxDate = LocalDateTime(2018, 12, 3, 22, 0),
-                ) { extra, open ->
-                    ListItem("DatePicker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+        }
+        ListHeader("设置全局默认值")
+        Space(Modifier.padding(horizontal = 12.dp), wrap = true) {
+            Button("切换到中文", onPress = {
+                setDefaultConfig(getDefaultConfig().copy(locale = zhCN))
+                showAlertDialog { Text("已切换到中文") }
+            })
+            Button("Switch to English", onPress = {
+                setDefaultConfig(getDefaultConfig().copy(locale = enUS))
+                showAlertDialog { Text("Switched to English") }
+            })
+        }
+        ListHeader("组件图标默认值")
+        AntProvider(icons = AntComponentIcons(
+            searchBarIcon = { ProviderDemoIcon(MobileIcon.SetOutline, "默认搜索图标") },
+            listArrow = { ProviderDemoIcon(MobileIcon.RightOutline, "继承的列表箭头") },
+        )) {
+            SearchBar(placeholder = "默认图标", modifier = Modifier.padding(horizontal = 12.dp))
+            AntProvider(icons = AntComponentIcons(
+                searchBarIcon = { ProviderDemoIcon(MobileIcon.FilterOutline, "嵌套搜索图标") },
+            )) {
+                SearchBar(placeholder = "嵌套默认图标", modifier = Modifier.padding(horizontal = 12.dp))
+                List {
+                    ListItem("继承外层配置", onPress = {})
                 }
-                Picker(seasons) { extra, open ->
-                    ListItem("Picker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+                SearchBar(
+                    placeholder = "显式传入图标",
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    searchIcon = { ProviderDemoIcon(MobileIcon.AddOutline, "显式搜索图标") },
+                )
+            }
+        }
+        ProviderComponentIconDemo()
+        ListHeader("选择语言")
+        AntProvider(locale = locale) {
+            WingBlank {
+                Picker(options, value = listOf(language), onChange = { language = it.values.first() }) { extra, open ->
+                    ListItem("Choose language", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
                 }
                 WhiteSpace()
-                SearchBar(placeholder = "Search", showCancelButton = true)
+                Pagination(total = 5)
+                WhiteSpace()
+                List(backgroundColor = Color.White) {
+                    DatePicker(
+                        title = "Select date",
+                        minDate = LocalDateTime(2015, 8, 6, 8, 30),
+                        maxDate = LocalDateTime(2018, 12, 3, 22, 0),
+                    ) { extra, open ->
+                        ListItem("DatePicker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+                    }
+                    Picker(seasons) { extra, open ->
+                        ListItem("Picker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+                    }
+                    WhiteSpace()
+                    SearchBar(placeholder = "Search", showCancelButton = true)
+                }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ProviderDemoIcon(icon: MobileIcon, label: String) {
+    Icon(icon, Modifier.semantics { contentDescription = label }, size = 16.sp)
+}
+
+
+@Composable
+private fun ProviderComponentIconDemo() {
+    var popupVisible by remember { mutableStateOf(false) }
+    AntProvider(icons = AntComponentIcons(
+        checkListActive = { ProviderDemoIcon(MobileIcon.SmileOutline, "配置的选中标记") },
+        collapseArrow = { expanded ->
+            ProviderDemoIcon(if (expanded) MobileIcon.MinusOutline else MobileIcon.AddOutline, "配置的折叠标记")
+        },
+        dropdownArrow = { ProviderDemoIcon(MobileIcon.ArrowDownCircleOutline, "配置的下拉箭头") },
+        formHelp = { ProviderDemoIcon(MobileIcon.InformationCircleFill, "配置的表单帮助图标") },
+        inputClear = { ProviderDemoIcon(MobileIcon.CloseOutline, "配置的输入清除图标") },
+        navBarBack = { ProviderDemoIcon(MobileIcon.LeftOutline, "配置的返回图标") },
+        noticeBarIcon = { ProviderDemoIcon(MobileIcon.InformationCircleFill, "配置的通告图标") },
+        noticeBarClose = { ProviderDemoIcon(MobileIcon.CloseCircleOutline, "配置的通告关闭图标") },
+        popupClose = { ProviderDemoIcon(MobileIcon.CloseCircleOutline, "配置的弹窗关闭图标") },
+        result = mapOf(ResultStatus.Success to { ProviderDemoIcon(MobileIcon.SmileOutline, "配置的成功图标") }),
+    )) {
+        ListHeader("更多组件图标")
+        NavBar("导航组件", onBack = { Toast.show("点击了返回") })
+        CheckList(listOf(CheckListOption("selected", "选择项")), defaultValue = setOf("selected"))
+        Collapse(listOf(CollapsePanel("sample", { Text("折叠面板") }) { Text("展开内容") }))
+        Dropdown(listOf(DropdownItem("sample", "下拉菜单") { Text("菜单内容", Modifier.padding(12.dp)) }))
+        Input(
+            modifier = Modifier.padding(12.dp),
+            defaultValue = "可清除内容",
+            placeholder = "输入内容",
+            allowClear = true,
+        )
+        Form {
+            FormItem(label = "表单字段", labelHelp = "这是字段的帮助信息") {
+                Text("字段内容")
+            }
+        }
+        NoticeBar("可关闭的通告", mode = NoticeBarMode.Closable)
+        Button("显示配置弹窗", modifier = Modifier.padding(12.dp), onPress = { popupVisible = true })
+        Result(title = "操作成功", status = ResultStatus.Success)
+        Popup(popupVisible, onClose = { popupVisible = false }, showCloseButton = true) {
+            Text("配置弹窗内容", Modifier.padding(24.dp))
         }
     }
 }

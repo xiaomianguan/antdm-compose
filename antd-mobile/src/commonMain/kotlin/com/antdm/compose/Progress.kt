@@ -87,6 +87,7 @@ fun ProgressBar(
     trackColor: Color = AntTheme.current.borderColorBase,
     fillColor: Color = AntTheme.current.brandPrimary,
     textWidth: Dp = 40.dp,
+    text: ((Float) -> String)? = null,
 ) {
     val value = if (percent.isNaN()) 0f else percent.coerceIn(0f, 100f)
     val ratio by animateFloatAsState(value / 100f, tween(300), label = "ProgressBar fill")
@@ -98,10 +99,10 @@ fun ProgressBar(
         Box(Modifier.weight(1f).height(trackWidth).clip(shape).background(trackColor)) {
             Box(Modifier.fillMaxWidth(ratio).height(trackWidth).background(fillColor, shape))
         }
-        if (showText) {
+        if (showText || text != null) {
             val label = if (value % 1f == 0f) value.toInt().toString() else value.toString()
             Text(
-                "$label%",
+                text?.invoke(value) ?: "$label%",
                 modifier = Modifier.width(textWidth + 8.dp).padding(start = 8.dp),
                 style = TextStyle(color = AntTheme.current.colorTextCaption),
                 maxLines = 1,

@@ -2,7 +2,10 @@ package com.antdm.compose
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,11 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
@@ -37,6 +43,17 @@ data class SelectorOption<T : Any>(
     val label: String,
     val description: String? = null,
     val disabled: Boolean = false,
+)
+
+data class SelectorStyle(
+    val radius: Dp = 2.dp,
+    val padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    val border: BorderStroke? = null,
+    val checkedBorder: BorderStroke? = null,
+    val background: Color? = null,
+    val checkedBackground: Color? = null,
+    val textColor: Color? = null,
+    val checkedTextColor: Color? = null,
 )
 
 /** A single- or multiple-selection group with optional equal-width columns. */
@@ -50,6 +67,7 @@ fun <T : Any> Selector(
     disabled: Boolean = LocalAntDisabled.current,
     columns: Int? = null,
     showCheckMark: Boolean = true,
+    style: SelectorStyle = SelectorStyle(),
     onChange: (kotlin.collections.List<T>) -> Unit = {},
 ) {
     var selection by remember { mutableStateOf(defaultValue) }
@@ -57,7 +75,7 @@ fun <T : Any> Selector(
     val group = if (multiple) modifier else modifier.selectableGroup()
     val item: @Composable (SelectorOption<T>, Modifier) -> Unit = { option, itemModifier ->
         val active = option.value in selected
-        SelectorTile(option, active, !disabled && !option.disabled, multiple, showCheckMark, itemModifier) {
+        SelectorTile(option, active, !disabled && !option.disabled, multiple, showCheckMark, style, itemModifier) {
             val next = when {
                 active && multiple -> selected.filterNot { it == option.value }
                 active -> emptyList()
@@ -93,16 +111,21 @@ private fun SelectorTile(
     enabled: Boolean,
     multiple: Boolean,
     showCheckMark: Boolean,
+    style: SelectorStyle,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val theme = AntTheme.current
-    val textColor = if (active) theme.brandPrimary else theme.colorTextBase
+    val textColor = if (active) style.checkedTextColor ?: theme.brandPrimary else style.textColor ?: theme.colorTextBase
+    val background = if (active) style.checkedBackground ?: theme.fillSelection else style.background ?: theme.fillGrey
+    val border = if (active) style.checkedBorder else style.border
+    val shape = RoundedCornerShape(style.radius)
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.4f)
-            .clip(RoundedCornerShape(2.dp))
-            .background(if (active) theme.fillSelection else theme.fillGrey)
+            .clip(shape)
+            .background(background)
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .selectable(
                 selected = active,
                 enabled = enabled,
@@ -111,8 +134,14 @@ private fun SelectorTile(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(option.label, style = TextStyle(color = textColor, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center))
+        Column(Modifier.padding(style.padding), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                option.label,
+                style = TextStyle(
+                    color = textColor, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ),
+            )
             option.description?.let {
                 Text(it, style = TextStyle(color = theme.colorTextCaption, textAlign = TextAlign.Center))
             }
@@ -129,11 +158,13 @@ private fun SelectorTile(
                     },
                     theme.brandPrimary,
                 )
-                val start = Offset(width * 0.55f, height * 0.68f)
-                val center = Offset(width * 0.66f, height * 0.81f)
-                val end = Offset(width * 0.88f, height * 0.49f)
-                drawLine(theme.colorTextBaseInverse, start, center, 1.dp.toPx(), StrokeCap.Round)
-                drawLine(theme.colorTextBaseInverse, center, end, 1.dp.toPx(), StrokeCap.Round)
+                val x = width / 20
+                val y = height / 16
+                val start = Offset(11.08f * x, 11.40f * y)
+                val center = Offset(12.83f * x, 13.15f * y)
+                val end = Offset(17.21f * x, 8.78f * y)
+                drawLine(theme.colorTextBaseInverse, start, center, 1.38.dp.toPx(), StrokeCap.Round)
+                drawLine(theme.colorTextBaseInverse, center, end, 1.38.dp.toPx(), StrokeCap.Round)
             }
         }
     }

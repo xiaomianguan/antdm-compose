@@ -8,13 +8,20 @@ The implementation reference is [Ant Design Mobile](https://ant-design-mobile.an
 | --- | --- |
 | Theme | Light and dark colors, shared radius and typography defaults |
 | Button | Five colors, three fills, four sizes, three shapes, full width, disabled and loading states, and automatic loading for suspend actions |
-| List | Full-width and card modes, web spacing and colors, wrapping by default and automatic arrows for clickable rows |
-| SearchBar | Focus outline, clear control, optional cancel visibility, and submit behavior |
+| List and Grid | Full-width and card lists, wrapping, item titles and descriptions, automatic and custom arrows, and an equal-track grid with column spans |
+| SearchBar | Focus outline, clear and cancel controls, custom search icon and field geometry, submit behavior, and a focus, blur and clear handle |
 | NavBar and TabBar | Web dimensions, sticky placement in the showcases, and a standalone tab strip |
-| Switch | Web track and thumb dimensions, checked and loading states, and 200 ms motion |
-| New composables | DotLoading, PageIndicator, Popup, ProgressBar, Selector, and Space |
+| Switch | Web track and thumb dimensions, checked and loading states, 200 ms motion, and asynchronous approval before changing state |
+| New composables | CenterPopup, DotLoading, PageIndicator, Popup, ProgressBar, Segmented, Selector, and Space |
+| ActionSheet and Badge | Web action rows with descriptions, disabled and destructive states, cancellation and imperative dismissal. Standalone and anchored badges with border and positioning options |
+| Calendar | Month state, navigation slots and bounds, date marks, custom date and cell rendering, and single and range selection |
+| Result and Collapse | Web status artwork and Result layout, and a single rotating web chevron per Collapse header |
 
 This is a work in progress. Existing demos in the web catalog can still use earlier implementations. Inclusion in the catalog does not establish API, motion, or visual parity. Compose state, modifiers, insets, and platform navigation cover some features that are DOM APIs upstream.
+
+## Navigation and icon reference
+
+NavBar uses the web component’s 45dp height, 12dp side insets, 18sp title, and intrinsic side and title widths. The sample includes labeled, icon-only, custom-icon, and custom-side variations. `MobileIcon` draws all 151 icons from the [upstream icon package](https://www.npmjs.com/package/antd-mobile-icons/v/0.3.0). The string-based icon overload still supports the earlier general-purpose glyph catalog.
 
 ## Changes to existing usage
 
@@ -23,24 +30,14 @@ This is a work in progress. Existing demos in the web catalog can still use earl
 - Search bars use the space supplied by the parent. Set `showCancelButton = true` to show Cancel while focused and `clearOnCancel = false` to keep the current query.
 - Use `TabBarStrip` when you own the selected destination and place it outside the scrolling content. The existing `TabBar` also provides a page slot.
 
+See the [verification verdicts for all 168 examples](web-parity-ledger.md). See [paired pixel measurements and catalog coverage](web-pixel-verification.md). See the [deployed example sweep](web-example-sweep.md) for all 168 reference examples and their Compose coverage.
+
 ## Remaining coverage
 
 - Audit the existing implementations and demos against their individual web pages, especially forms, pickers, dialogs, sheets, toasts, tabs, steppers, swipers, and validation.
-- Port missing navigation, display, entry, and feedback controls, including side bars, capsule and jumbo tabs, segmented controls, calendars, image viewer and uploader, and pull-to-refresh.
+- Expand the initial implementations to cover remaining reference variants and interaction cases.
 - Add a repeatable visual comparison across representative screen sizes and light and dark themes. Android smoke tests check behavior and navigation.
 
 ## Upstream component inventory
 
-“Rebuilt” identifies components covered by this migration. “Inherited” identifies an existing Compose API that still needs a web audit. “Partial” identifies a narrower API or demo.
-
-| Documentation group | Rebuilt | Inherited | Partial | Pending |
-| --- | --- | --- | --- | --- |
-| Common | [Button](https://ant-design-mobile.antgroup.com/components/button) | [Icon](https://ant-design-mobile.antgroup.com/components/icon) | — | — |
-| Layout | [Space](https://ant-design-mobile.antgroup.com/components/space) | [Divider](https://ant-design-mobile.antgroup.com/components/divider), [Grid](https://ant-design-mobile.antgroup.com/components/grid) | — | [AutoCenter](https://ant-design-mobile.antgroup.com/components/auto-center), [SafeArea](https://ant-design-mobile.antgroup.com/components/safe-area) |
-| Navigation | [NavBar](https://ant-design-mobile.antgroup.com/components/nav-bar), [TabBar](https://ant-design-mobile.antgroup.com/components/tab-bar) | [Tabs](https://ant-design-mobile.antgroup.com/components/tabs) | — | [CapsuleTabs](https://ant-design-mobile.antgroup.com/components/capsule-tabs), [IndexBar](https://ant-design-mobile.antgroup.com/components/index-bar), [JumboTabs](https://ant-design-mobile.antgroup.com/components/jumbo-tabs), [SideBar](https://ant-design-mobile.antgroup.com/components/side-bar) |
-| Data display | [List](https://ant-design-mobile.antgroup.com/components/list), [PageIndicator](https://ant-design-mobile.antgroup.com/components/page-indicator) | [Card](https://ant-design-mobile.antgroup.com/components/card), [Collapse](https://ant-design-mobile.antgroup.com/components/collapse), [Steps](https://ant-design-mobile.antgroup.com/components/steps), [Tag](https://ant-design-mobile.antgroup.com/components/tag) | [Image](https://ant-design-mobile.antgroup.com/components/image), [Swiper](https://ant-design-mobile.antgroup.com/components/swiper) | [Avatar](https://ant-design-mobile.antgroup.com/components/avatar), [Ellipsis](https://ant-design-mobile.antgroup.com/components/ellipsis), [FloatingPanel](https://ant-design-mobile.antgroup.com/components/floating-panel), [ImageViewer](https://ant-design-mobile.antgroup.com/components/image-viewer), [InfiniteScroll](https://ant-design-mobile.antgroup.com/components/infinite-scroll), [Segmented](https://ant-design-mobile.antgroup.com/components/segmented), [WaterMark](https://ant-design-mobile.antgroup.com/components/water-mark), [Footer](https://ant-design-mobile.antgroup.com/components/footer) |
-| Data entry | [SearchBar](https://ant-design-mobile.antgroup.com/components/search-bar), [Selector](https://ant-design-mobile.antgroup.com/components/selector), [Switch](https://ant-design-mobile.antgroup.com/components/switch) | [Checkbox](https://ant-design-mobile.antgroup.com/components/checkbox), [Form](https://ant-design-mobile.antgroup.com/components/form), [Input](https://ant-design-mobile.antgroup.com/components/input), [Picker](https://ant-design-mobile.antgroup.com/components/picker), [PickerView](https://ant-design-mobile.antgroup.com/components/picker-view), [Radio](https://ant-design-mobile.antgroup.com/components/radio), [Rate](https://ant-design-mobile.antgroup.com/components/rate), [Slider](https://ant-design-mobile.antgroup.com/components/slider), [Stepper](https://ant-design-mobile.antgroup.com/components/stepper), [TextArea](https://ant-design-mobile.antgroup.com/components/text-area), [DatePicker](https://ant-design-mobile.antgroup.com/components/date-picker), [DatePickerView](https://ant-design-mobile.antgroup.com/components/date-picker-view) | — | [Cascader](https://ant-design-mobile.antgroup.com/components/cascader), [CascaderView](https://ant-design-mobile.antgroup.com/components/cascader-view), [CheckList](https://ant-design-mobile.antgroup.com/components/check-list) |
-| Feedback | [Popup](https://ant-design-mobile.antgroup.com/components/popup), [ProgressBar](https://ant-design-mobile.antgroup.com/components/progress-bar) | [ActionSheet](https://ant-design-mobile.antgroup.com/components/action-sheet), [Modal](https://ant-design-mobile.antgroup.com/components/modal), [Popover](https://ant-design-mobile.antgroup.com/components/popover), [Result](https://ant-design-mobile.antgroup.com/components/result), [Skeleton](https://ant-design-mobile.antgroup.com/components/skeleton), [SwipeAction](https://ant-design-mobile.antgroup.com/components/swipe-action), [Toast](https://ant-design-mobile.antgroup.com/components/toast) | [Loading](https://ant-design-mobile.antgroup.com/components/loading) | [Dialog](https://ant-design-mobile.antgroup.com/components/dialog), [Empty](https://ant-design-mobile.antgroup.com/components/empty), [ErrorBlock](https://ant-design-mobile.antgroup.com/components/error-block), [Mask](https://ant-design-mobile.antgroup.com/components/mask), [ProgressCircle](https://ant-design-mobile.antgroup.com/components/progress-circle), [PullToRefresh](https://ant-design-mobile.antgroup.com/components/pull-to-refresh) |
-| Guidance | — | [Badge](https://ant-design-mobile.antgroup.com/components/badge), [NoticeBar](https://ant-design-mobile.antgroup.com/components/notice-bar) | — | — |
-| Other | — | — | [ConfigProvider](https://ant-design-mobile.antgroup.com/components/config-provider) | — |
-| Experimental | — | — | — | [Calendar](https://ant-design-mobile.antgroup.com/components/calendar), [CalendarPicker](https://ant-design-mobile.antgroup.com/components/calendar-picker), [CalendarPickerView](https://ant-design-mobile.antgroup.com/components/calendar-picker-view), [Dropdown](https://ant-design-mobile.antgroup.com/components/dropdown), [FloatingBubble](https://ant-design-mobile.antgroup.com/components/floating-bubble), [ImageUploader](https://ant-design-mobile.antgroup.com/components/image-uploader), [NumberKeyboard](https://ant-design-mobile.antgroup.com/components/number-keyboard), [PasscodeInput](https://ant-design-mobile.antgroup.com/components/passcode-input), [ResultPage](https://ant-design-mobile.antgroup.com/components/result-page), [TreeSelect](https://ant-design-mobile.antgroup.com/components/tree-select), [VirtualInput](https://ant-design-mobile.antgroup.com/components/virtual-input) |
+All 77 deployed pages now have a Compose showcase entry. Use the [example-by-example comparison](web-example-sweep.md#full-example-checklist) to find implementation details and remaining variant gaps.

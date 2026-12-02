@@ -1,5 +1,7 @@
 package com.antdm.showcase.demos
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,6 +88,17 @@ private fun DividerContent(content: @Composable () -> Unit) {
 @Composable
 fun CollapseDemo() {
     Column(Modifier.verticalScroll(rememberScrollState())) {
+        ListHeader("基础用法")
+        Collapse(
+            defaultActiveKeys = setOf("overview"),
+            panels = listOf(
+                CollapsePanel("overview", { Text("Overview") }) {
+                    Text("Expand a panel to reveal its content. Multiple panels can stay open in the basic example.")
+                },
+                CollapsePanel("details", { Text("Details") }) { Text("Additional details about this section.") },
+                CollapsePanel("more", { Text("More") }) { Text("More information about this section.") },
+            ),
+        )
         ListHeader("手风琴模式")
         Collapse(
             accordion = true,
@@ -93,21 +108,27 @@ fun CollapseDemo() {
                 CollapsePanel("3", { Text("第三项") }) { Text("手风琴模式只能同时展开一个") },
             ),
         )
+        ListHeader("禁用")
+        Collapse(panels = listOf(
+            CollapsePanel("1", { Text("第一项") }) { Text("这里是第一项的内容") },
+            CollapsePanel("2", { Text("第二项") }, disabled = true) { Text("这里是第二项的内容") },
+            CollapsePanel("3", { Text("第三项") }, disabled = true) { Text("这里是第三项的内容") },
+        ))
         ListHeader("自定义折叠图标")
         Collapse(
             defaultActiveKeys = setOf("1"),
-            arrow = { active -> Icon(if (active) "minus" else "plus") },
+            arrow = { active -> Icon(if (active) MobileIcon.MinusOutline else MobileIcon.AddOutline, size = 19.sp, color = AntTheme.current.colorIconBase) },
             panels = listOf(
                 CollapsePanel("1", { Text("第一项") }) {
                     Text("你可以通过 Collapse 的 arrow 属性来控制全部面板的箭头")
                 },
-                CollapsePanel("2", { Text("第二项") }, arrow = { Icon("down-circle") }) {
+                CollapsePanel("2", { Text("第二项") }, staticArrow = { Icon(MobileIcon.ArrowDownCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase) }) {
                     Text("也可以通过 Collapse.Panel 的 arrow 属性来自定义单个面板的箭头")
                 },
                 CollapsePanel("3", { Text("第三项") }, arrow = { active ->
-                    Icon(if (active) "check-circle" else "close-circle")
+                    Icon(if (active) MobileIcon.CheckCircleOutline else MobileIcon.CloseCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase)
                 }) {
-                    Text("如果你给 arrow 属性传入的是是一个渲染函数，那么 @ant-design/react-native 不会为你增加动画，arrow 属性的效果就完全交由你自己来控制了")
+                    Text("如果你给 arrow 属性传入的是是一个渲染函数，那么 Collapse 不会为你增加动画，arrow 属性的效果就完全交由你自己来控制了")
                 },
             ),
         )
@@ -115,25 +136,24 @@ fun CollapseDemo() {
         Collapse(
             accordion = true,
             panels = listOf(
-                CollapsePanel("1", { Text("第一项") }, destroyOnClose = true) {
-                    DynamicCollapseContent("不可见时销毁 destroyOnClose={true}")
-                },
-                CollapsePanel("2", { Text("第二项") }, forceRender = true) {
-                    DynamicCollapseContent("预加载 forceRender={true}")
-                },
+                CollapsePanel("1", { Text("第一项") }) { DynamicCollapseContent() },
+                CollapsePanel("2", { Text("第二项") }) { DynamicCollapseContent() },
             ),
         )
     }
 }
 
 @Composable
-private fun DynamicCollapseContent(message: String) {
+private fun DynamicCollapseContent() {
     var finished by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(1_000)
         finished = true
     }
-    if (finished) Result(title = "处理成功", message = message) else ActivityIndicator()
+    Box(Modifier.animateContentSize()) {
+        if (finished) Result(title = "处理成功", status = ResultStatus.Success)
+        else DotLoading(Modifier.semantics { contentDescription = "加载中" })
+    }
 }
 
 @Composable

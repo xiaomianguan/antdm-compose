@@ -23,11 +23,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.antdm.compose.internal.hairlineWidth
 import com.antdm.compose.internal.rememberPressState
 import com.antdm.compose.internal.rnPressable
 import com.antdm.compose.internal.sideBorders
@@ -45,7 +45,7 @@ enum class ListMode { Default, Card }
 
 object ListStyles {
     @Composable fun header(): TextStyle = AntTheme.current.let { TextStyle(fontSize = it.fontSizeSubhead, color = it.colorTextCaption) }
-    @Composable fun content(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextBase, fontSize = it.fontSizeHeading, lineHeight = it.fontSizeHeading * 1.5f) }
+    @Composable fun content(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextBase, fontSize = it.fontSizeHeading, lineHeight = it.fontSizeHeading * 1.5f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)) }
     @Composable fun extra(): TextStyle = AntTheme.current.let {
         TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeSubhead, textAlign = TextAlign.End)
     }
@@ -109,7 +109,7 @@ fun List(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val theme = AntTheme.current
-    val hairline = hairlineWidth()
+    val border = 1.dp
     val card = mode == ListMode.Card
     Column(
         modifier
@@ -118,10 +118,10 @@ fun List(
     ) {
         header?.invoke()
         val body = if (card) {
-            Modifier.clip(RoundedCornerShape(theme.radiusMd))
+            Modifier.clip(RoundedCornerShape(theme.radiusMd)).overlayLinesAfter(theme.fillBase, border)
         } else {
-            Modifier.sideBorders(theme.borderColorBase, top = hairline)
-                .overlayLinesAfter(theme.borderColorBase, hairline)
+            Modifier.sideBorders(theme.borderColorBase, top = border)
+                .overlayLinesAfter(theme.borderColorBase, border)
         }
         Column(Modifier.fillMaxWidth().then(body).background(theme.fillBase), content = content)
         footer?.invoke()
@@ -157,10 +157,13 @@ fun ListItem(
     align: ListAlign = ListAlign.Middle,
     wrap: Boolean = true,
     backgroundColor: Color? = null,
+    title: String? = null,
+    description: String? = null,
+    arrowIcon: (@Composable () -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     val theme = AntTheme.current
-    val hairline = hairlineWidth()
+    val border = 1.dp
     val pressable = !disabled && onPress != null
     val press = rememberPressState()
     val pressed = pressable && press.pressed
@@ -175,8 +178,9 @@ fun ListItem(
         Row(
             Modifier
                 .fillMaxWidth()
-                .alpha(if (disabled) 0.4f else 1f)
-                .padding(start = theme.hSpacingLg),
+                .padding(start = theme.hSpacingLg)
+                .sideBorders(theme.borderColorBase, bottom = border)
+                .alpha(if (disabled) 0.4f else 1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when {
@@ -191,7 +195,6 @@ fun ListItem(
             ListLine(
                 Modifier
                     .weight(1f)
-                    .sideBorders(theme.borderColorBase, bottom = hairline)
                     .padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
                 align = lineAlign,
                 extraMaxFraction = theme.extraMaxWidth,
@@ -199,7 +202,17 @@ fun ListItem(
                     CompositionLocalProvider(
                         LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.content()),
                         LocalAntTextMaxLines provides lines,
-                    ) { content?.invoke() }
+                    ) {
+                        if (title == null && description == null) {
+                            content?.invoke()
+                        } else {
+                            Column {
+                                title?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
+                                content?.invoke()
+                                description?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
+                            }
+                        }
+                    }
                 },
                 extra = extra?.let { e ->
                     {
@@ -211,12 +224,17 @@ fun ListItem(
                         }
                     }
                 },
-                arrow = arrow?.let { a ->
+                arrow = arrowIcon?.let { icon ->
+                    { Box(Modifier.padding(start = 4.dp)) { icon() } }
+                } ?: arrow?.let { a ->
                     {
                         when (a) {
-                            ListArrow.Horizontal -> Icon("right", Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
-                            ListArrow.Down -> Icon("down", Modifier.padding(start = theme.hSpacingMd))
-                            ListArrow.Up -> Icon("up", Modifier.padding(start = theme.hSpacingMd))
+                            ListArrow.Horizontal -> Box(Modifier.padding(start = 4.dp)) {
+                                LocalAntIcons.current.listArrow?.invoke()
+                                    ?: Icon(MobileIcon.RightOutline, size = 19.sp, color = theme.colorIconBase)
+                            }
+                            ListArrow.Down -> Icon(MobileIcon.DownOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
+                            ListArrow.Up -> Icon(MobileIcon.UpOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
                             ListArrow.Empty -> Box(Modifier.padding(start = theme.hSpacingMd, top = theme.vSpacingXs))
                         }
                     }

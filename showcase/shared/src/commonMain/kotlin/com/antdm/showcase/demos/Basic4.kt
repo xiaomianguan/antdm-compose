@@ -2,6 +2,13 @@ package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,15 +25,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
-import com.antdm.compose.icon.OutlineGlyphMap
+import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** components/toast/demo/basic.tsx */
 @Composable
@@ -80,90 +92,35 @@ private fun CountDownText() {
 /** components/divider/demo/basic.tsx */
 @Composable
 fun DividerDemo() {
-    var thickness by remember { mutableStateOf(1.0) }
-    var patternLen by remember { mutableStateOf(4.0) }
-    var patternGap by remember { mutableStateOf(2.0) }
-    var innerPadding by remember { mutableStateOf(0.0) }
-    var orientationMargin by remember { mutableStateOf(0.0) }
-    Column(Modifier.background(Color(0xFFF5F5F9)).verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基础分割线") { ListItem { Divider() } }
-        List(renderHeader = "带内容的分割线") {
-            ListItem {
-                Column {
-                    WhiteSpace(); Divider(content = "默认内容在中间")
-                    WhiteSpace(); Divider(content = "左侧内容", position = DividerPosition.Left)
-                    WhiteSpace(); Divider(content = "右侧内容", position = DividerPosition.Right)
-                }
-            }
-        }
-        List(renderHeader = "竖向分割线") {
-            ListItem {
-                WingBlankRow {
-                    Flex(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                        PlainText("Home", style = TextStyle(fontSize = 14.sp))
-                        Divider(Modifier.padding(horizontal = 10.dp), orientation = DividerOrientation.Vertical)
-                        PlainText("Guide", style = TextStyle(fontSize = 14.sp))
-                        Divider(Modifier.padding(horizontal = 10.dp), orientation = DividerOrientation.Vertical)
-                        PlainText("Contact", style = TextStyle(fontSize = 14.sp))
-                    }
-                }
-            }
-        }
-        List(renderHeader = "自定义颜色") {
-            ListItem {
-                Column {
-                    Divider(color = Color(0xFF5383EC))
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(variant = DividerVariant.Dashed, color = Color(0xFFD85140))
-                }
-            }
-        }
-        List(renderHeader = "自定义厚度") {
-            ListItem {
-                Column {
-                    Flex { PlainText("thickness: "); Stepper(min = 1.0, max = 10.0, step = 1.0, value = thickness, onChange = { thickness = it ?: 1.0 }) }
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(thickness = thickness.dp)
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                }
-            }
-        }
-        List(renderHeader = "自定义节段") {
-            ListItem {
-                Column {
-                    Flex {
-                        PlainText("pattern: ")
-                        Stepper(Modifier.padding(end = 20.dp), min = 4.0, max = 30.0, step = 1.0, value = patternLen, onChange = { patternLen = it ?: 4.0 })
-                        Stepper(min = 2.0, max = 20.0, step = 1.0, value = patternGap, onChange = { patternGap = it ?: 2.0 })
-                    }
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(variant = DividerVariant.Dashed, color = Color(0xFFD85140), pattern = patternLen.toFloat() to patternGap.toFloat(), thickness = 1.dp)
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                }
-            }
-        }
-        List(renderHeader = "innerPadding") {
-            ListItem {
-                Column {
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Flex { PlainText("innerPadding: "); Stepper(min = 0.0, max = 30.0, step = 2.0, value = innerPadding, onChange = { innerPadding = it ?: 0.0 }) }
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(content = "中间内容", innerPadding = innerPadding.dp, thickness = 1.dp)
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                }
-            }
-        }
-        List(renderHeader = "orientationMargin") {
-            ListItem {
-                Column {
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Flex { PlainText("orientationMargin: "); Stepper(min = 0.0, max = 30.0, step = 2.0, value = orientationMargin, onChange = { orientationMargin = it ?: 0.0 }) }
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(content = "左侧内容", position = DividerPosition.Left, orientationMargin = orientationMargin.dp, thickness = 1.dp)
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                    Divider(content = "右侧内容", position = DividerPosition.Right, variant = DividerVariant.Dashed, orientationMargin = orientationMargin.dp, thickness = 1.dp)
-                    WhiteSpace(WhiteSpaceSize.Lg)
-                }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val theme = AntTheme.current
+    val horizontal = Modifier.padding(vertical = 16.dp)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp)) {
+        ListHeader("基础分割线")
+        Divider(horizontal)
+        ListHeader("带内容的分割线")
+        Divider(horizontal, content = "默认内容在中间")
+        Divider(horizontal, content = "左侧内容", position = DividerPosition.Left)
+        Divider(horizontal, content = "右侧内容", position = DividerPosition.Right)
+        ListHeader("自定义样式")
+        Divider(
+            horizontal,
+            content = "自定义样式",
+            variant = DividerVariant.Dashed,
+            color = theme.brandPrimary,
+            contentStyle = TextStyle(color = theme.brandPrimary),
+        )
+        ListHeader("竖向分割线")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Text")
+            repeat(2) {
+                Divider(Modifier.padding(horizontal = 16.dp).height(13.dp), orientation = DividerOrientation.Vertical)
+                Text(
+                    "Link",
+                    Modifier.clickable { scope.launch { scroll.scrollTo(0) } },
+                    style = TextStyle(color = theme.brandPrimary),
+                )
             }
         }
     }
@@ -253,24 +210,76 @@ fun ViewDemo() {
     }
 }
 
-/** components/icon/demo/basic.tsx */
+private enum class IconStyle { Outlined, Filled }
+private enum class IconCopy { Name, Compose }
+
+@Suppress("DEPRECATION")
 @Composable
 fun IconDemo() {
-    val all = remember { OutlineGlyphMap.keys.toList() }
-    var data by remember { mutableStateOf(all) }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        SearchBar(
-            placeholder = "Search by icon name",
-            onChange = { text ->
-                val r = runCatching { Regex(text, RegexOption.IGNORE_CASE) }.getOrNull()
-                data = all.filter { r?.containsMatchIn(it) ?: true }
-            },
-        )
-        Grid(
-            data.map { GridItem(iconContent = { Icon(it) }, text = it) },
-            columnNum = 3,
-            hasLine = false,
-            onPress = { item, _ -> Toast.show("<Icon name=\"${item?.text}\" />") },
-        )
+    val clipboard = LocalClipboardManager.current
+    val theme = AntTheme.current
+    var styles by remember { mutableStateOf(IconStyle.entries.toList()) }
+    var copy by remember { mutableStateOf(IconCopy.Compose) }
+    var query by remember { mutableStateOf("") }
+    val matching = remember(query) {
+        MobileIcon.entries.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().padding(4.dp)) {
+        val columns = (maxWidth / 80.dp).toInt().coerceIn(4, 7)
+        LazyVerticalGrid(columns = GridCells.Fixed(columns)) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(8.dp)) {
+                    ListHeader("Basic")
+                    Space(wrap = true) {
+                        Icon(MobileIcon.AntOutline, size = 36.sp)
+                        Icon(MobileIcon.ArrowDownCircleOutline, size = 36.sp)
+                    }
+                    ListHeader("Size")
+                    Space(wrap = true, align = SpaceAlign.Center) {
+                        for (size in listOf(12, 24, 36, 48)) Icon(MobileIcon.AntOutline, size = size.sp)
+                    }
+                    ListHeader("Color")
+                    Space(wrap = true) {
+                        for (color in listOf(Color(0xFF76C6B8), theme.brandPrimary, theme.colorTextCaption, theme.brandError)) {
+                            Icon(MobileIcon.AntOutline, size = 36.sp, color = color)
+                        }
+                    }
+                    ListHeader("Icon gallery")
+                    Space(vertical = true, block = true) {
+                        Selector(
+                            IconStyle.entries.map { SelectorOption(it, it.name) },
+                            value = styles,
+                            multiple = true,
+                            onChange = { styles = it },
+                        )
+                        Selector(
+                            listOf(SelectorOption(IconCopy.Name, "Copy Name"), SelectorOption(IconCopy.Compose, "Copy Compose")),
+                            value = listOf(copy),
+                            onChange = { copy = it.firstOrNull() ?: copy },
+                        )
+                        SearchBar(value = query, placeholder = "Search Icon", radius = 100.dp, onChange = { query = it })
+                    }
+                }
+            }
+            for (style in styles.sorted()) {
+                val icons = matching.filter { it.name.endsWith("Outline") == (style == IconStyle.Outlined) }
+                if (icons.isEmpty()) continue
+                item(span = { GridItemSpan(maxLineSpan) }) { ListHeader(style.name) }
+                items(icons, key = { it.name }) { icon ->
+                    Column(
+                        Modifier.clickable {
+                            val code = if (copy == IconCopy.Name) icon.name else "Icon(MobileIcon.${icon.name})"
+                            clipboard.setText(AnnotatedString(code))
+                            Toast.show("Copied successfully", duration = 1.0)
+                        }.padding(vertical = 12.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(icon, size = 32.sp)
+                        Text(icon.name, Modifier.padding(top = 6.dp), style = TextStyle(fontSize = 12.sp))
+                    }
+                }
+            }
+        }
     }
 }

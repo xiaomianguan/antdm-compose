@@ -26,12 +26,12 @@ import com.antdm.compose.internal.PlatformBack
 import com.antdm.compose.locale.enUS
 import com.antdm.compose.theme.AntTheme
 
-private enum class SamplePage(val title: String, val icon: String) {
-    Home("Home", "home"),
-    Icons("Icons", "appstore"),
-    Colors("Colors", "bg-colors"),
-    Typography("Typography", "font-size"),
-    Settings("Settings", "setting"),
+private enum class SamplePage(val title: String, val icon: MobileIcon) {
+    Home("Home", MobileIcon.AppOutline),
+    Icons("Icons", MobileIcon.AppstoreOutline),
+    Colors("Colors", MobileIcon.PieOutline),
+    Typography("Typography", MobileIcon.AaOutline),
+    Settings("Settings", MobileIcon.SetOutline),
 }
 
 private val DemosByTitle by lazy { Demos.all.associateBy(Demo::title) }
@@ -47,6 +47,7 @@ fun AntSampleApp() {
     val pages = rememberSaveableStateHolder()
     val page = SamplePage.valueOf(selected)
     AntProvider(locale = enUS) {
+        PlatformBack(enabled = detail != null) { detail = null }
         val theme = AntTheme.current
         BoxWithConstraints(
             Modifier.fillMaxSize().background(theme.fillBase)
@@ -113,7 +114,6 @@ fun AntSampleApp() {
                 }
             }
         }
-        PlatformBack(enabled = detail != null) { detail = null }
     }
 }
 
@@ -178,7 +178,12 @@ private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean
         contentPadding = PaddingValues(bottom = theme.vSpacingLg),
     ) {
         item(key = "search") {
-            SearchBar(value = query, placeholder = "Find a component", onChange = onQuery)
+            SearchBar(
+                value = query,
+                placeholder = "Find a component",
+                onChange = onQuery,
+                showCancelButton = true,
+            )
         }
         if (term.isEmpty()) {
             item(key = "playground") {
@@ -198,7 +203,7 @@ private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean
                 ListItem(
                     onPress = { open(demo.title) },
                     arrow = ListArrow.Horizontal,
-                    thumb = { Icon("appstore", size = IconSize.Xs) },
+                    thumb = { Icon(MobileIcon.AppstoreOutline, size = 18.sp, color = theme.colorIconBase) },
                 ) {
                     Column {
                         Text(demo.title)
@@ -227,18 +232,13 @@ private fun SamplePlayground(open: (String) -> Unit) {
     }
 }
 
-private val SampleIcons = listOf(
-    "home", "search", "appstore", "setting", "font-size", "bg-colors", "star", "heart", "like",
-    "user", "team", "mail", "bell", "calendar", "clock-circle", "picture", "camera", "gift",
-    "shopping-cart", "credit-card", "environment", "compass", "filter", "download", "upload",
-    "check-circle", "close-circle", "info-circle", "warning", "question-circle", "arrow-left", "arrow-right",
-)
+private val SampleIcons = MobileIcon.entries.sortedBy { it.name }
 
 @Composable
 private fun IconsPage() {
     val theme = AntTheme.current
     var query by rememberSaveable { mutableStateOf("") }
-    val icons = remember(query) { SampleIcons.filter { it.contains(query.trim(), ignoreCase = true) } }
+    val icons = remember(query) { SampleIcons.filter { it.name.contains(query.trim(), ignoreCase = true) } }
     Column(Modifier.fillMaxSize().background(theme.fillBody)) {
         SearchBar(value = query, placeholder = "Find an icon", onChange = { query = it })
         WhiteSpace()
@@ -251,13 +251,13 @@ private fun IconsPage() {
                 horizontalArrangement = Arrangement.spacedBy(theme.hSpacingMd),
                 verticalArrangement = Arrangement.spacedBy(theme.vSpacingMd),
             ) {
-                items(icons, key = { it }) { name ->
+                items(icons, key = { it.name }) { icon ->
                     Column(
                         Modifier.height(theme.listItemHeight * 2).clip(RoundedCornerShape(theme.radiusMd)).background(theme.fillBase),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(name, color = theme.brandPrimary)
-                        Text(name, Modifier.padding(top = theme.vSpacingSm), style = TextStyle(fontSize = theme.fontSizeCaptionSm, color = theme.colorTextCaption), maxLines = 1)
+                        Icon(icon, color = theme.brandPrimary)
+                        Text(icon.name, Modifier.padding(top = theme.vSpacingSm), style = TextStyle(fontSize = theme.fontSizeCaptionSm, color = theme.colorTextCaption), maxLines = 1)
                     }
                 }
             }

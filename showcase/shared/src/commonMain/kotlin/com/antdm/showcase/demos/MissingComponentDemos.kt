@@ -1,0 +1,760 @@
+package com.antdm.showcase.demos
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import com.antdm.compose.*
+import com.antdm.compose.theme.AntTheme
+import com.antdm.compose.internal.PlatformBack
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val TabsExample = listOf(
+    NavigationItem("home", "Home", "Discover"),
+    NavigationItem("orders", "Orders", "Track"),
+    NavigationItem("profile", "Profile", "Manage"),
+    NavigationItem("archived", "Archived", "Unavailable", disabled = true),
+)
+private val Destinations = listOf(
+    PickerOption("Europe", "Europe", listOf(PickerOption("Poland", "Poland"), PickerOption("Portugal", "Portugal"))),
+    PickerOption("Asia", "Asia", listOf(PickerOption("Japan", "Japan"), PickerOption("Thailand", "Thailand"))),
+)
+
+@Composable internal fun WebCapsuleTabsDemo() {
+    val categories = listOf(
+        NavigationItem("fruits", "水果"), NavigationItem("vegetables", "蔬菜"), NavigationItem("animals", "动物"),
+    )
+    val coffees = listOf("Espresso", "Coffee Latte", "Cappuccino", "Americano", "Flat White", "Caramel Macchiato", "Cafe Mocha")
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        ListHeader("基础用法")
+        CapsuleTabs(categories) { Text(when (it.key) {
+            "fruits" -> "菠萝"
+            "vegetables" -> "西红柿"
+            else -> "蚂蚁"
+        }) }
+        ListHeader("超长自动滑动")
+        CapsuleTabs(coffees.mapIndexed { index, name -> NavigationItem((index + 1).toString(), name) }) { Text(it.key) }
+        ListHeader("没有内容区")
+        CapsuleTabs(categories)
+        ListHeader("禁用状态")
+        CapsuleTabs(categories.map { if (it.key == "animals") it.copy(disabled = true) else it })
+    }
+}
+
+@Composable internal fun WebJumboTabsDemo() {
+    Column {
+        JumboTabs(TabsExample) { Text(it.title) }
+        ListHeader("Overflowing tabs")
+        JumboTabs((1..12).map { NavigationItem(it.toString(), "Category $it", "Explore") })
+    }
+}
+
+@Composable internal fun WebSideBarDemo() {
+    var selected by remember { mutableStateOf("home") }
+    Row(Modifier.fillMaxSize()) {
+        SideBar(TabsExample, activeKey = selected, onChange = { selected = it })
+        Text(TabsExample.first { it.key == selected }.title, Modifier.padding(16.dp))
+    }
+}
+
+@Composable internal fun WebCheckListDemo() {
+    val items = listOf("A", "B", "C").map { CheckListOption(it, it) }
+    var visible by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf("A") }
+    var query by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ListHeader("Popup + SearchBar + CheckList 组合使用")
+        Space(Modifier.padding(horizontal = 12.dp), align = SpaceAlign.Center) {
+            Button("显示面板", onPress = { visible = true })
+            Text("你选择了 $selected")
+        }
+        ListHeader("基础用法")
+        CheckList(
+            items.map { it.copy(disabled = it.value == "C") } + CheckListOption("D", "D", readOnly = true),
+            defaultValue = setOf("B"),
+        )
+        ListHeader("多选")
+        CheckList(items, multiple = true, defaultValue = setOf("B", "C"))
+        ListHeader("自定义选中图标")
+        CheckList(items, defaultValue = setOf("B"), activeIcon = {
+            Icon(MobileIcon.SmileOutline, size = 18.sp, color = AntTheme.current.brandPrimary)
+        })
+        ListHeader("自定义列表右侧区域")
+        CheckList(items, defaultValue = setOf("B"), trailingContent = { _, active ->
+            Icon(
+                if (active) MobileIcon.CheckCircleFill else MobileIcon.CheckCircleOutline,
+                size = 18.sp,
+                color = if (active) AntTheme.current.brandPrimary else AntTheme.current.colorTextBase,
+            )
+        })
+        ListHeader("整组只读")
+        CheckList(items.take(2), readOnly = true, defaultValue = setOf("B"))
+        ListHeader("整组禁用")
+        CheckList(items.take(2), disabled = true)
+    }
+    Popup(visible, onClose = { visible = false }, closeOnMaskClick = true) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+            SearchBar(
+                modifier = Modifier.padding(12.dp),
+                placeholder = "输入文字过滤选项",
+                value = query,
+                onChange = { query = it },
+            )
+            Column(Modifier.height(300.dp).verticalScroll(rememberScrollState())) {
+                CheckList(
+                    ('A'..'H').map(Char::toString).filter { query in it }.map { CheckListOption(it, it) },
+                    value = setOf(selected),
+                    onChange = {
+                        selected = it.firstOrNull().orEmpty()
+                        visible = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WebFooterDemo() {
+    val links = listOf(FooterLink("阿里云", "https://www.aliyun.com/"), FooterLink("支付宝", "https://www.antgroup.com/"))
+    val chips = listOf("蚂蚁借呗", "备用金", "蚂蚁花呗").map { FooterChip(it) }
+    val copyright = "@ 2004-2020 Alipay.com All rights reserved"
+    val label = "没有更多了"
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        ListHeader("基础页脚")
+        Footer(label = label)
+        ListHeader("自定义 label")
+        Footer(labelContent = {
+            Space(horizontalGap = 4.dp, align = SpaceAlign.Center) {
+                Icon(MobileIcon.HandPayCircleOutline, size = 14.sp, color = AntTheme.current.colorIconBase)
+                Text("蚂蚁财富")
+            }
+        })
+        ListHeader("带内容的页脚")
+        Footer { Text(copyright) }
+        ListHeader("带链接的页脚")
+        Footer(links = links.take(1))
+        ListHeader("通过点击事件跳转")
+        Footer(links = links, onLinkClick = { link, _ -> Toast.show("跳转到${link.href}") })
+        ListHeader("带标签的页脚")
+        Footer(chips = chips)
+        ListHeader("标签可点击")
+        Footer(chips = chips.map { it.copy(linked = true) }, onChipClick = { chip, _ ->
+            Toast.show("${chip.text}被点击了")
+        })
+        ListHeader("组合使用")
+        Footer(label = label, links = links, chips = chips) { Text(copyright) }
+    }
+}
+
+@Composable
+internal fun WebEllipsisDemo() {
+    val sample = "蚂蚁的企业级产品是一个庞大且复杂的体系。这类产品不仅量级巨大且功能复杂，而且变动和并发频繁，常常需要设计与开发能够快速的做出响应。同时这类产品中有存在很多类似的页面以及组件，可以通过抽象得到一些稳定且高复用性的内容。"
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        ListHeader("尾部省略")
+        Ellipsis(sample)
+        ListHeader("头部省略")
+        Ellipsis(sample, direction = EllipsisDirection.Start)
+        ListHeader("中间省略")
+        Ellipsis(sample, direction = EllipsisDirection.Middle)
+        ListHeader("多行省略")
+        Ellipsis(sample, rows = 3)
+        ListHeader("展开收起")
+        Ellipsis(sample, expandText = "展开", collapseText = "收起", onExpand = {
+            Toast.show(if (it) "展开了" else "收起了")
+        })
+        ListHeader("仅展开")
+        Space(vertical = true, block = true) {
+            for (direction in listOf(EllipsisDirection.End, EllipsisDirection.Start, EllipsisDirection.Middle)) {
+                Ellipsis(sample, direction = direction, expandText = "展开")
+            }
+        }
+        ListHeader("默认展开")
+        Ellipsis(sample, defaultExpanded = true, expandText = "展开", collapseText = "收起")
+        ListHeader("emoji")
+        Ellipsis("🎉".repeat(26), expandText = "展开", collapseText = "收起")
+        ListHeader("这是一个使用icon的例子")
+        Ellipsis(
+            sample, expandText = "展开", collapseText = "收起",
+            expandIcon = { Icon(MobileIcon.DownOutline, size = 14.sp, color = theme.brandPrimary) },
+            collapseIcon = { Icon(MobileIcon.UpOutline, size = 14.sp, color = theme.brandPrimary) },
+        )
+    }
+}
+
+@Composable internal fun WebDialogDemo() {
+    var visible by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val poem = "人在天边月上明"
+    val longPoem = "$poem，风初紧，吹入画帘旌"
+    val ok = listOf(listOf(DialogAction("我知道了")))
+    fun toast(message: String, icon: ToastType? = null) {
+        Toast.show(ToastOptions(content = message, iconType = icon, position = ToastPosition.Bottom))
+    }
+    fun alert(message: String, closeOnMaskClick: Boolean = false, afterClose: () -> Unit = {}) {
+        showDialog(actionRows = ok, closeOnAction = true, closeOnMaskClick = closeOnMaskClick, afterClose = afterClose) {
+            Text(message)
+        }
+    }
+    fun submit(success: Boolean) {
+        showDialog(
+            actionRows = listOf(listOf(DialogAction("取消"), DialogAction("确认", bold = true) {
+                delay(3_000)
+                if (success) toast("提交成功", ToastType.Success) else toast("提交失败", ToastType.Fail)
+                success
+            })),
+            closeOnAction = true,
+        ) { Text("是否提交申请") }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        ListHeader("基础用法")
+        Space(vertical = true, block = true) {
+            Button("最简单的小对话框", block = true, onPress = { alert(poem) })
+            Button("点击遮罩关闭", block = true, onPress = { alert("点击遮罩关闭", closeOnMaskClick = true) })
+        }
+        ListHeader("操作按钮")
+        Space(vertical = true, block = true) {
+            Button("自定义按钮", block = true, onPress = {
+                showDialog(
+                    actionRows = listOf(
+                        listOf(DialogAction("在线阅读")),
+                        listOf(DialogAction("下载文件")),
+                        listOf(DialogAction("取消"), DialogAction("删除", bold = true, danger = true)),
+                    ),
+                    closeOnAction = true,
+                ) { Text(longPoem) }
+            })
+            Button("异步操作执行成功", block = true, onPress = { submit(true) })
+            Button("异步操作执行失败", block = true, onPress = { submit(false) })
+        }
+        ListHeader("内容区域")
+        Space(vertical = true, block = true) {
+            Button("自定义内容区域", block = true, onPress = {
+                showDialog(
+                    title = "注意", actionRows = ok, closeOnAction = true,
+                    header = { Icon(MobileIcon.ExclamationCircleFill, size = 64.sp, color = AntTheme.current.brandWarning) },
+                ) {
+                    Column {
+                        Text("请用手机拍摄手持工牌照，注意保持照片清晰")
+                        Text("详情说明请查阅操作指引")
+                    }
+                }
+            })
+            Button("有标题和图片", block = true, onPress = {
+                showDialog(
+                    title = "手持工牌照示例", actionRows = ok, closeOnAction = true,
+                    imageUrl = "https://gw.alipayobjects.com/mdn/rms_efa86a/afts/img/A*SE7kRojatZ0AAAAAAAAAAAAAARQnAQ",
+                ) { Text("请用手机拍摄手持工牌照，注意保持照片清晰") }
+            })
+            Button("超长文本", block = true, onPress = {
+                showDialog(
+                    title = "提示",
+                    actionRows = listOf(listOf(DialogAction("取消"), DialogAction("确认", bold = true))),
+                    closeOnAction = true,
+                ) { Text(List(30) { longPoem }.joinToString("\n\n")) }
+            })
+        }
+        ListHeader("获取点击结果")
+        Space(vertical = true, block = true) {
+            Button("等待 alert 完成", block = true, onPress = { alert(poem, afterClose = { toast("已关闭") }) })
+            Button("等待 confirm 完成", block = true, onPress = {
+                showConfirmDialog(
+                    onResult = { toast(if (it) "点击了确认" else "点击了取消") },
+                ) { Text(poem) }
+            })
+        }
+        ListHeader("声明式")
+        Button("Open dialog", block = true, onPress = { visible = true })
+        ListHeader("自定义关闭操作")
+        Button("显示对话框", block = true, onPress = {
+            var tried = false
+            lateinit var handler: DialogHandle
+            handler = showDialog(actionRows = listOf(listOf(DialogAction("关闭") {
+                if (tried) handler.close() else {
+                    tried = true
+                    toast("再试一下")
+                }
+                false
+            }))) { Text(longPoem) }
+        })
+        ListHeader("关闭所有对话框")
+        Button("连续展示对话框", block = true, onPress = {
+            scope.launch {
+                repeat(3) { index ->
+                    if (index > 0) delay(500)
+                    showDialog(actionRows = ok, closeOnAction = true) {
+                        Button("close all", onPress = ::clearDialogs)
+                    }
+                }
+            }
+        })
+    }
+    Dialog(
+        visible, onClose = { visible = false }, title = "Confirm action",
+        actions = listOf(ModalAction("Cancel"), ModalAction("Confirm") { Toast.show("Confirmed"); true }),
+    ) { Text("Would you like to continue?") }
+}
+
+internal const val DemoPhoto = "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?auto=format&fit=crop&w=800&q=60"
+
+@Composable internal fun WebImageDemo() {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
+        Image(DemoPhoto, Modifier.fillMaxWidth().height(180.dp))
+        ListHeader("Content scaling")
+        Space(wrap = true) {
+            for (fit in listOf(ContentScale.FillBounds, ContentScale.Fit, ContentScale.Crop, ContentScale.Inside, ContentScale.None)) {
+                Image(DemoPhoto, Modifier.size(100.dp), contentScale = fit)
+            }
+        }
+        ListHeader("Corners")
+        Space(wrap = true) {
+            for (radius in listOf(4, 8, 32)) {
+                Image(DemoPhoto, Modifier.size(64.dp).clip(RoundedCornerShape(radius.dp)), contentScale = ContentScale.Crop)
+            }
+        }
+        ListHeader("Image error")
+        Image(null, Modifier.size(100.dp), error = ColorPainter(AntTheme.current.fillGrey))
+    }
+}
+
+@Composable
+internal fun WebInfiniteScrollDemo() {
+    val examples = listOf("基础", "搜索", "虚拟列表", "失败重试", "自定义内容")
+    var example by remember { mutableStateOf(examples.first()) }
+    Column(Modifier.fillMaxSize()) {
+        Segmented(examples.map { SegmentedOption(it) }, modifier = Modifier.padding(12.dp), value = example, block = true, onChange = { example = it })
+        key(example) {
+            InfiniteScrollExample(example)
+        }
+    }
+}
+
+private const val InfiniteScrollAvatar =
+    "https://images.unsplash.com/photo-1548532928-b34e3be62fc6?ixlib=rb-1.2.1&q=80&fm=jpg&crop=faces&fit=crop&h=200&w=200&ixid=eyJhcHBfaWQiOjE3Nzg0fQ"
+
+@Composable
+private fun InfiniteScrollExample(example: String) {
+    var query by remember { mutableStateOf("") }
+    var generation by remember { mutableIntStateOf(0) }
+    Column {
+        if (example == "搜索") {
+            fun search() { generation++ }
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchBar(
+                    modifier = Modifier.weight(1f), value = query,
+                    placeholder = "搜索数据", onChange = { query = it }, onSubmit = { search() },
+                )
+                Button("搜索", type = ButtonType.Primary, size = ButtonSize.Small, onPress = ::search)
+            }
+        }
+        key(generation) {
+            val state = rememberLazyListState()
+            var pages by remember { mutableIntStateOf(0) }
+            var failNext by remember { mutableStateOf(example == "失败重试") }
+            val term = remember { query.trim() }
+            val matches = remember(term) { ('A'..'Q').map(Char::toString).filter { term.isEmpty() || it.contains(term, ignoreCase = true) } }
+            val virtualized = example == "虚拟列表"
+            val itemCount = pages * matches.size + if (virtualized) 20 else 0
+            val hasMore = pages < 5
+            val progress = rememberInfiniteScrollState(state, hasMore, threshold = 1) {
+                delay(if (virtualized) 2_000 else 800)
+                if (failNext) {
+                    failNext = false
+                    error("Mock paging failure")
+                }
+                pages = if (matches.isEmpty()) 5 else pages + 1
+            }
+            LazyColumn(
+                state = state,
+                modifier = if (virtualized) Modifier.semantics { stateDescription = "$itemCount items" } else Modifier,
+            ) {
+                items(itemCount, key = { it }) { index ->
+                    if (virtualized) {
+                        ListItem(
+                            modifier = Modifier.height(70.dp),
+                            thumb = { Avatar(InfiniteScrollAvatar, size = 40.dp, radius = 20.dp) },
+                            description = "Deserunt dolor ea eaque eos",
+                        ) { Text("Novalee Spicer $index") }
+                    } else ListItem(matches[index % matches.size])
+                }
+                item {
+                    InfiniteScroll(
+                        progress, hasMore, retryText = "点击重试",
+                        loading = {
+                            if (virtualized) {
+                                DotLoading(Modifier.semantics { contentDescription = "Loading more rows" })
+                            } else if (example == "搜索" && pages == 0) Text("正在拼命加载数据")
+                            else if (example == "自定义内容") Space(align = SpaceAlign.Center) {
+                                Text("Loading")
+                                DotLoading()
+                            } else DotLoading()
+                        },
+                        finished = { Text(if (matches.isEmpty()) "没有搜索结果" else "没有更多了") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// The web Popup uses mass 0.4, tension 300, and friction 30.
+private val NumberKeyboardSlide = spring<IntOffset>(dampingRatio = 1.3693f, stiffness = 750f)
+
+@Composable
+internal fun WebNumberKeyboardDemo() {
+    var input by remember { mutableStateOf("") }
+    var selected by remember { mutableIntStateOf(-1) }
+    var lastSelected by remember { mutableIntStateOf(0) }
+    var dialog by remember { mutableStateOf(false) }
+    val open: (Int) -> Unit = {
+        selected = it
+        lastSelected = it
+    }
+    val focusManager = LocalFocusManager.current
+    val close: () -> Unit = {
+        if (selected == 5) focusManager.clearFocus()
+        if (selected in 0..5) Toast.show("closed")
+        selected = -1
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ListHeader("基础用法")
+        List {
+            listOf("默认键盘", "带标题键盘", "带确认键盘", "乱序键盘", "弹窗内展示键盘")
+                .forEachIndexed { index, label ->
+                    ListItem(label, onPress = { if (index == 4) dialog = true else open(index) })
+                }
+            ListItem(onPress = { open(5) }, arrow = ListArrow.Empty) {
+                Input(value = input, readOnly = true, placeholder = "请输入内容", onFocus = { open(5) })
+            }
+        }
+        ListHeader("自定义按钮")
+        List {
+            listOf("自定义键盘", "多个自定义键盘", "带确认键盘", "多个自定义带确认键盘")
+                .forEachIndexed { index, label -> ListItem(label, onPress = { open(index + 6) }) }
+        }
+    }
+    Dialog(
+        visible = dialog,
+        onClose = { dialog = false; selected = -1 },
+        actions = listOf(ModalAction("确定")),
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Button("打开键盘", type = ButtonType.Primary, fill = ButtonFill.Outline, onPress = { open(4) })
+        }
+    }
+    key(dialog) {
+        Portal {
+            PlatformBack(selected >= 0, close)
+            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                AnimatedVisibility(visible = selected >= 0, enter = slideInVertically(NumberKeyboardSlide) { it }, exit = slideOutVertically(NumberKeyboardSlide) { it }) {
+                    val index = lastSelected
+                    val keys = when (index) {
+                        1, 6, 8 -> listOf(NumberKeyboardKey('-'))
+                        3, 5 -> listOf(NumberKeyboardKey('X'))
+                        7, 9 -> listOf(NumberKeyboardKey('-'), NumberKeyboardKey('.'))
+                        else -> emptyList()
+                    }
+                    NumberKeyboard(
+                        onInput = { if (index == 5) input += it else if (index < 5) Toast.show(it.toString()) },
+                        onDelete = { if (index == 5) input = input.dropLast(1) else if (index < 5) Toast.show("delete") },
+                        modifier = Modifier.navigationBarsPadding(),
+                        onClose = close,
+                        confirmText = if (index == 2 || index == 3 || index >= 8) "确定" else null,
+                        title = if (index == 1) "数字键盘" else null,
+                        customKeys = keys,
+                        randomOrder = index == 3,
+                        showCloseButton = index != 2,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WebPasscodeInputDemo() {
+    val titles = listOf("基础用法", "显示明文", "错误状态", "格子间距")
+    val values = remember { mutableStateListOf("", "", "", "") }
+    var selected by remember { mutableIntStateOf(-1) }
+    var native by remember { mutableStateOf("") }
+    var rtl by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+    ) {
+        titles.forEachIndexed { index, label ->
+            ListHeader(label)
+            PasscodeInput(
+                values[index], length = if (index == 1) 4 else 6,
+                masked = index != 1, error = index == 2 && values[index].length == 6,
+                separated = index == 3, focused = selected == index,
+                onPress = { selected = index },
+            )
+            if (index == 2) Text("尝试输入一些内容吧，当你输入完成时会提示错误")
+        }
+        ListHeader("使用系统原生键盘")
+        PasscodeInput(native, masked = false, onChange = { native = it })
+        ListHeader("输入框方向")
+        PasscodeInput(rtl, direction = LayoutDirection.Rtl, onChange = { rtl = it })
+    }
+    Popup(selected >= 0, onClose = { selected = -1 }, closeOnMaskClick = true) {
+        val index = selected
+        NumberKeyboard(
+            onInput = {
+                if (index >= 0 && values[index].length < if (index == 1) 4 else 6) values[index] += it
+            },
+            onDelete = { if (index >= 0) values[index] = values[index].dropLast(1) },
+            modifier = Modifier.navigationBarsPadding(),
+            onClose = { selected = -1 },
+        )
+    }
+}
+
+private val VirtualAmount = Regex("(0|[1-9][0-9]{0,11})([.][0-9]{0,2})?")
+private val VirtualAmountLeadingZero = Regex("^0+([0-9])")
+
+@Composable
+internal fun WebVirtualInputDemo() {
+    val titles = listOf(
+        "配合 NumberKeyboard 使用", "带清除按钮", "光标位置不可调整", "禁用状态",
+        "右侧对齐", "自定义光标样式", "只支持两位小数的金额输入，配合 NumberKeyboard 使用",
+    )
+    val values = remember { mutableStateListOf("", "", "", "这是一个被禁用的输入框", "", "", "0") }
+    val carets = remember { mutableStateListOf(0, 0, 0, 0, 0, 0, 1) }
+    var selected by remember { mutableIntStateOf(-1) }
+    var lastSelected by remember { mutableIntStateOf(0) }
+    PlatformBack(selected >= 0) { selected = -1 }
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth()
+                .pointerInput(Unit) { detectTapGestures { selected = -1 } }
+                .verticalScroll(rememberScrollState()),
+        ) {
+            val theme = AntTheme.current
+            titles.forEachIndexed { index, title ->
+                Text(
+                    title,
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                    style = TextStyle(color = Color(0xFF697B8C), fontSize = 14.sp),
+                )
+                val movable = index == 0 || index == 1 || index == 6
+                val requester = remember { BringIntoViewRequester() }
+                val focused = selected == index
+                LaunchedEffect(focused) {
+                    if (focused) {
+                        withFrameNanos { }
+                        requester.bringIntoView()
+                    }
+                }
+                VirtualInput(
+                    values[index],
+                    modifier = Modifier.bringIntoViewRequester(requester).background(theme.fillBase).padding(12.dp),
+                    placeholder = "请输入内容",
+                    disabled = index == 3,
+                    focused = focused,
+                    caretPosition = if (movable) carets[index] else values[index].length,
+                    onCaretMove = if (movable) ({ carets[index] = it }) else null,
+                    onPress = {
+                        selected = index
+                        lastSelected = index
+                    },
+                    onClear = if (index == 1) ({
+                        values[index] = ""
+                        carets[index] = 0
+                    }) else null,
+                    textAlign = if (index == 4) TextAlign.Right else TextAlign.Left,
+                    caretWidth = if (index == 5) 1.dp else 2.dp,
+                    caretColor = if (index == 5) Color(0xFF666666) else theme.brandPrimary,
+                    fontSize = if (index == 6) 40.sp else 17.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+        AnimatedVisibility(
+            visible = selected >= 0,
+            enter = slideInVertically(NumberKeyboardSlide) { it },
+            exit = slideOutVertically(NumberKeyboardSlide) { it },
+        ) {
+            val index = lastSelected
+            fun edit(key: Char?) {
+                val value = values[index]
+                val movable = index == 0 || index == 1 || index == 6
+                val offset = if (movable) carets[index].coerceIn(0, value.length) else value.length
+                if (key == null && offset == 0) return
+                val raw = if (key == null) value.removeRange(offset - 1, offset)
+                    else value.substring(0, offset) + key + value.substring(offset)
+                val edited = if (index == 6) {
+                    val normalized = (if (raw.startsWith('.')) "0" + raw else raw)
+                        .replace(VirtualAmountLeadingZero, "\$1")
+                    if (normalized.isEmpty()) "0" else normalized.takeIf(VirtualAmount::matches) ?: return
+                } else raw
+                if (edited == value) return
+                values[index] = edited
+                carets[index] = if (raw != edited) edited.length else offset + if (key == null) -1 else 1
+            }
+            val confirm = index == 0 || index == 2 || index == 6
+            NumberKeyboard(
+                onInput = { edit(it) },
+                onDelete = { edit(null) },
+                modifier = Modifier.navigationBarsPadding(),
+                customKeys = if (confirm) listOf(NumberKeyboardKey('.', if (index == 2) "." else "小数点")) else emptyList(),
+                confirmText = if (confirm) "确定" else null,
+                onClose = { selected = -1 },
+            )
+        }
+    }
+}
+
+@Composable internal fun WebTreeSelectDemo() { TreeSelect(Destinations, defaultValue = listOf("Europe")) }
+
+@Composable internal fun WebCascaderViewDemo() { CascaderView(Destinations) }
+
+private val CascaderLocations = listOf(
+    PickerOption("浙江", "浙江", listOf(
+        PickerOption("杭州", "杭州", listOf(
+            PickerOption("西湖区", "西湖区"),
+            PickerOption("上城区", "上城区"),
+            PickerOption("余杭区", "余杭区"),
+        )),
+        PickerOption("温州", "温州", listOf(
+            PickerOption("鹿城区", "鹿城区"),
+            PickerOption("龙湾区", "龙湾区"),
+            PickerOption("瓯海区", "瓯海区"),
+        )),
+        PickerOption("宁波", "宁波", listOf(
+            PickerOption("海曙区", "海曙区"),
+            PickerOption("江北区", "江北区"),
+            PickerOption("镇海区", "镇海区"),
+        )),
+    )),
+    PickerOption("安徽", "安徽", listOf(
+        PickerOption("合肥", "合肥", listOf(
+            PickerOption("包河区", "包河区"),
+            PickerOption("蜀山区", "蜀山区"),
+            PickerOption("瑶海区", "瑶海区"),
+        )),
+        PickerOption("芜湖", "芜湖", listOf(
+            PickerOption("镜湖区", "镜湖区"),
+            PickerOption("弋江区", "弋江区"),
+            PickerOption("湾沚区", "湾沚区"),
+        )),
+    )),
+    PickerOption("江苏", "江苏", listOf(
+        PickerOption("南京", "南京", listOf(
+            PickerOption("玄武区", "玄武区"),
+            PickerOption("秦淮区", "秦淮区"),
+            PickerOption("建邺区", "建邺区"),
+        )),
+        PickerOption("苏州", "苏州", listOf(
+            PickerOption("虎丘区", "虎丘区"),
+            PickerOption("吴中区", "吴中区"),
+            PickerOption("相城区", "相城区"),
+        )),
+    )),
+)
+private val DisabledLocations = setOf("余杭区", "龙湾区")
+
+private fun longCascaderOptions(prefix: String = "", depth: Int = 0): List<PickerOption<String>> =
+    (1..20).map { index ->
+        val path = if (prefix.isEmpty()) index.toString() else "$prefix/$index"
+        PickerOption("标题 $path", path, if (depth < 2) longCascaderOptions(path, depth + 1) else emptyList())
+    }
+
+@Composable internal fun WebCascaderDemo() {
+    var example by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var selection by remember { mutableStateOf(emptyList<String>()) }
+    var requested by remember { mutableStateOf(emptyList<String>()) }
+    val loaded = remember { mutableStateMapOf<List<String>, List<String>>() }
+    LaunchedEffect(requested) {
+        val path = requested
+        if (path.size < 3 && path !in loaded) {
+            delay(1000)
+            loaded[path] = (1..5).map { index ->
+                path.lastOrNull()?.let { "$it-$index" } ?: "选项 $index"
+            }
+        }
+    }
+    fun asyncOptions(prefix: List<String>): List<PickerOption<String>> =
+        loaded[prefix].orEmpty().map { entry -> PickerOption(entry, entry, asyncOptions(prefix + entry)) }
+    fun open(label: String) {
+        example = label
+        if (label == "异步加载数据") requested = emptyList()
+        visible = true
+    }
+    fun report(result: List<String>?) {
+        Toast.show(result?.joinToString(" - ", prefix = "你选择了 ") ?: "你没有进行选择")
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        ListHeader("基础用法")
+        Button("选择", onPress = { open("基础用法") })
+        ListHeader("渲染所选值")
+        Space(align = SpaceAlign.Center) {
+            Button("选择地址", onPress = { open("渲染所选值") })
+            Text(selection.joinToString("-").ifEmpty { "未选择" })
+        }
+        ListHeader("指令式调用")
+        Button("弹出 Cascader", onPress = { showCascader(CascaderLocations, title = "选择地址", isDisabled = { it.value in DisabledLocations }, onResult = ::report) })
+        ListHeader("长数据")
+        Button("选择长数据", onPress = { showCascader(longCascaderOptions(), placeholder = "请选择", onResult = ::report) })
+        ListHeader("自定义选项渲染")
+        Button("选择自定义选项", onPress = { open("自定义选项渲染") })
+        ListHeader("使用 actions 来控制显示/隐藏")
+        Button("打开选择器", onPress = { open("使用 actions 来控制显示/隐藏") })
+        ListHeader("异步加载数据")
+        Button("选择异步选项", onPress = { open("异步加载数据") })
+    }
+    val asynchronous = example == "异步加载数据"
+    Cascader(
+        visible, if (asynchronous) asyncOptions(emptyList()) else CascaderLocations,
+        onClose = { visible = false },
+        onConfirm = { if (example == "渲染所选值") selection = it },
+        value = if (example == "渲染所选值") selection else emptyList(),
+        title = "",
+        placeholder = "请选择",
+        cancelText = "取消",
+        confirmText = "确定",
+        isDisabled = { it.value in DisabledLocations },
+        isLoading = { asynchronous && it.size < 3 && it !in loaded },
+        optionContent = if (example == "自定义选项渲染") {
+            { option ->
+                Space(horizontalGap = 4.dp, align = SpaceAlign.Center) {
+                    Text(option.label)
+                    if (option.value in DisabledLocations) {
+                        Text("已满", style = TextStyle(fontSize = 12.sp, color = AntTheme.current.colorTextCaption))
+                    }
+                }
+            }
+        } else null,
+        onSelect = { if (asynchronous) requested = it },
+    )
+}

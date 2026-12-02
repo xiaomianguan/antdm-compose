@@ -164,10 +164,10 @@ private fun ToastContainer(
         ToastType.Info -> options.icon
         else -> ({
             Icon(
-                when (type) {
-                    ToastType.Success -> "check-circle"
-                    ToastType.Fail -> "close-circle"
-                    else -> "frown"
+                when (effectiveType) {
+                    ToastType.Success -> MobileIcon.CheckOutline
+                    ToastType.Fail -> MobileIcon.CloseOutline
+                    else -> MobileIcon.FrownOutline
                 },
                 Modifier.padding(bottom = theme.vSpacingXs),
                 size = 36.sp,

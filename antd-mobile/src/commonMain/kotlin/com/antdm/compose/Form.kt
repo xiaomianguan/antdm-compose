@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.locale.AntLocale
 import com.antdm.compose.locale.FormLocale
@@ -258,6 +260,8 @@ fun FormItem(
     extra: (@Composable () -> Unit)? = null,
     arrow: ListArrow? = null,
     onPress: (() -> Unit)? = null,
+    labelHelp: String? = null,
+    helpIcon: (@Composable () -> Unit)? = null,
     content: @Composable (FormField) -> Unit,
 ) {
     val context = LocalForm.current
@@ -315,6 +319,14 @@ fun FormItem(
                 val labelStyle = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeHeading)
                 if (required && mark != RequiredMark.Hidden) Text("*", style = labelStyle.copy(color = theme.brandError))
                 Text(label, style = labelStyle)
+                if (labelHelp != null) {
+                    Tooltip(labelHelp, mode = TooltipMode.Dark) { toggle ->
+                        Box(Modifier.clickable(onClickLabel = "Help", onClick = toggle).padding(horizontal = 4.dp)) {
+                            (helpIcon ?: LocalAntIcons.current.formHelp)?.invoke()
+                                ?: Icon(MobileIcon.QuestionCircleOutline, size = 16.sp, color = theme.colorTextCaption)
+                        }
+                    }
+                }
                 if (!required && mark == RequiredMark.Optional) Text(locale.optional, style = labelStyle.copy(color = theme.colorTextCaption))
             }
         }

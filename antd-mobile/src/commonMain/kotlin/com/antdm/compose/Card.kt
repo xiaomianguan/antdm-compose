@@ -2,6 +2,8 @@ package com.antdm.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.theme.AntTheme
 
@@ -40,6 +44,70 @@ fun Card(
             .padding(theme.borderWidthMd)
     }
     Column(modifier.fillMaxWidth().then(m).padding(bottom = theme.vSpacingSm), content = content)
+}
+
+/** Web card with optional header and body, each with its own click target. */
+@Composable
+fun Card(
+    title: String?,
+    modifier: Modifier = Modifier,
+    radius: Dp = 8.dp,
+    titleContent: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    extra: (@Composable () -> Unit)? = null,
+    headerStyle: TextStyle = TextStyle.Default,
+    bodyStyle: TextStyle = TextStyle.Default,
+    onClick: (() -> Unit)? = null,
+    onHeaderClick: (() -> Unit)? = null,
+    onBodyClick: (() -> Unit)? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val theme = AntTheme.current
+    val hasHeader = !title.isNullOrEmpty() || titleContent != null || extra != null
+    val shape = RoundedCornerShape(radius)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(theme.fillBase)
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+            .padding(horizontal = 12.dp),
+    ) {
+        if (hasHeader) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .then(if (content == null) Modifier else Modifier.sideBorders(theme.borderColorBase, bottom = 0.5.dp))
+                    .then(if (onHeaderClick == null) Modifier else Modifier.clickable {
+                        onHeaderClick()
+                        onClick?.invoke()
+                    })
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon?.invoke()
+                val style = TextStyle(
+                    color = theme.colorTextBase, fontSize = 15.sp, lineHeight = 21.sp,
+                    fontWeight = FontWeight.Bold,
+                ).merge(headerStyle)
+                Box(Modifier.weight(1f)) {
+                    ProvideAntTextStyle(style) {
+                        if (titleContent != null) titleContent() else if (title != null) Text(title)
+                    }
+                }
+                extra?.invoke()
+            }
+        }
+        if (content != null) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .then(if (onBodyClick == null) Modifier else Modifier.clickable {
+                        onBodyClick()
+                        onClick?.invoke()
+                    })
+                    .padding(vertical = 12.dp),
+            ) {
+                ProvideAntTextStyle(bodyStyle) { content() }
+            }
+        }
+    }
 }
 
 /**

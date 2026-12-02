@@ -27,12 +27,19 @@ import com.antdm.compose.*
 fun TabBarDemo() {
     var selected by remember { mutableIntStateOf(1) }
     val titles = listOf("Life", "Koubei", "Friend", "My")
-    val icons = listOf("home", "ordered-list", "like", "user")
+    val icons = listOf(MobileIcon.AppOutline, MobileIcon.UnorderedListOutline, MobileIcon.MessageOutline, MobileIcon.UserOutline)
     TabBar(
         titles.mapIndexed { index, title ->
             TabBarItem(
                 title = title, selected = selected == index, icon = { tint -> Icon(icons[index], color = tint) },
-                badge = if (index == 1) 2 else null, onPress = { selected = index },
+                selectedIcon = if (index == 2) ({ tint -> Icon(MobileIcon.MessageFill, color = tint) }) else null,
+                badge = when (index) {
+                    0 -> TabBarBadgeDot
+                    1 -> 5
+                    2 -> "99+"
+                    else -> null
+                },
+                onPress = { selected = index },
             ) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     SearchBar(placeholder = "Search", showCancelButton = true)
@@ -40,7 +47,6 @@ fun TabBarDemo() {
                 }
             }
         },
-        unselectedTintColor = Color(0xFF949494), tintColor = Color(0xFF33A3F4), barTintColor = Color(0xFFF5F5F5),
     )
 }
 

@@ -26,11 +26,13 @@ fun PageIndicator(
     dotSize: Dp = 3.dp,
     activeDotSize: Dp = 13.dp,
     spacing: Dp = 3.dp,
+    dotRadius: Dp = 1.dp,
+    activeDotRadius: Dp = dotRadius,
 ) {
     val dots: @Composable () -> Unit = {
-        val shape = RoundedCornerShape(1.dp)
         repeat(total.coerceAtLeast(0)) { index ->
             val active = current == index
+            val shape = RoundedCornerShape(if (active) activeDotRadius else dotRadius)
             Box(
                 Modifier.size(
                     width = if (active && !vertical) activeDotSize else dotSize,

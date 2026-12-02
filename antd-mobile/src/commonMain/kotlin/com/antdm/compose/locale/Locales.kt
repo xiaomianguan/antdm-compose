@@ -52,6 +52,10 @@ val enUS: AntLocale = AntLocale(
 )
 
 val zhCN: AntLocale = AntLocale(
+    cancelText = "取消",
+    confirmText = "确定",
+    dialogOkText = "我知道了",
+    errorBlock = zhCNErrorBlock,
     locale = "zh_CN",
     datePicker = DatePickerLocale(okText = "确定", dismissText = "取消", extra = "请选择", labels = DateLabels(year = "年", month = "月", day = "日", hour = "时", minute = "分", second = "秒", am = "上午", pm = "下午")),
     datePickerView = DateLabels(year = "年", month = "月", day = "日", hour = "时", minute = "分", second = "秒", am = "上午", pm = "下午"),
@@ -102,6 +106,10 @@ val zhCN: AntLocale = AntLocale(
 )
 
 val ruRU: AntLocale = AntLocale(
+    cancelText = "Отменить",
+    confirmText = "Подтвердить",
+    dialogOkText = "ОК",
+    errorBlock = ruRUErrorBlock,
     locale = "ru",
     datePicker = DatePickerLocale(okText = "Ок", dismissText = "Отмена", extra = "", labels = DateLabels(year = "", month = "", day = "", hour = "", minute = "", second = "", am = "AM", pm = "PM")),
     datePickerView = DateLabels(year = "", month = "", day = "", hour = "", minute = "", second = "", am = "AM", pm = "PM"),
@@ -152,6 +160,10 @@ val ruRU: AntLocale = AntLocale(
 )
 
 val esES: AntLocale = AntLocale(
+    cancelText = "Cancelar",
+    confirmText = "Confirmar",
+    dialogOkText = "Entendido",
+    errorBlock = esESErrorBlock,
     locale = "es",
     datePicker = DatePickerLocale(okText = "OK", dismissText = "Cancelar", extra = "Seleccione", labels = DateLabels(year = "", month = "", day = "", hour = "", minute = "", second = "", am = "AM", pm = "PM")),
     datePickerView = DateLabels(year = "", month = "", day = "", hour = "", minute = "", second = "", am = "AM", pm = "PM"),
@@ -202,6 +214,10 @@ val esES: AntLocale = AntLocale(
 )
 
 val ptBR: AntLocale = AntLocale(
+    cancelText = "Cancelar",
+    confirmText = "Confirmar",
+    dialogOkText = "OK",
+    errorBlock = ptBRErrorBlock,
     locale = "pt_BR",
     datePicker = DatePickerLocale(okText = "Ok", dismissText = "Cancelar", extra = "Selecione", labels = DateLabels(year = "Ano", month = "Mês", day = "Dia", hour = "Hora", minute = "Minuto", second = "", am = "AM", pm = "PM")),
     datePickerView = DateLabels(year = "Ano", month = "Mês", day = "Dia", hour = "Hora", minute = "Minuto", second = "", am = "AM", pm = "PM"),
@@ -302,6 +318,10 @@ val svSE: AntLocale = AntLocale(
 )
 
 val faIR: AntLocale = AntLocale(
+    cancelText = "لغو",
+    confirmText = "تایید",
+    dialogOkText = "باشه",
+    errorBlock = faIRErrorBlock,
     locale = "fa",
     datePicker = DatePickerLocale(okText = "تایید", dismissText = "لغو", extra = "لطفا انتخاب کنید", labels = DateLabels(year = "سال", month = "ماه", day = "روز", hour = "ساعت", minute = "دقیقه", second = "", am = "صبح", pm = "بعد از ظهر")),
     datePickerView = DateLabels(year = "سال", month = "ماه", day = "روز", hour = "ساعت", minute = "دقیقه", second = "", am = "صبح", pm = "بعد از ظهر"),
@@ -352,6 +372,10 @@ val faIR: AntLocale = AntLocale(
 )
 
 val koKR: AntLocale = AntLocale(
+    cancelText = "취소",
+    confirmText = "확인",
+    dialogOkText = "확인",
+    errorBlock = koKRErrorBlock,
     locale = "ko_KR",
     datePicker = DatePickerLocale(okText = "확인", dismissText = "취소", extra = "선택해주세요", labels = DateLabels(year = "년", month = "월", day = "일", hour = "시간", minute = "분", second = "", am = "오전", pm = "오후")),
     datePickerView = DateLabels(year = "년", month = "월", day = "일", hour = "시간", minute = "분", second = "", am = "오전", pm = "오후"),
@@ -401,3 +425,6 @@ val koKR: AntLocale = AntLocale(
     ),
 )
 
+
+val zhTW = zhCN.copy(locale = "zh_TW", errorBlock = zhTWErrorBlock)
+val zhHK = zhCN.copy(locale = "zh_HK", errorBlock = zhHKErrorBlock)

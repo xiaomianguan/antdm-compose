@@ -1,5 +1,7 @@
 package com.antdm.compose
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,6 +20,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
 
 /**
@@ -32,6 +39,7 @@ class PortalHostState {
     }
 
     internal val entries = mutableStateListOf<Entry>()
+    internal val tapObservers = mutableSetOf<(Offset) -> Unit>()
 
     /** Mounts [content] above everything; returns the key needed by [remove]. */
     fun add(content: @Composable () -> Unit): Int = mount(content, null)
@@ -87,8 +95,35 @@ fun PortalHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         Portal.attach(state)
         onDispose { Portal.detach(state) }
     }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     CompositionLocalProvider(LocalPortalHost provides state) {
-        Box(modifier.fillMaxSize()) {
+        Box(
+            modifier.fillMaxSize()
+                .onGloballyPositioned { coordinates = it }
+                .pointerInput(state) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val observers = state.tapObservers.toList()
+                        if (observers.isEmpty()) return@awaitEachGesture
+                        var isTap = true
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                            val change = event.changes.find { it.id == down.id } ?: break
+                            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop ||
+                                event.changes.any { it.id != down.id && it.pressed }
+                            ) isTap = false
+                            if (!change.pressed) {
+                                val host = coordinates
+                                if (isTap && host?.isAttached == true) {
+                                    val position = host.localToRoot(change.position)
+                                    observers.forEach { if (it in state.tapObservers) it(position) }
+                                }
+                                break
+                            }
+                        }
+                    }
+                },
+        ) {
             Box(Modifier.fillMaxSize()) { content() }
             state.entries.forEachIndexed { index, entry ->
                 key(entry.key) {

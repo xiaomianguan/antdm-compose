@@ -4,11 +4,13 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.FrameMetrics
+import android.view.MotionEvent
 import android.view.Window
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -37,6 +39,7 @@ class SampleSmokeTest : Instrumentation() {
             }
             try {
                 await("Component playground")
+                verifyHomeSearch()
                 click("Open a dialog")
                 await("showModal")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
@@ -77,6 +80,7 @@ class SampleSmokeTest : Instrumentation() {
             result.putString(
                 "stream",
                 "\nOpened all five tabs, returned from the Modal demo, and verified the Home header stays pinned during scrolling.\n" +
+                    "Verified focus-only search Cancel, query filtering, and catalog restoration.\n" +
                     "${sorted.size} tab switches to visible content. Median ${sorted[sorted.size / 2]} ms, slowest ${sorted.last()} ms.\n" + frameSummary,
             )
             Activity.RESULT_OK
@@ -87,9 +91,43 @@ class SampleSmokeTest : Instrumentation() {
         finish(code, result)
     }
 
+    private fun verifyHomeSearch() {
+        check(visibleNodes().none { it.text?.toString() == "Cancel" }) { "Cancel visible before search focus" }
+        val search = checkNotNull(visibleNodes().firstOrNull { it.isEditable })
+        val bounds = Rect().also(search::getBoundsInScreen)
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            try {
+                sendPointerSync(event)
+            } finally {
+                event.recycle()
+            }
+        }
+        await("Cancel")
+        val editor = checkNotNull(visibleNodes().firstOrNull { it.isEditable && it.isFocused })
+        val text = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Segmented")
+        }
+        check(editor.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text))
+        await("Segmented") { !it.isEditable }
+        click("Cancel")
+        await("Component playground")
+        check(visibleNodes().none { it.text?.toString() == "Cancel" || (it.isEditable && it.isFocused) }) {
+            "Search was still focused after cancellation"
+        }
+    }
+
+    private fun visibleNodes(): List<AccessibilityNodeInfo> =
+        uiAutomation.rootInActiveWindow?.let { descendants(it).filter { node -> node.isVisibleToUser }.toList() }.orEmpty()
+
     private fun verifyPinnedHeader() {
-        uiAutomation.waitForIdle(350, 4_000)
-        val before = Rect().also(await("Home", heading = true)::getBoundsInScreen)
+        fun headerBounds(): Rect {
+            uiAutomation.waitForIdle(350, 4_000)
+            if (Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache()
+            return Rect().also(await("Home", heading = true)::getBoundsInScreen)
+        }
+        val before = headerBounds()
         val root = checkNotNull(uiAutomation.rootInActiveWindow)
         val scroller = descendants(root).first { node ->
             node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD }
@@ -102,8 +140,7 @@ class SampleSmokeTest : Instrumentation() {
                     it.isVisibleToUser && it.text?.toString() == "Component playground"
                 }
             ) {
-                uiAutomation.waitForIdle(350, 4_000)
-                val after = Rect().also(await("Home", heading = true)::getBoundsInScreen)
+                val after = headerBounds()
                 check(kotlin.math.abs(after.top - before.top) <= 1 && kotlin.math.abs(after.centerX() - before.centerX()) <= 1) { "Navigation bar moved from $before to $after" }
                 return
             }
@@ -121,12 +158,12 @@ class SampleSmokeTest : Instrumentation() {
         error("No clickable node for '$text'")
     }
 
-    private fun await(text: String, heading: Boolean = false): AccessibilityNodeInfo {
+    private fun await(text: String, heading: Boolean = false, matches: (AccessibilityNodeInfo) -> Boolean = { true }): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 5_000
         while (SystemClock.uptimeMillis() < deadline) {
             uiAutomation.rootInActiveWindow?.let { root ->
                 descendants(root).firstOrNull {
-                    it.isVisibleToUser && it.text?.toString() == text && (!heading || it.isHeading)
+                    it.isVisibleToUser && it.text?.toString() == text && (!heading || it.isHeading) && matches(it)
                 }?.let { return it }
             }
             SystemClock.sleep(10)

@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -21,10 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.sp
@@ -35,6 +37,16 @@ import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.theme.AntTheme
 import kotlin.math.roundToInt
 
+@Composable
+private fun RotatingCollapseArrow(active: Boolean, content: @Composable () -> Unit) {
+    val angle by animateFloatAsState(
+        if (active) -180f else 0f,
+        tween(300, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)),
+        label = "Collapse arrow",
+    )
+    Box(Modifier.rotate(angle)) { content() }
+}
+
 data class CollapsePanel(
     val key: String,
     val title: @Composable () -> Unit,
@@ -43,6 +55,7 @@ data class CollapsePanel(
     val destroyOnClose: Boolean = false,
     val arrow: (@Composable (Boolean) -> Unit)? = null,
     val onPress: () -> Unit = {},
+    val staticArrow: (@Composable () -> Unit)? = null,
     val content: @Composable () -> Unit,
 )
 
@@ -54,9 +67,10 @@ fun Collapse(
     activeKeys: Set<String>? = null,
     defaultActiveKeys: Set<String> = emptySet(),
     accordion: Boolean = false,
-    arrow: (@Composable (Boolean) -> Unit)? = { active ->
-        val angle by animateFloatAsState(if (active) -180f else 0f, tween(300))
-        Icon("down", Modifier.rotate(angle))
+    arrow: (@Composable (Boolean) -> Unit)? = LocalAntIcons.current.collapseArrow ?: { active ->
+        RotatingCollapseArrow(active) {
+            Icon(MobileIcon.DownOutline, size = 19.sp, color = AntTheme.current.colorIconBase)
+        }
     },
     onChange: (Set<String>) -> Unit = {},
 ) {
@@ -67,8 +81,10 @@ fun Collapse(
         panels.forEach { panel ->
             key(panel.key) {
                 val expanded = panel.key in active
-                val panelArrow = panel.arrow ?: arrow
                 ListItem(
+                    modifier = Modifier.semantics {
+                        stateDescription = if (expanded) "Expanded" else "Collapsed"
+                    },
                     disabled = panel.disabled || LocalAntDisabled.current,
                     onPress = {
                         val next = when {
@@ -80,13 +96,18 @@ fun Collapse(
                         onChange(next)
                         panel.onPress()
                     },
-                    extra = panelArrow?.let { render -> { render(expanded) } },
+                    arrow = null,
+                    arrowIcon = when {
+                        panel.arrow != null -> { { panel.arrow(expanded) } }
+                        panel.staticArrow != null -> { { RotatingCollapseArrow(expanded, panel.staticArrow) } }
+                        else -> arrow?.let { render -> { render(expanded) } }
+                    },
                     content = panel.title,
                 )
                 ExpandableBody(expanded, panel.forceRender, panel.destroyOnClose) {
                     ListItem(wrap = true) {
                         CompositionLocalProvider(
-                            LocalAntTextStyle provides TextStyle(color = Color(0xFF999999), fontSize = 13.sp),
+                            LocalAntTextStyle provides TextStyle(color = AntTheme.current.colorTextCaption, fontSize = AntTheme.current.fontSizeBase, lineHeight = 19.5.sp),
                             content = panel.content,
                         )
                     }
@@ -150,7 +171,7 @@ fun Accordion(
                             content = panel.header,
                         )
                     }
-                    Icon(if (expanded) "up" else "down", color = theme.colorIconBase)
+                    Icon(if (expanded) MobileIcon.UpOutline else MobileIcon.DownOutline, size = 19.sp, color = theme.colorIconBase)
                 }
                 if (animationDurationMillis > 0) {
                     ExpandableBody(expanded, forceRender = false, destroyOnClose = true, duration = animationDurationMillis, content = panel.content)

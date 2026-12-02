@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -192,7 +194,7 @@ private fun StepperCore(
     }
 
     @Composable
-    fun StepButton(label: String, isDisabled: Boolean, plus: Boolean) {
+    fun StepButton(isDisabled: Boolean, plus: Boolean) {
         val press = rememberPressState(onPressOut = { repeatJob?.cancel() })
         val shape = RoundedCornerShape(theme.radiusXs)
         Box(
@@ -204,13 +206,11 @@ private fun StepperCore(
                 .rnPressable(press, enabled = !isDisabled, onLongPress = { longPress(plus) }) { stepBy(plus) },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                label,
-                style = TextStyle(
-                    textAlign = TextAlign.Center,
-                    fontSize = 20.sp,
-                    color = if (isDisabled) theme.colorTextDisabled else theme.brandPrimary,
-                ),
+            Icon(
+                if (plus) MobileIcon.AddOutline else MobileIcon.MinusOutline,
+                Modifier.semantics { contentDescription = if (plus) "Increase" else "Decrease" },
+                size = 15.sp,
+                color = if (isDisabled) theme.colorTextDisabled else theme.brandPrimary,
             )
         }
     }
@@ -233,8 +233,8 @@ private fun StepperCore(
         disabled = disabled,
         readOnly = readOnly,
         maxLength = null,
-        prefix = { StepButton("-", minusDisabled, plus = false) },
-        suffix = { StepButton("+", plusDisabled, plus = true) },
+        prefix = { StepButton(minusDisabled, plus = false) },
+        suffix = { StepButton(plusDisabled, plus = true) },
         showCount = false,
         countFormatter = null,
         status = null,

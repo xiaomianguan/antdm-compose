@@ -17,10 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.antdm.compose.internal.hairlineWidth
 import com.antdm.compose.internal.sideBorders
@@ -123,5 +126,60 @@ fun Grid(
         }
     } else {
         Column(modifier) { for (i in 0 until rowCount) row(i, i == 0) }
+    }
+}
+
+/** One item in the web grid. [span] is clamped to the available number of columns. */
+data class GridCell(
+    val span: Int = 1,
+    val content: @Composable () -> Unit,
+)
+
+/** Equal-width column tracks, with optional cells spanning multiple columns. */
+@Composable
+fun Grid(
+    columns: Int,
+    cells: kotlin.collections.List<GridCell>,
+    modifier: Modifier = Modifier,
+    horizontalGap: Dp = 0.dp,
+    verticalGap: Dp = 0.dp,
+) {
+    require(columns > 0) { "Grid requires at least one column" }
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = { cells.forEach { cell -> Box { cell.content() } } },
+    ) { children, constraints ->
+        val requestedGap = horizontalGap.roundToPx().coerceAtLeast(0)
+        val rowsGap = verticalGap.roundToPx().coerceAtLeast(0)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else {
+            val track = children.indices.maxOfOrNull { index ->
+                val span = cells[index].span.coerceIn(1, columns)
+                ceil(children[index].maxIntrinsicWidth(constraints.maxHeight) / span.toDouble()).toInt()
+            } ?: 0
+            constraints.constrainWidth(track * columns + requestedGap * (columns - 1))
+        }
+        val gap = if (columns == 1) 0 else requestedGap.coerceAtMost(width / (columns - 1))
+        val trackWidth = width - gap * (columns - 1)
+        fun track(column: Int) = (trackWidth.toLong() * column / columns).toInt()
+        var column = 0
+        var rowTop = 0
+        var rowHeight = 0
+        val positions = children.mapIndexed { index, child ->
+            val span = cells[index].span.coerceIn(1, columns)
+            if (column + span > columns) {
+                rowTop += rowHeight + rowsGap
+                column = 0
+                rowHeight = 0
+            }
+            val cellWidth = track(column + span) - track(column) + gap * (span - 1)
+            val x = track(column) + gap * column
+            val placeable = child.measure(constraints.copy(minWidth = cellWidth, maxWidth = cellWidth, minHeight = 0))
+            rowHeight = maxOf(rowHeight, placeable.height)
+            column += span
+            Triple(placeable, x, rowTop)
+        }
+        layout(width, constraints.constrainHeight(rowTop + rowHeight)) {
+            positions.forEach { (child, x, y) -> child.placeRelative(x, y) }
+        }
     }
 }

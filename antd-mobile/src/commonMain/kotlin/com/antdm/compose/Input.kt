@@ -1,7 +1,5 @@
 package com.antdm.compose
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -316,12 +313,15 @@ internal fun InputImpl(
     val clear: @Composable (Modifier) -> Unit = { m ->
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
-        val opacity by animateFloatAsState(if (pressed) 0.2f else 1f, tween(if (pressed) 0 else 250))
         Box(
-            m.alpha(opacity).background(Color(0f, 0f, 0f, 0.2f), CircleShape)
-                .clickable(interaction, null) { push("") }
-                .padding(2.dp),
-        ) { clearIcon?.invoke() ?: Icon("close", size = 13.sp, color = Color.White) }
+            m.clickable(interaction, null, onClickLabel = "Clear") { push("") }.padding(4.dp),
+        ) {
+            (clearIcon ?: LocalAntIcons.current.inputClear)?.invoke() ?: Icon(
+                MobileIcon.CloseCircleFill,
+                size = 15.sp,
+                color = if (pressed) theme.colorTextCaption else theme.colorIconBase,
+            )
+        }
     }
     val countText: String? = when {
         countFormatter != null -> countFormatter(InputCountInfo(text, text.length, maxCfg))

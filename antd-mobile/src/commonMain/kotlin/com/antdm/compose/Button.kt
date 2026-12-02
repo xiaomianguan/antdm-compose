@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.internal.rememberPressState
@@ -105,7 +107,10 @@ fun Button(
         underlayColor ?: activeStyle?.let { it.backgroundColor ?: Color.Black.copy(alpha = 0.08f) }
     } else null
     val foreground = if (solid && !neutral) theme.colorTextBaseInverse else color
-    val style = TextStyle(fontSize = font, lineHeight = font * 1.4f, color = foreground).merge(textStyle)
+    val style = TextStyle(
+        fontSize = font, lineHeight = font * 1.4f, color = foreground,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    ).merge(textStyle)
     val pressedText = if (enabled && press.pressed) activeStyle?.textColor else null
 
     Box(
@@ -119,6 +124,10 @@ fun Button(
             .clip(outline)
             .background(background)
             .then(if (stroke > 0.dp) Modifier.border(stroke, border, outline) else Modifier)
+            .drawWithContent {
+                drawContent()
+                tint?.let { drawRect(it) }
+            }
             .rnPressable(press, enabled = enabled, onLongPress = onLongPress) {
                 if (onPressAsync == null) {
                     onPress()
@@ -137,7 +146,7 @@ fun Button(
         propagateMinConstraints = true,
     ) {
         Row(
-            Modifier.background(tint ?: Color.Transparent).padding(
+            Modifier.padding(
                 horizontal = horizontal + stroke, vertical = vertical + stroke,
             ),
             horizontalArrangement = Arrangement.Center,
