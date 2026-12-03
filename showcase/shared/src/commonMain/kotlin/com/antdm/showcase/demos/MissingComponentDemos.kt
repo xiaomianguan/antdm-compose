@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntOffset
@@ -42,12 +44,9 @@ import com.antdm.compose.internal.PlatformBack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val TabsExample = listOf(
-    NavigationItem("home", "Home", "Discover"),
-    NavigationItem("orders", "Orders", "Track"),
-    NavigationItem("profile", "Profile", "Manage"),
-    NavigationItem("archived", "Archived", "Unavailable", disabled = true),
-)
+private val SideBarOptions = listOf("选项一", "选项二", "选项三").mapIndexed { index, title ->
+    NavigationItem("key${index + 1}", title)
+}
 private val Destinations = listOf(
     PickerOption("Europe", "Europe", listOf(PickerOption("Poland", "Poland"), PickerOption("Portugal", "Portugal"))),
     PickerOption("Asia", "Asia", listOf(PickerOption("Japan", "Japan"), PickerOption("Thailand", "Thailand"))),
@@ -101,10 +100,79 @@ private val Destinations = listOf(
 }
 
 @Composable internal fun WebSideBarDemo() {
-    var selected by remember { mutableStateOf("home") }
-    Row(Modifier.fillMaxSize()) {
-        SideBar(TabsExample, activeKey = selected, onChange = { selected = it })
-        Text(TabsExample.first { it.key == selected }.title, Modifier.padding(16.dp))
+    val modes = listOf("基础", "样式", "内容切换", "滚动联动")
+    var mode by remember { mutableStateOf(modes[0]) }
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize()) {
+        Segmented(modes.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = mode, block = true,
+            onChange = { mode = it })
+        when (mode) {
+            modes[0] -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                WebExampleBlock("基础用法", contentPadding = 0.dp) { SideBar(SideBarOptions) }
+                WebExampleBlock("搭配 Badge 使用", contentPadding = 0.dp) {
+                    SideBar(SideBarOptions, style = SideBarStyle(badges = mapOf("key1" to null, "key2" to "5", "key3" to "99+")))
+                }
+                WebExampleBlock("禁用状态", contentPadding = 0.dp) {
+                    SideBar(SideBarOptions.map { if (it.key == "key3") it.copy(disabled = true) else it })
+                }
+            }
+            modes[1] -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                WebExampleBlock("选项带数字", contentPadding = 0.dp) {
+                    val items = listOf(NavigationItem("1", "选项一"), NavigationItem("2", "选项二有点长它折行了"))
+                    SideBar(items, style = SideBarStyle(title = { item ->
+                        val label = androidx.compose.ui.text.buildAnnotatedString {
+                            append(item.title)
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = theme.colorTextCaption))
+                            append(if (item.key == "1") "(8)" else "(5)")
+                            pop()
+                        }
+                        Text(label)
+                    }))
+                }
+                WebExampleBlock("自定义列宽", contentPadding = 0.dp) { SideBar(SideBarOptions, width = 120.dp) }
+                WebExampleBlock("自定义选中项圆角", contentPadding = 0.dp) {
+                    SideBar(SideBarOptions, style = SideBarStyle(cornerRadius = 0.dp))
+                }
+            }
+            modes[2] -> {
+                var active by remember { mutableStateOf("key1") }
+                Row(Modifier.fillMaxSize().background(theme.fillBase)) {
+                    SideBar(SideBarOptions, activeKey = active, onChange = { active = it })
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Text("页面 ${active.last()}", style = TextStyle(fontSize = 32.sp, color = theme.colorIconBase))
+                    }
+                }
+            }
+            else -> LinkedSideBarExample()
+        }
+    }
+}
+
+@Composable
+private fun LinkedSideBarExample() {
+    val items = listOf("第一项", "第二项", "第三项", "第四项").mapIndexed { index, title ->
+        NavigationItem((index + 1).toString(), title)
+    }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val offsets = remember { mutableStateMapOf<String, Int>() }
+    val active by remember {
+        derivedStateOf { items.lastOrNull { (offsets[it.key] ?: Int.MAX_VALUE) <= scroll.value }?.key ?: "1" }
+    }
+    Row(Modifier.fillMaxSize().background(AntTheme.current.fillBase)) {
+        SideBar(items, activeKey = active, onChange = { key ->
+            offsets[key]?.let { scope.launch { scroll.scrollTo(it) } }
+        })
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
+            items.forEach { item ->
+                Column(Modifier.onPlaced { offsets[item.key] = it.positionInParent().y.toInt() }) {
+                    Text(item.title, Modifier.padding(vertical = 12.dp), style = TextStyle(fontSize = 20.sp))
+                    repeat(8) {
+                        Text("Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis vitae sem nec metus feugiat fermentum. Integer id lorem at arcu consequat porttitor. Suspendisse potenti. Maecenas at vestibulum erat. ")
+                    }
+                }
+            }
+        }
     }
 }
 

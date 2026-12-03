@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -238,31 +241,92 @@ fun SideBar(
     defaultActiveKey: String? = null,
     width: Dp = 105.dp,
     onChange: (String) -> Unit = {},
+) = SideBar(items, modifier, activeKey, defaultActiveKey, width, SideBarStyle(), onChange)
+
+data class SideBarStyle(
+    val cornerRadius: Dp = 8.dp,
+    val background: Color? = null,
+    val badges: Map<String, String?> = emptyMap(),
+    val title: (@Composable (NavigationItem) -> Unit)? = null,
+)
+
+@Composable
+fun SideBar(
+    items: kotlin.collections.List<NavigationItem>,
+    modifier: Modifier = Modifier,
+    activeKey: String? = null,
+    defaultActiveKey: String? = null,
+    width: Dp = 105.dp,
+    style: SideBarStyle,
+    onChange: (String) -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(defaultActiveKey) }
-    val current = items.find { it.key == (activeKey ?: selected) } ?: items.firstOrNull { !it.disabled }
+    val current = activeKey ?: selected ?: items.firstOrNull()?.key
     val theme = AntTheme.current
-    Column(modifier.width(width).fillMaxHeight().background(theme.fillGrey).verticalScroll(rememberScrollState()).selectableGroup()) {
-        items.forEach { item ->
-            val active = item == current
-            Box(
-                Modifier.fillMaxWidth().background(if (active) theme.fillBase else theme.fillGrey)
-                    .selectable(active, enabled = !item.disabled, role = Role.Tab) {
-                        if (!active) {
-                            selected = item.key
-                            onChange(item.key)
+    val radius = style.cornerRadius.coerceAtLeast(0.dp)
+    BoxWithConstraints(modifier.width(width)) {
+        val background = Modifier.background(style.background ?: theme.fillGrey)
+        val bounded = constraints.hasBoundedHeight
+        val track = if (bounded) {
+            Modifier.fillMaxHeight().then(background).verticalScroll(rememberScrollState())
+        } else background
+        Column(track.fillMaxWidth().selectableGroup()) {
+            items.forEachIndexed { index, item ->
+                val active = item.key == current
+                Box(
+                    Modifier.fillMaxWidth()
+                        .then(if (active) Modifier.background(theme.fillBase) else Modifier)
+                        .sideBarCorners(radius, theme.fillBase, items.getOrNull(index - 1)?.key == current,
+                            items.getOrNull(index + 1)?.key == current)
+                        .selectable(active, interactionSource = null, indication = null, enabled = !item.disabled, role = Role.Tab) {
+                            if (!active) {
+                                selected = item.key
+                                onChange(item.key)
+                            }
+                        }.padding(horizontal = 12.dp, vertical = 16.dp),
+                ) {
+                    Badge(text = style.badges[item.key], dot = style.badges.containsKey(item.key) && style.badges[item.key] == null,
+                        right = (-4).dp) {
+                        Box(Modifier.alpha(if (item.disabled) 0.4f else 1f)) {
+                            if (active) Box(Modifier.matchParentSize().drawBehind {
+                                drawRoundRect(theme.brandPrimary, androidx.compose.ui.geometry.Offset(-12.dp.toPx(), 0f),
+                                    androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height),
+                                    androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                            })
+                            ProvideAntTextStyle(TextStyle(fontSize = 13.sp,
+                                color = if (active) theme.brandPrimary else theme.colorTextBase)) {
+                                if (style.title != null) style.title.invoke(item) else Text(item.title)
+                            }
                         }
-                    },
-            ) {
-                if (active) Box(Modifier.matchParentSize()) {
-                    Spacer(Modifier.width(2.dp).fillMaxHeight().background(theme.brandPrimary, RoundedCornerShape(2.dp)))
+                    }
                 }
-                Text(
-                    item.title,
-                    Modifier.padding(horizontal = 12.dp, vertical = 16.dp).alpha(if (item.disabled) 0.4f else 1f),
-                    style = TextStyle(color = if (active) theme.brandPrimary else theme.colorTextBase),
-                )
+            }
+            if (bounded && items.isNotEmpty() && items.last().key == current) {
+                Spacer(Modifier.fillMaxWidth().height(radius).sideBarCorners(radius, theme.fillBase, top = true, bottom = false))
             }
         }
     }
 }
+
+private fun Modifier.sideBarCorners(radius: Dp, color: Color, top: Boolean, bottom: Boolean): Modifier =
+    drawBehind {
+        val r = radius.toPx().coerceAtMost(minOf(size.width, size.height))
+        if (r <= 0f) return@drawBehind
+        val x = size.width - r
+        val k = 0.55228475f
+        if (top) drawPath(Path().apply {
+            moveTo(x, 0f)
+            lineTo(x + r, 0f)
+            lineTo(x + r, r)
+            cubicTo(x + r, r * (1f - k), x + r * k, 0f, x, 0f)
+            close()
+        }, color)
+        if (bottom) drawPath(Path().apply {
+            val y = size.height
+            moveTo(x, y)
+            lineTo(x + r, y)
+            lineTo(x + r, y - r)
+            cubicTo(x + r, y - r * (1f - k), x + r * k, y, x, y)
+            close()
+        }, color)
+    }

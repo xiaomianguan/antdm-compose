@@ -120,6 +120,8 @@ WaterMark now applies its full-page z-index at the portal host. An offscreen che
 
 JumboTabs now includes all four upstream fixtures, including header-only and disabled tabs. The strip distributes spare width across the wrappers, keeps overflowing tabs at intrinsic width, and animates the selected tab toward the viewport center. A015 measured the Cappuccino center moving from x=701px to x=540px. An offscreen check confirmed that tabs mount only after selection and that visited panes remain composed. Both Android apps built and desktop compiled. The initial paired header crop still differs. See [JumboTabs measurements](web-pixel-verification.md#jumbotabs-header-and-centering).
 
+SideBar now renders the web selection highlight and adjacent corners. It supports a custom corner radius, title content, inactive surface and anchored badges. The showcase presents all four reference groups. On A015, the disabled option stayed inactive, the 120dp rail measured 315px, the content panel changed on selection, and tapping and scrolling the linked content updated the active section in both directions. Both Android apps built and desktop compiled. Paired pixel comparison remains open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
