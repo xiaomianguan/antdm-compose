@@ -40,6 +40,17 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.antdm.compose.internal.PlatformBack
 import com.antdm.compose.theme.AntTheme
 
+internal val CenterPopupMotion = spring<Float>(
+    dampingRatio = 0.80687153f,
+    stiffness = 166.66667f,
+    visibilityThreshold = 0.01f,
+)
+internal val CenterPopupMaskMotion = spring<Float>(
+    dampingRatio = 0.9486833f,
+    stiffness = 250f,
+    visibilityThreshold = 0.01f,
+)
+
 enum class PopupPosition { Bottom, Top, Left, Right }
 
 /** A screen-edge overlay. The caller owns [visible] and inset padding for the panel. */
@@ -114,12 +125,10 @@ private fun PopupOverlay(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val centerExtent = Modifier.widthIn(min = 280.dp, max = (maxWidth * 0.75f).coerceAtLeast(280.dp))
                 .clip(RoundedCornerShape(8.dp))
-            val centerMotion = spring<Float>(dampingRatio = 0.80687153f, stiffness = 166.66667f, visibilityThreshold = 0.01f)
-            val maskMotion = spring<Float>(dampingRatio = 0.9486833f, stiffness = 250f, visibilityThreshold = 0.01f)
             AnimatedVisibility(
                 maskVisibility,
-                enter = fadeIn(if (position == null) maskMotion else tween(200)),
-                exit = fadeOut(if (position == null) maskMotion else tween(200)),
+                enter = fadeIn(if (position == null) CenterPopupMaskMotion else tween(200)),
+                exit = fadeOut(if (position == null) CenterPopupMaskMotion else tween(200)),
             ) {
                 val dismiss = rememberUpdatedState(onClose)
                 Box(
@@ -134,12 +143,12 @@ private fun PopupOverlay(
                 visibleState = visibility,
                 modifier = Modifier.align(alignment),
                 enter = when {
-                    position == null -> scaleIn(centerMotion, initialScale = 0.8f) + fadeIn(centerMotion)
+                    position == null -> scaleIn(CenterPopupMotion, initialScale = 0.8f) + fadeIn(CenterPopupMotion)
                     horizontal -> slideInHorizontally(tween(200)) { it * sign }
                     else -> slideInVertically(tween(200)) { it * sign }
                 },
                 exit = when {
-                    position == null -> scaleOut(centerMotion, targetScale = 0.8f) + fadeOut(centerMotion)
+                    position == null -> scaleOut(CenterPopupMotion, targetScale = 0.8f) + fadeOut(CenterPopupMotion)
                     horizontal -> slideOutHorizontally(tween(200)) { it * sign }
                     else -> slideOutVertically(tween(200)) { it * sign }
                 },

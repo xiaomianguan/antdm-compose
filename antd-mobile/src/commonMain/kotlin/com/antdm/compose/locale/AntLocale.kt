@@ -25,7 +25,12 @@ data class DatePickerLocale(val okText: String, val dismissText: String, val ext
 data class InputItemLocale(val confirmLabel: String, val backspaceLabel: String, val cancelKeyboardLabel: String)
 
 @Immutable
-data class ModalLocale(val okText: String, val cancelText: String, val buttonText: String)
+data class ModalLocale(
+    val okText: String,
+    val cancelText: String,
+    val buttonText: String,
+    val acknowledgeText: String = okText,
+)
 
 @Immutable
 data class PaginationLocale(val prevText: String, val nextText: String)

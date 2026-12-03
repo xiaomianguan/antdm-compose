@@ -166,6 +166,8 @@ DatePicker and DatePickerView now support the localized Till Now option, which k
 
 The DatePicker popup showcase now includes all seven sections from its deployed example, including the rendered value and separate month and minute precision buttons. On A015, all 83 catalog screens opened, the interaction smoke suite passed, and the sample smoke suite passed. The sample measured 80ms median and 306ms maximum across 15 tab switches. Paired visuals remain open.
 
+Modal now includes both deployed demo groups, a scrollable body, the warning header and photo, stacked actions, and suspending alert and confirmation results. The A015 verified alert acknowledgement, the close icon, async failure keeping the modal open, both confirmation results, and declarative close. The live browser basic alert measured 280 × 122 CSS pixels with a 256 × 49 action. The Android capture measured 280 × 123dp with an approximately 256 × 49dp action. The remaining height difference, glyph rendering and other states still need paired checks. The long-text example uses fixed placeholder paragraphs so captures are repeatable. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

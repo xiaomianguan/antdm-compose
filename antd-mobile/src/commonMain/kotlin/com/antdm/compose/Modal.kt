@@ -13,17 +13,23 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -40,16 +46,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.antdm.compose.internal.PlatformBack
 import com.antdm.compose.internal.hairlineWidth
 import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.locale.AntLocale
+import com.antdm.compose.locale.ModalLocale
 import com.antdm.compose.theme.AntTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 
 enum class ModalType { Portal, Native, View }
@@ -60,6 +73,9 @@ enum class ModalPromptType { Default, SecureText, LoginPassword }
 data class ModalAction(
     val text: String,
     val style: TextStyle = TextStyle.Default,
+    val primary: Boolean = false,
+    val danger: Boolean = false,
+    val disabled: Boolean = false,
     val onPress: suspend () -> Boolean = { true },
 )
 
@@ -82,6 +98,9 @@ fun Modal(
     onBack: (() -> Unit)? = onClose,
     onAnimationEnd: (Boolean) -> Unit = {},
     animateAppear: Boolean = true,
+    header: (@Composable () -> Unit)? = null,
+    image: (@Composable () -> Unit)? = null,
+    closeOnAction: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val state = remember { MutableTransitionState(visible && !animateAppear) }
@@ -99,7 +118,10 @@ fun Modal(
     if (!state.currentState && !state.targetState && state.isIdle) return
 
     val theme = AntTheme.current
+    val centered = transparent && !popup && !operation
     val duration = if (animation == ModalAnimation.None) 0 else animationDurationMillis.coerceAtLeast(0)
+    val usesCenterSpring = centered && animation == ModalAnimation.Fade && animationDurationMillis == 300
+    val maskMotion = if (usesCenterSpring) CenterPopupMaskMotion else tween(duration)
     val slideDirection = when (animation) {
         ModalAnimation.SlideUp -> 1
         ModalAnimation.SlideDown -> -1
@@ -114,39 +136,51 @@ fun Modal(
                 else -> Alignment.Center
             }) {
                 Box(
-                    Modifier.fillMaxSize().then(with(panelScope) { Modifier.animateEnterExit(fadeIn(tween(duration)), fadeOut(tween(duration))) })
+                    Modifier.fillMaxSize().then(with(panelScope) { Modifier.animateEnterExit(fadeIn(maskMotion), fadeOut(maskMotion)) })
                         .background(theme.fillMask).let {
                         if (maskClosable) it.clickable(onClick = onClose)
                         else it.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                     },
                 )
                 val travel = with(LocalDensity.current) { maxHeight.roundToPx() } * slideDirection
+                val imageMaxHeight = maxHeight * 0.4f
                 val motion = with(panelScope) {
                     Modifier.animateEnterExit(
                         enter = when (animation) {
-                            ModalAnimation.Fade -> scaleIn(tween(duration), initialScale = 1.05f) + fadeIn(tween(duration))
+                            ModalAnimation.Fade -> if (usesCenterSpring) {
+                                scaleIn(CenterPopupMotion, initialScale = 0.8f) + fadeIn(CenterPopupMotion)
+                            } else scaleIn(tween(duration), initialScale = 1.05f) + fadeIn(tween(duration))
                             ModalAnimation.None -> EnterTransition.None
                             else -> slideInVertically(tween(duration)) { travel }
                         },
                         exit = when (animation) {
-                            ModalAnimation.Fade -> scaleOut(tween(duration), targetScale = 1.05f) + fadeOut(tween(duration))
+                            ModalAnimation.Fade -> if (usesCenterSpring) {
+                                scaleOut(CenterPopupMotion, targetScale = 0.8f) + fadeOut(CenterPopupMotion)
+                            } else scaleOut(tween(duration), targetScale = 1.05f) + fadeOut(tween(duration))
                             ModalAnimation.None -> ExitTransition.None
                             else -> slideOutVertically(tween(duration)) { travel }
                         },
                     )
                 }
                 val fullScreen = !transparent && !popup
-                val shape = RoundedCornerShape(if (transparent && !popup) theme.radiusMd else 0.dp)
+                val shape = RoundedCornerShape(when {
+                    centered -> 8.dp
+                    transparent && !popup -> theme.radiusMd
+                    else -> 0.dp
+                })
                 val dimension = when {
                     fullScreen -> Modifier.fillMaxSize()
                     popup -> Modifier.fillMaxWidth()
+                    centered -> Modifier.width(280.dp).heightIn(max = maxHeight * 0.7f)
                     else -> Modifier.width(286.dp)
                 }
                 Box(
                     dimension.then(modifier).then(motion).clip(shape).background(theme.fillBase)
                         .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(top = if (transparent && !popup && !operation) theme.vSpacingXl else 0.dp)) {
+                    if (centered) {
+                        CenteredModalBody(title, titleSlot, header, image, imageMaxHeight, footer, closeOnAction, onClose, content)
+                    } else Column(Modifier.fillMaxWidth()) {
                         if (title != null || titleSlot != null) {
                             Box(Modifier.fillMaxWidth().padding(horizontal = theme.hSpacingLg), contentAlignment = Alignment.Center) {
                                 titleSlot?.invoke() ?: Text(
@@ -155,13 +189,19 @@ fun Modal(
                                 )
                             }
                         }
-                        val body = if (transparent && !popup && !operation) {
-                            Modifier.padding(start = theme.hSpacingLg, end = theme.hSpacingLg, bottom = theme.vSpacingLg)
-                        } else Modifier
-                        Box(Modifier.fillMaxWidth().then(body)) { content() }
+                        Box(Modifier.fillMaxWidth()) { content() }
                         ModalFooter(footer, operation)
                     }
-                    if (closable) {
+                    if (closable && centered) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp)
+                                .semantics { contentDescription = "Close" }
+                                .clickable(role = Role.Button, onClick = onClose),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(MobileIcon.CloseOutline, size = 18.sp, color = theme.colorTextCaption)
+                        }
+                    } else if (closable) {
                         Text(
                             "×",
                             Modifier.align(Alignment.TopStart).clickable(role = Role.Button, onClick = onClose)
@@ -186,6 +226,76 @@ fun Modal(
         ModalType.View -> {
             PlatformBack(onBack != null) { onBack?.invoke() }
             panel()
+        }
+    }
+}
+
+@Composable
+private fun CenteredModalBody(
+    title: String?,
+    titleSlot: (@Composable () -> Unit)?,
+    header: (@Composable () -> Unit)?,
+    image: (@Composable () -> Unit)?,
+    imageMaxHeight: Dp,
+    actions: kotlin.collections.List<ModalAction>,
+    closeOnAction: Boolean,
+    onClose: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxWidth().padding(top = if (image == null) 20.dp else 0.dp)) {
+        if (image != null) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Box(Modifier.heightIn(max = imageMaxHeight).verticalScroll(rememberScrollState())) { image() }
+            }
+        }
+        if (header != null) {
+            AutoCenter(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp), header)
+        }
+        if (title != null || titleSlot != null) {
+            Box(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                titleSlot?.invoke() ?: Text(
+                    title.orEmpty(),
+                    style = TextStyle(
+                        color = theme.colorTextBase, fontSize = 18.sp, lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    ),
+                )
+            }
+        }
+        Box(
+            Modifier.weight(1f, fill = false).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        ) {
+            ProvideAntTextStyle(
+                TextStyle(color = theme.colorTextBase, fontSize = 15.sp, lineHeight = 21.sp),
+                content,
+            )
+        }
+        if (actions.isEmpty()) {
+            Spacer(Modifier.height(8.dp))
+        } else {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                actions.forEach { action ->
+                    Button(
+                        action.text,
+                        type = if (action.danger) ButtonType.Danger else ButtonType.Primary,
+                        size = if (action.primary) ButtonSize.Large else ButtonSize.Middle,
+                        fill = if (action.primary) ButtonFill.Solid else ButtonFill.None,
+                        block = true,
+                        disabled = action.disabled,
+                        textStyle = TextStyle(fontSize = 18.sp, lineHeight = 25.sp).merge(action.style),
+                        modifier = Modifier.height(if (action.primary) 49.dp else 25.dp),
+                        onPressAsync = { if (action.onPress() && closeOnAction) onClose() },
+                    )
+                }
+            }
         }
     }
 }
@@ -240,10 +350,10 @@ object Modal {
         title: String,
         message: String,
         actions: kotlin.collections.List<ModalAction> = emptyList(),
-    ): Int = show(title, actions) { Text(message, Modifier.fillMaxWidth(), style = TextStyle(textAlign = TextAlign.Center)) }
+    ): Int = showWithDefaultAction(title, actions) { Text(message, Modifier.fillMaxWidth(), style = TextStyle(textAlign = TextAlign.Center)) }
 
     fun operation(actions: kotlin.collections.List<ModalAction>, onBack: (() -> Boolean)? = null): Int =
-        show(title = null, actions = actions, operation = true, onBack = onBack) {}
+        showWithDefaultAction(title = null, actions = actions, operation = true, onBack = onBack) {}
 
     fun prompt(
         title: String,
@@ -283,7 +393,103 @@ object Modal {
         return key
     }
 
-    private fun show(
+    /** Display content with an optional action list. */
+    fun show(
+        title: String? = null,
+        footer: kotlin.collections.List<ModalAction> = emptyList(),
+        closeOnAction: Boolean = false,
+        maskClosable: Boolean = false,
+        content: @Composable () -> Unit,
+    ): Int {
+        var key = -1
+        key = Portal.add {
+            var visible by remember { mutableStateOf(true) }
+            Modal(
+                visible = visible,
+                onClose = { visible = false },
+                title = title,
+                footer = footer,
+                closeOnAction = closeOnAction,
+                maskClosable = maskClosable,
+                modalType = ModalType.View,
+                onAnimationEnd = { if (!it) Portal.remove(key) },
+                content = content,
+            )
+        }
+        return key
+    }
+
+    /** Show an alert and suspend until it closes. Returning false keeps it open. */
+    suspend fun awaitAlert(
+        title: String? = null,
+        header: (@Composable () -> Unit)? = null,
+        image: (@Composable () -> Unit)? = null,
+        maskClosable: Boolean = false,
+        closable: Boolean = false,
+        onConfirm: suspend () -> Boolean = { true },
+        content: @Composable () -> Unit,
+    ) {
+        awaitResult(title, header, image, maskClosable, closable, content) { locale, resolve ->
+            listOf(ModalAction(locale.acknowledgeText, primary = true) {
+                val accepted = onConfirm()
+                if (accepted) resolve(true)
+                accepted
+            })
+        }
+    }
+
+    /** Return true after confirming, or false after cancellation and dismissal. */
+    suspend fun confirm(
+        title: String? = null,
+        onConfirm: suspend () -> Boolean = { true },
+        content: @Composable () -> Unit,
+    ): Boolean = awaitResult(title, null, null, false, false, content) { locale, resolve ->
+        listOf(
+            ModalAction(locale.okText, primary = true) {
+                val accepted = onConfirm()
+                if (accepted) resolve(true)
+                accepted
+            },
+            ModalAction(locale.cancelText) { resolve(false); true },
+        )
+    }
+
+    private suspend fun awaitResult(
+        title: String?,
+        header: (@Composable () -> Unit)?,
+        image: (@Composable () -> Unit)?,
+        maskClosable: Boolean,
+        closable: Boolean,
+        content: @Composable () -> Unit,
+        actions: (ModalLocale, (Boolean) -> Unit) -> kotlin.collections.List<ModalAction>,
+    ): Boolean {
+        val result = CompletableDeferred<Boolean>()
+        val key = Portal.add {
+            var visible by remember { mutableStateOf(true) }
+            var accepted by remember { mutableStateOf(false) }
+            Modal(
+                visible = visible,
+                onClose = { visible = false },
+                title = title,
+                footer = actions(AntLocale.current.modal) { accepted = it },
+                maskClosable = maskClosable,
+                closable = closable,
+                modalType = ModalType.View,
+                header = header,
+                image = image,
+                closeOnAction = true,
+                onAnimationEnd = { if (!it) result.complete(accepted) },
+                content = content,
+            )
+        }
+        return try {
+            result.await()
+        } finally {
+            Portal.remove(key)
+        }
+    }
+
+    private fun showWithDefaultAction(
         title: String?,
         actions: kotlin.collections.List<ModalAction>,
         operation: Boolean = false,
@@ -294,7 +500,7 @@ object Modal {
         key = Portal.add {
             var shown by remember { mutableStateOf(true) }
             val close: () -> Unit = { shown = false }
-            val actual = actions.ifEmpty { listOf(ModalAction(AntLocale.current.modal.okText)) }
+            val actual = actions.ifEmpty { listOf(ModalAction(AntLocale.current.modal.okText, primary = true)) }
             val footer = actual.map { action ->
                 action.copy(onPress = {
                     val done = action.onPress()

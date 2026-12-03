@@ -169,15 +169,14 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("手风琴模式只能同时展开一个")
             }
             withDemo("Modal") {
-                clickText("showModal")
-                awaitText("Title")
-                clickText("close modal")
-                awaitMissing("close modal")
-                uiAutomation.waitForIdle(450, 4_000)
-                clickText("Modal.alert")
-                awaitText("OK")
-                clickText("OK")
-                awaitMissing("OK")
+                clickText("最简单的弹窗")
+                awaitText("人在天边月上明")
+                clickText("我知道了")
+                awaitMissing("人在天边月上明")
+                clickText("自定义按钮")
+                awaitText("在线阅读")
+                clickText("下载文件")
+                awaitMissing("在线阅读")
             }
             withDemo("ActionSheet") {
                 clickText("取消按钮和额外描述")

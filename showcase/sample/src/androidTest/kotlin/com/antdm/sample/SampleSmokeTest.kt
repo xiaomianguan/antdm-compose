@@ -41,7 +41,7 @@ class SampleSmokeTest : Instrumentation() {
                 await("Component playground")
                 verifyHomeSearch()
                 click("Open a dialog")
-                await("showModal")
+                await("最简单的弹窗")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
                 await("Component playground")
                 verifyPinnedHeader()
