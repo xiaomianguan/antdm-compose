@@ -49,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 import com.antdm.compose.internal.sideBorders
 import kotlin.math.abs
+import kotlin.math.round
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -462,20 +464,22 @@ fun VirtualInput(
                                 textAlign == TextAlign.Center -> size.width / 2f
                                 else -> 0f
                             }
-                            val x = cursorX.coerceAtMost(size.width - caretWidth.toPx())
-                            val height = fontSize.toPx() * 1.235f
+                            val x = round(cursorX).coerceIn(0f, (size.width - caretPixels).coerceAtLeast(0f))
+                            val top = round(fontSize.toPx() * 0.065f)
+                            val bottom = round(fontSize.toPx() * 1.3f)
                             drawRect(
                                 caretColor,
-                                topLeft = Offset(x.coerceAtLeast(0f), (size.height - height) / 2),
-                                size = Size(caretWidth.toPx(), height),
+                                topLeft = Offset(x, top),
+                                size = Size(caretPixels.toFloat(), bottom - top),
                                 alpha = if (dragging) 1f else blink.value,
                             )
                         }
                     }
-                    .padding(end = caretWidth),
+                    .padding(end = if (value.isEmpty()) 0.dp else caretWidth),
                 style = TextStyle(
                     fontSize = fontSize,
                     lineHeight = fontSize * 1.5f,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                     letterSpacing = if (value.isEmpty()) 0.sp else 1.sp,
                     textAlign = textAlign,
                     color = when {

@@ -202,39 +202,6 @@ private fun WebListReorder() {
 }
 
 @Composable
-internal fun WebSpaceDemo() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        ListHeader("Horizontal")
-        Space { repeat(3) { Button("Button ${it + 1}") } }
-        ListHeader("Wrap")
-        Space(wrap = true) { repeat(11) { Button("Button ${it + 1}") } }
-        ListHeader("Vertical")
-        Space(vertical = true) { repeat(3) { Button("Button ${it + 1}") } }
-        ListHeader("Custom gap")
-        Space(horizontalGap = 24.dp) { repeat(3) { Button("Button ${it + 1}") } }
-        ListHeader("Full width")
-        Space(block = true, vertical = true) { repeat(3) { Button("Button ${it + 1}", block = true) } }
-        ListHeader("Justify")
-        for (justify in SpaceJustify.entries) {
-            Text(justify.name)
-            Space(block = true, justify = justify) {
-                Button("First", size = ButtonSize.Small)
-                Button("Second", size = ButtonSize.Small)
-            }
-        }
-        ListHeader("Align")
-        for (align in SpaceAlign.entries) {
-            Text(align.name)
-            Space(block = true, align = align) {
-                Text("Short")
-                Text("Tall", style = TextStyle(fontSize = 28.sp))
-                Button("Action", size = ButtonSize.Small)
-            }
-        }
-    }
-}
-
-@Composable
 internal fun WebNavBarDemo() {
     val theme = AntTheme.current
     val back = { Toast.show("Back"); Unit }
@@ -345,61 +312,54 @@ internal fun WebPopupDemo() {
 }
 
 @Composable
-internal fun WebDotLoadingDemo() {
-    Space(Modifier.padding(12.dp)) {
-        DotLoading()
-        DotLoading(color = com.antdm.compose.theme.AntTheme.current.brandPrimary)
-    }
-}
-
-@Composable
 internal fun WebSearchBarDemo() {
-    var query by remember { mutableStateOf("Ant Design Mobile") }
     val state = rememberSearchBarState()
     val theme = AntTheme.current
     var icon by remember { mutableStateOf<MobileIcon?>(MobileIcon.SetOutline) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Space(vertical = true, verticalGap = 12.dp) {
-            SearchBar(
-                value = query,
-                onChange = { query = it },
-                placeholder = "Search",
-                showCancelButton = true,
-                state = state,
-                onSubmit = { Toast.show("Search: $it") },
-            )
-            Text(if (query.isEmpty()) "No query" else "Query: $query")
-            Space(wrap = true) {
-                Button("Clear field", onPress = state::clear)
-                Button("Focus field", onPress = state::focus)
-                Button("Blur field", onPress = state::blur)
+    val placeholder = "请输入内容"
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") { SearchBar(placeholder = placeholder) }
+        WebExampleBlock("获取焦点后显示取消按钮") {
+            SearchBar(placeholder = placeholder, showCancelButton = true, autoFocus = true)
+        }
+        WebExampleBlock("取消按钮长显") {
+            SearchBar(placeholder = placeholder, cancelButtonVisible = { _, _ -> true })
+        }
+        WebExampleBlock("事件监听和 Ref") {
+            Space(block = true, vertical = true) {
+                SearchBar(
+                    placeholder = placeholder, showCancelButton = true, state = state,
+                    onSubmit = { Toast.show("你搜索了：$it") },
+                    onFocus = { println("获得焦点") },
+                    onBlur = { println("失去焦点") },
+                    onCancel = { println("取消搜索") },
+                )
+                Space {
+                    Button("清空内容", onPress = state::clear)
+                    Button("激活", onPress = state::focus)
+                }
             }
-            ListHeader("Basic")
-            SearchBar(placeholder = "Enter text")
-            ListHeader("Cancel on focus")
-            SearchBar(placeholder = "Enter text", showCancelButton = true)
-            ListHeader("Always show Cancel")
-            SearchBar(placeholder = "Enter text", cancelButtonVisible = { _, _ -> true })
-            ListHeader("Custom background")
+        }
+        WebExampleBlock("自定义颜色", background = theme.fillGrey) {
+            SearchBar(placeholder = placeholder, backgroundColor = theme.fillBase)
+        }
+        WebExampleBlock("自定义样式") {
             SearchBar(
-                modifier = Modifier.background(theme.fillGrey),
-                placeholder = "Enter text",
-                backgroundColor = theme.fillBase,
-            )
-            ListHeader("Custom shape and inset")
-            SearchBar(
-                placeholder = "Enter text", showCancelButton = true,
+                placeholder = placeholder, showCancelButton = true,
                 backgroundColor = theme.fillBase, radius = 100.dp, startPadding = 12.dp,
             )
-            ListHeader("Custom icon")
-            SearchBar(
-                placeholder = "Enter text",
-                searchIcon = icon?.let { glyph -> { Icon(glyph, size = 16.sp, color = theme.colorIconBase) } },
-            )
-            Space(wrap = true) {
-                Button("Hide icon", onPress = { icon = null })
-                Button("Default icon", onPress = { icon = MobileIcon.SearchOutline })
-                Button("Settings icon", onPress = { icon = MobileIcon.SetOutline })
+        }
+        WebExampleBlock("自定义图标") {
+            Space(block = true, vertical = true) {
+                SearchBar(
+                    placeholder = placeholder,
+                    searchIcon = icon?.let { glyph -> { Icon(glyph, size = 16.sp, color = theme.colorIconBase) } },
+                )
+                Space(wrap = true) {
+                    Button("不显示 icon", onPress = { icon = null })
+                    Button("默认 icon", onPress = { icon = MobileIcon.SearchOutline })
+                    Button("自定义 icon", onPress = { icon = MobileIcon.SetOutline })
+                }
             }
         }
     }
@@ -407,43 +367,49 @@ internal fun WebSearchBarDemo() {
 
 @Composable
 internal fun WebSelectorDemo() {
-    val options = listOf(
-        SelectorOption("standard", "Standard"),
-        SelectorOption("express", "Express"),
-        SelectorOption("pickup", "Pickup", disabled = true),
-    )
+    val options = listOf("选项一", "选项二", "选项三").mapIndexed { index, label ->
+        SelectorOption((index + 1).toString(), label)
+    }
     val theme = AntTheme.current
-    var required by remember { mutableStateOf(listOf("standard")) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        ListHeader("Single choice")
-        Selector(options, defaultValue = listOf("standard"))
-        ListHeader("Multiple choices")
-        Selector(options, multiple = true)
-        ListHeader("Two columns")
-        Selector(options, columns = 2)
-        ListHeader("Three columns")
-        Selector(options, multiple = true, columns = 3)
-        ListHeader("Disabled group")
-        Selector(options, disabled = true, defaultValue = listOf("standard"))
-        ListHeader("Map external fields")
-        val external = mapOf(1 to "Option one", 2 to "Option two")
-        Selector(external.map { (id, name) -> SelectorOption(id, name) })
-        ListHeader("Require a selection")
-        Selector(options, value = required, onChange = { if (it.isNotEmpty()) required = it })
-        ListHeader("Descriptions")
-        Selector(options.take(2).map { it.copy(description = "Delivery option") }, columns = 2)
-        ListHeader("Custom styling")
-        Selector(
-            options,
-            defaultValue = listOf("standard"),
-            showCheckMark = false,
-            style = SelectorStyle(
-                radius = 100.dp,
-                padding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                border = BorderStroke(1.dp, Color.Transparent),
-                checkedBorder = BorderStroke(1.dp, theme.brandPrimary),
-            ),
-        )
+    val multipleDefaults = listOf("2", "3")
+    val report: (kotlin.collections.List<String>, kotlin.collections.List<SelectorOption<String>>) -> Unit =
+        { values, items -> println("Selector values=$values items=${items.map { it.label }}") }
+    var required by remember { mutableStateOf(listOf("1")) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        WebExampleBlock("单选") { Selector(options, defaultValue = listOf("1"), onChangeWithOptions = report) }
+        WebExampleBlock("多选") { Selector(options, multiple = true, defaultValue = multipleDefaults, onChangeWithOptions = report) }
+        WebExampleBlock("两列布局") { Selector(options, multiple = true, columns = 2, defaultValue = multipleDefaults) }
+        WebExampleBlock("三列布局") { Selector(options, multiple = true, columns = 3, defaultValue = multipleDefaults) }
+        WebExampleBlock("禁用状态") {
+            Space(block = true, vertical = true) {
+                Selector(options, defaultValue = listOf("1"), disabled = true)
+                Selector(options.map { it.copy(disabled = it.value == "2") }, defaultValue = listOf("3"))
+            }
+        }
+        WebExampleBlock("自定义FieldName") {
+            val fields = options.map { mapOf("labelT" to it.label, "valueT" to it.value, "disabledT" to (it.value == "3").toString()) }
+            Selector(
+                fields.map { SelectorOption(it.getValue("valueT"), it.getValue("labelT"), disabled = it.getValue("disabledT").toBoolean()) },
+                multiple = true, defaultValue = listOf("1"), onChangeWithOptions = report,
+            )
+        }
+        WebExampleBlock("必须选择一项") {
+            Selector(options, value = required, onChange = { if (it.isNotEmpty()) required = it })
+        }
+        WebExampleBlock("选项带描述") {
+            Selector(options.take(2).map { it.copy(description = "描述信息") }, columns = 2, defaultValue = listOf("1"))
+        }
+        WebExampleBlock("自定义样式") {
+            Selector(
+                options, defaultValue = listOf("1"), showCheckMark = false,
+                style = SelectorStyle(
+                    radius = 100.dp,
+                    padding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    border = BorderStroke(1.dp, Color.Transparent),
+                    checkedBorder = BorderStroke(1.dp, theme.brandPrimary),
+                ),
+            )
+        }
     }
 }
 

@@ -40,44 +40,51 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** components/toast/demo/basic.tsx */
 @Composable
 fun ToastDemo() {
     var handler by remember { mutableStateOf<Int?>(null) }
-    var enableMask by remember { mutableStateOf(Toast.getConfig().mask) }
-    var enableStack by remember { mutableStateOf(Toast.getConfig().stackable) }
-    val fill = Modifier.fillMaxWidth()
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        List {
-            ListItem(extra = { Switch(checked = enableMask, onChange = { Toast.config(mask = it); enableMask = Toast.getConfig().mask }) }) {
-                Column { Text("Enable mask"); Brief("是否显示透明蒙层，防止触摸穿透") }
+        WebExampleBlock("基础用法") {
+            Button("轻提示", onPress = {
+                Toast.show(ToastOptions(content = "Hello World, This is a long text", afterClose = { println("after") }))
+            })
+        }
+        WebExampleBlock("图标") {
+            Space(wrap = true) {
+                Button("成功", onPress = { Toast.show(ToastOptions(content = "保存成功", iconType = ToastType.Success)) })
+                Button("失败", onPress = { Toast.show(ToastOptions(content = "名称已存在", iconType = ToastType.Fail)) })
+                Button("加载中", onPress = { Toast.show(ToastOptions(content = "加载中…", iconType = ToastType.Loading)) })
+                Button("自定义图标", onPress = {
+                    Toast.show(ToastOptions(content = "上传中", icon = {
+                        Icon(MobileIcon.UploadOutline, size = 36.sp, color = Color.White)
+                    }))
+                })
             }
-            ListItem(extra = { Switch(checked = enableStack, onChange = { Toast.config(stackable = it); enableStack = Toast.getConfig().stackable }) }) {
-                Column { Text("Enable stackable"); Brief("是否允许叠加显示") }
+        }
+        WebExampleBlock("更多功能") {
+            Space(wrap = true) {
+                Button("顶部提示", onPress = {
+                    Toast.show(ToastOptions(content = "Hello World", position = ToastPosition.Top))
+                })
+                Button("底部提示", onPress = {
+                    Toast.show(ToastOptions(content = "Hello World", position = ToastPosition.Bottom))
+                })
+                Button("阻止背景点击", onPress = {
+                    Toast.show(ToastOptions(content = "请耐心等待, 不要退出", maskClickable = false))
+                })
+                Button("动态内容", onPress = {
+                    Toast.show(ToastOptions(iconType = ToastType.Loading, contentSlot = { CountDownText() }, duration = 5.0))
+                })
             }
         }
-        List(renderHeader = "图标") {
-            Button("成功", onPress = { Toast.success("Success") }, modifier = fill)
-            Button("失败", onPress = { Toast.fail("Fail") }, modifier = fill)
-            Button("网络失败", onPress = { Toast.offline("Network connection failed !!!") }, modifier = fill)
-            Button("加载中", onPress = { Toast.loading("loading...") }, modifier = fill)
-            Button("自定义图标", onPress = {
-                Toast.show(ToastOptions(content = "上传中", icon = { Spinner() }))
-            }, modifier = fill)
-        }
-        List(renderHeader = "更多功能") {
-            Button("顶部提示", onPress = { Toast.show(ToastOptions(content = "Hello World", position = ToastPosition.Top)) }, modifier = fill)
-            Button("底部提示", onPress = { Toast.show(ToastOptions(content = "Hello World", position = ToastPosition.Bottom)) }, modifier = fill)
-            Button("动态内容", onPress = {
-                Toast.show(ToastOptions(iconType = ToastType.Loading, contentSlot = { CountDownText() }, duration = 5.0))
-            }, modifier = fill)
-        }
-        List(renderHeader = "手动清除") {
-            Button("显示", onPress = {
-                handler = Toast.show(ToastOptions(content = "这条提示不会自动消失", duration = 0.0, position = ToastPosition.Top, mask = false))
-            }, modifier = fill)
-            Button("清除", onPress = { handler?.let { Toast.remove(it) } }, modifier = fill)
-            Button("关闭所有", onPress = { Toast.removeAll() }, modifier = fill)
+        WebExampleBlock("手动清除") {
+            Space(wrap = true) {
+                Button("显示", onPress = {
+                    handler = Toast.show(ToastOptions(content = "这条提示不会自动消失", duration = 0.0, position = ToastPosition.Top))
+                })
+                Button("清除", onPress = Toast::clear)
+                Button("关闭", onPress = { handler?.let(Toast::remove) })
+            }
         }
     }
 }
@@ -85,7 +92,7 @@ fun ToastDemo() {
 @Composable
 private fun CountDownText() {
     var count by remember { mutableStateOf(5) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); if (count > 1) count-- } }
+    LaunchedEffect(Unit) { repeat(4) { delay(1000); count-- } }
     Text("还剩 $count 秒", style = TextStyle(color = Color.White))
 }
 

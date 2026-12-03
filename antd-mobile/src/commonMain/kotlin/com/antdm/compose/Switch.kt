@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -34,20 +35,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.antdm.compose.internal.rememberPressState
-import com.antdm.compose.internal.rnPressable
 import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.launch
 
@@ -96,20 +95,20 @@ fun Switch(
     val innerScale by animateFloatAsState(
         if (isChecked) 0f else 1f, tween(200, easing = CssEase), label = "Switch track",
     )
-    val press = rememberPressState()
     val trackColor = if (isChecked) color ?: trackColorTrue ?: theme.brandPrimary
         else trackColorFalse ?: theme.switchUnchecked
-    val shape = RoundedCornerShape(itemHeight)
+    val shape = RoundedCornerShape(31.dp)
 
     Box(
         modifier
-            .semantics {
-                role = Role.Switch
-                toggleableState = ToggleableState(isChecked)
-            }
-            .rnPressable(press, enabled = !mergedDisabled) {
+            .toggleable(
+                value = isChecked,
+                interactionSource = null,
+                indication = null,
+                enabled = !mergedDisabled,
+                role = Role.Switch,
+            ) { next ->
                 if (!innerLoading) {
-                    val next = !isChecked
                     if (beforeChange != null || onChange != null) {
                         innerLoading = true
                         scope.launch {
@@ -130,19 +129,20 @@ fun Switch(
                 }
             }
             .alpha(if (mergedDisabled) 0.4f else 1f)
-            .widthIn(min = width.coerceAtLeast(itemHeight))
+            .widthIn(min = width.coerceAtLeast(0.dp))
             .height(itemHeight)
-            .background(trackColor, shape),
+            .clip(shape)
+            .background(trackColor),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier.matchParentSize().padding(border).scale(innerScale)
-                .background(theme.fillBase, shape),
+                .background(theme.fillBase, CircleShape),
         )
         Box(
-            Modifier.fillMaxHeight().padding(
-                start = if (isChecked) 8.dp else labelInset,
-                end = if (isChecked) labelInset else 8.dp,
+            Modifier.align(Alignment.Center).fillMaxHeight().padding(
+                start = labelInset + (8.dp - labelInset) * position,
+                end = 8.dp + (labelInset - 8.dp) * position,
             ),
             contentAlignment = Alignment.Center,
         ) {
@@ -156,11 +156,24 @@ fun Switch(
                 if (isChecked) checkedChildren?.invoke() else unCheckedChildren?.invoke()
             }
         }
-        BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
+        BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.TopStart) {
+            val trackWidth = maxWidth
             Box(
-                Modifier.offset(x = border + (maxWidth - handleSize - border * 2) * position)
+                Modifier
+                    .offset {
+                        val left = border + (trackWidth - handleSize - border * 2) * position
+                        IntOffset(left.roundToPx(), border.roundToPx())
+                    }
                     .size(handleSize)
-                    .shadow(3.dp, CircleShape)
+                    .dropShadow(CircleShape, Shadow(1.dp, color = Color.Black.copy(alpha = 0.20f)))
+                    .dropShadow(
+                        CircleShape,
+                        Shadow(9.5.dp, color = Color.Black.copy(alpha = 0.08f), offset = DpOffset(0.dp, 2.dp)),
+                    )
+                    .dropShadow(
+                        CircleShape,
+                        Shadow(1.dp, color = Color.Black.copy(alpha = 0.10f), offset = DpOffset((-1).dp, 2.dp)),
+                    )
                     .background((if (isChecked) thumbTintColor else thumbColor) ?: theme.colorTextBaseInverse, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -170,7 +183,7 @@ fun Switch(
     }
 }
 
-/** Convenience for plain-text switch labels (RN `checkedChildren="开"`). */
+/** Convenience for plain-text switch labels (web `checkedText="开"`). */
 @Composable
 fun Switch(
     checkedText: String,

@@ -27,7 +27,7 @@ class SampleSmokeTest : Instrumentation() {
             val activity = startActivitySync(
                 Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
-            val tabTimes = mutableListOf<Long>()
+            val tabTimes = mutableListOf<Pair<String, Long>>()
             val frames = ConcurrentLinkedQueue<Long>()
             val layoutAndDraw = ConcurrentLinkedQueue<Long>()
             var frameListenerRegistered = false
@@ -62,7 +62,7 @@ class SampleSmokeTest : Instrumentation() {
                         click(tab)
                         await(tab, heading = true)
                         if (content != null) await(content)
-                        tabTimes.add(SystemClock.uptimeMillis() - started)
+                        tabTimes.add(tab to (SystemClock.uptimeMillis() - started))
                     }
                 }
             } finally {
@@ -71,7 +71,12 @@ class SampleSmokeTest : Instrumentation() {
                     activity.finish()
                 }
             }
-            val sorted = tabTimes.sorted()
+            val sorted = tabTimes.map { it.second }.sorted()
+            val byTab = tabTimes.groupBy({ it.first }, { it.second })
+            val tabSummary = byTab.entries.joinToString(separator = "\n", postfix = "\n") { (tab, times) ->
+                val samples = times.sorted()
+                "$tab median ${samples[samples.size / 2]} ms, slowest ${samples.last()} ms."
+            }
             val renderTimes = frames.sorted()
             val layoutTimes = layoutAndDraw.sorted()
             val frameSummary = if (renderTimes.isEmpty() || layoutTimes.isEmpty()) "" else
@@ -81,7 +86,7 @@ class SampleSmokeTest : Instrumentation() {
                 "stream",
                 "\nOpened all five tabs, returned from the Modal demo, and verified the Home header stays pinned during scrolling.\n" +
                     "Verified focus-only search Cancel, query filtering, and catalog restoration.\n" +
-                    "${sorted.size} tab switches to visible content. Median ${sorted[sorted.size / 2]} ms, slowest ${sorted.last()} ms.\n" + frameSummary,
+                    "${sorted.size} tab switches to visible content. Median ${sorted[sorted.size / 2]} ms, slowest ${sorted.last()} ms.\n" + tabSummary + frameSummary,
             )
             Activity.RESULT_OK
         } catch (error: Exception) {
@@ -123,9 +128,28 @@ class SampleSmokeTest : Instrumentation() {
 
     private fun verifyPinnedHeader() {
         fun headerBounds(): Rect {
-            uiAutomation.waitForIdle(350, 4_000)
-            if (Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache()
-            return Rect().also(await("Home", heading = true)::getBoundsInScreen)
+            val centerX = targetContext.resources.displayMetrics.widthPixels / 2
+            val deadline = SystemClock.uptimeMillis() + 5_000
+            var previous: Rect? = null
+            var stableSince = 0L
+            while (SystemClock.uptimeMillis() < deadline) {
+                if (Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache()
+                val heading = visibleNodes().firstOrNull { it.isHeading && it.text?.toString() == "Home" }
+                val bounds = heading?.let { Rect().also(it::getBoundsInScreen) }
+                val now = SystemClock.uptimeMillis()
+                if (bounds != null && kotlin.math.abs(bounds.centerX() - centerX) <= 1) {
+                    if (bounds != previous) {
+                        previous = bounds
+                        stableSince = now
+                    } else if (now - stableSince >= 150) {
+                        return bounds
+                    }
+                } else {
+                    previous = null
+                }
+                SystemClock.sleep(30)
+            }
+            error("Home navigation heading did not settle at the screen center")
         }
         val before = headerBounds()
         val root = checkNotNull(uiAutomation.rootInActiveWindow)

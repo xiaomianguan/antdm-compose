@@ -15,7 +15,9 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
@@ -24,9 +26,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -71,10 +75,28 @@ private val Destinations = listOf(
 }
 
 @Composable internal fun WebJumboTabsDemo() {
-    Column {
-        JumboTabs(TabsExample) { Text(it.title) }
-        ListHeader("Overflowing tabs")
-        JumboTabs((1..12).map { NavigationItem(it.toString(), "Category $it", "Explore") })
+    val categories = listOf("水果", "蔬菜", "动物").map { NavigationItem(it, description = "描述文案") }
+    val longTabs = listOf("Espresso", "Coffee Latte", "Cappuccino", "Americano", "Flat White", "Caramel Macchiato", "Cafe Mocha")
+        .mapIndexed { index, title -> NavigationItem((index + 1).toString(), title, "描述文案") }
+    val headers = listOf("水果", "蔬菜", "昆虫", "花卉", "鸟类", "人类")
+        .map { NavigationItem(it, description = "描述文案") }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            JumboTabs(categories) { item -> Text(when (item.key) {
+                "水果" -> "菠萝"
+                "蔬菜" -> "西红柿"
+                else -> "蚂蚁"
+            }) }
+        }
+        WebExampleBlock("超长自动滑动", contentPadding = 0.dp) {
+            JumboTabs(longTabs, defaultActiveKey = "1") { Text(it.key) }
+        }
+        WebExampleBlock("没有内容区", contentPadding = 0.dp) {
+            JumboTabs(headers)
+        }
+        WebExampleBlock("禁用状态", contentPadding = 0.dp) {
+            JumboTabs(categories.map { if (it.key == "动物") it.copy(disabled = true) else it })
+        }
     }
 }
 
@@ -553,9 +575,11 @@ internal fun WebVirtualInputDemo() {
     var selected by remember { mutableIntStateOf(-1) }
     var lastSelected by remember { mutableIntStateOf(0) }
     PlatformBack(selected >= 0) { selected = -1 }
-    Column(Modifier.fillMaxSize()) {
+    var keyboardHeight by remember { mutableIntStateOf(0) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
         Column(
-            Modifier.weight(1f).fillMaxWidth()
+            Modifier.fillMaxSize()
                 .pointerInput(Unit) { detectTapGestures { selected = -1 } }
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -569,15 +593,20 @@ internal fun WebVirtualInputDemo() {
                 val movable = index == 0 || index == 1 || index == 6
                 val requester = remember { BringIntoViewRequester() }
                 val focused = selected == index
-                LaunchedEffect(focused) {
-                    if (focused) {
-                        withFrameNanos { }
-                        requester.bringIntoView()
+                var fieldSize by remember { mutableStateOf(IntSize.Zero) }
+                LaunchedEffect(focused, keyboardHeight, fieldSize) {
+                    if (focused && keyboardHeight > 0 && fieldSize.height > 0) {
+                        requester.bringIntoView(
+                            Rect(0f, 0f, fieldSize.width.toFloat(), (fieldSize.height + keyboardHeight).toFloat()),
+                        )
                     }
                 }
                 VirtualInput(
                     values[index],
-                    modifier = Modifier.bringIntoViewRequester(requester).background(theme.fillBase).padding(12.dp),
+                    modifier = Modifier.bringIntoViewRequester(requester)
+                        .onSizeChanged { fieldSize = it }
+                        .background(theme.fillBase)
+                        .padding(12.dp),
                     placeholder = "请输入内容",
                     disabled = index == 3,
                     focused = focused,
@@ -598,9 +627,11 @@ internal fun WebVirtualInputDemo() {
                 )
                 Spacer(Modifier.height(12.dp))
             }
+            Spacer(Modifier.height(viewportHeight))
         }
         AnimatedVisibility(
             visible = selected >= 0,
+            modifier = Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(NumberKeyboardSlide) { it },
             exit = slideOutVertically(NumberKeyboardSlide) { it },
         ) {
@@ -625,7 +656,7 @@ internal fun WebVirtualInputDemo() {
             NumberKeyboard(
                 onInput = { edit(it) },
                 onDelete = { edit(null) },
-                modifier = Modifier.navigationBarsPadding(),
+                modifier = Modifier.onSizeChanged { keyboardHeight = it.height }.navigationBarsPadding(),
                 customKeys = if (confirm) listOf(NumberKeyboardKey('.', if (index == 2) "." else "小数点")) else emptyList(),
                 confirmText = if (confirm) "确定" else null,
                 onClose = { selected = -1 },
@@ -633,8 +664,6 @@ internal fun WebVirtualInputDemo() {
         }
     }
 }
-
-@Composable internal fun WebTreeSelectDemo() { TreeSelect(Destinations, defaultValue = listOf("Europe")) }
 
 @Composable internal fun WebCascaderViewDemo() { CascaderView(Destinations) }
 

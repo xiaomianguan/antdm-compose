@@ -1,39 +1,48 @@
 package com.antdm.compose
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
 
 enum class ToastType { Info, Success, Fail, Offline, Loading }
 enum class ToastPosition { Top, Center, Bottom }
 
 /**
- * Options of [Toast.show]/[Toast.info]… (RN `ToastShowProps`). [duration] is in seconds;
- * `0` keeps the toast until [Toast.remove]. [mask] blocks touches beneath the toast.
+ * [duration] is measured in seconds. Zero keeps the toast visible until [Toast.remove].
+ * [maskClickable] lets taps pass through the transparent overlay outside the toast.
  */
 class ToastOptions(
     val content: String? = null,
@@ -45,11 +54,13 @@ class ToastOptions(
     val onClose: (() -> Unit)? = null,
     val position: ToastPosition = ToastPosition.Center,
     val stackable: Boolean? = null,
+    val maskClickable: Boolean? = null,
+    val afterClose: (() -> Unit)? = null,
 )
 
 /**
- * Port of RN `Toast` (imperative API, rendered through the root [PortalHost]).
- * Durations are seconds, like RN. Each call returns a key usable with [remove].
+ * Imperative toast API rendered through the root [PortalHost].
+ * Each call returns a key usable with [remove].
  */
 object Toast {
     const val SHORT = 3.0
@@ -62,11 +73,31 @@ object Toast {
         val stackable: Boolean = true,
     )
 
+    private class Notice(
+        val type: ToastType,
+        val options: ToastOptions,
+        val duration: Double,
+        val blocksBackground: Boolean,
+        val afterClose: () -> Unit,
+    )
+
+    private class Entry(notice: Notice) {
+        var notice by mutableStateOf(notice)
+        var closing by mutableStateOf(false)
+    }
+
     private var defaults = Config()
-    private val keys = mutableSetOf<Int>()
+    private var showDuration = 2.0
+    private var showBlocksBackground = false
+    private var showStackable = false
+    private var currentShow: Int? = null
+    private val entries = mutableMapOf<Int, Entry>()
 
     /** RN `Toast.config` — change global defaults. */
     fun config(duration: Double? = null, mask: Boolean? = null, stackable: Boolean? = null, onClose: (() -> Unit)? = null) {
+        if (duration != null) showDuration = duration
+        if (mask != null) showBlocksBackground = mask
+        if (stackable != null) showStackable = stackable
         defaults = defaults.copy(
             duration = duration ?: defaults.duration,
             mask = mask ?: defaults.mask,
@@ -80,8 +111,14 @@ object Toast {
 
     fun getConfig(): ToastConfig = ToastConfig(defaults.duration, defaults.mask, defaults.stackable)
 
-    fun remove(key: Int) { Portal.remove(key); keys.remove(key) }
-    fun removeAll() { keys.toList().forEach { Portal.remove(it) }; keys.clear() }
+    fun remove(key: Int) {
+        entries[key]?.closing = true
+        if (currentShow == key) currentShow = null
+    }
+
+    fun clear() { currentShow?.let(::remove) }
+
+    fun removeAll() { entries.keys.toList().forEach(::remove) }
 
     private fun notice(
         type: ToastType,
@@ -89,26 +126,59 @@ object Toast {
         duration: Double?,
         onClose: (() -> Unit)?,
         mask: Boolean?,
+        webShow: Boolean = false,
     ): Int {
-        val d = options.duration ?: duration ?: defaults.duration
-        val m = options.mask ?: mask ?: defaults.mask
-        val close = options.onClose ?: onClose ?: defaults.onClose
-        val stackable = options.stackable ?: defaults.stackable
-        if (!stackable) removeAll()
+        val notice = Notice(
+            type,
+            options,
+            options.duration ?: duration ?: if (webShow) showDuration else defaults.duration,
+            options.maskClickable?.not() ?: options.mask ?: mask
+                ?: if (webShow) showBlocksBackground else defaults.mask,
+            options.afterClose ?: options.onClose ?: onClose ?: defaults.onClose,
+        )
+        val stackable = options.stackable ?: if (webShow) showStackable else defaults.stackable
+        if (!stackable) {
+            val current = currentShow
+            val existing = entries[current]
+            if (webShow && current != null && existing != null && !existing.closing) {
+                existing.notice = notice
+                return current
+            }
+            removeAll()
+        }
+        val entry = Entry(notice)
         var key = -1
         key = Portal.add {
-            ToastContainer(type, options, d, m, close, onAnimationEnd = { remove(key) })
+            val displayed = entry.notice
+            val afterClose by rememberUpdatedState(displayed.afterClose)
+            DisposableEffect(Unit) {
+                onDispose {
+                    entries.remove(key)
+                    if (currentShow == key) currentShow = null
+                    afterClose()
+                }
+            }
+            LaunchedEffect(displayed) {
+                if (displayed.duration > 0) {
+                    delay((displayed.duration * 1000).toLong())
+                    remove(key)
+                }
+            }
+            ToastContainer(
+                displayed.type, displayed.options, displayed.blocksBackground, entry.closing,
+                onAnimationEnd = { Portal.remove(key) },
+            )
         }
-        keys.add(key)
+        entries[key] = entry
+        if (webShow) currentShow = key
         return key
     }
 
-    /** `Toast.show(content, duration = 1.5, mask = false)`. */
     fun show(content: String, duration: Double? = null, mask: Boolean? = null): Int =
-        notice(ToastType.Info, ToastOptions(content), duration ?: 1.5, {}, mask ?: false)
+        show(ToastOptions(content), duration, mask)
 
     fun show(options: ToastOptions, duration: Double? = null, mask: Boolean? = null): Int =
-        notice(ToastType.Info, options, duration ?: 1.5, {}, mask ?: false)
+        notice(ToastType.Info, options, duration, null, mask, webShow = true)
 
     fun info(content: String, duration: Double? = null, onClose: (() -> Unit)? = null, mask: Boolean? = null) =
         notice(ToastType.Info, ToastOptions(content), duration, onClose, mask)
@@ -135,84 +205,76 @@ object Toast {
 private fun ToastContainer(
     type: ToastType,
     options: ToastOptions,
-    duration: Double,
     mask: Boolean,
-    onClose: () -> Unit,
+    closing: Boolean,
     onAnimationEnd: () -> Unit,
 ) {
-    val theme = AntTheme.current
     val alpha = remember { Animatable(0f) }
     val end by rememberUpdatedState(onAnimationEnd)
-    val close by rememberUpdatedState(onClose)
-    LaunchedEffect(Unit) {
-        alpha.animateTo(1f, tween(200, easing = LinearEasing))
-        delay((duration * 1000).toLong())
-        if (duration > 0) {
-            alpha.animateTo(0f, tween(200, easing = LinearEasing))
-            end()
-        }
+    LaunchedEffect(closing) {
+        alpha.animateTo(
+            if (closing) 0f else 1f,
+            spring(dampingRatio = 0.9486833f, stiffness = 250f, visibilityThreshold = 0.01f),
+        )
+        if (closing) end()
     }
-    DisposableEffect(Unit) { onDispose { close() } }
 
-    val effectiveType = if (type == ToastType.Info && options.iconType != null) options.iconType else type
-    val iconDom: (@Composable () -> Unit)? = when (effectiveType) {
-        ToastType.Loading -> ({
-            Box(Modifier.padding(theme.vSpacingMd), contentAlignment = Alignment.Center) {
-                Spinner(Color.White, IndicatorSize.Large.dp)
-            }
-        })
-        ToastType.Info -> options.icon
-        else -> ({
-            Icon(
-                when (effectiveType) {
-                    ToastType.Success -> MobileIcon.CheckOutline
-                    ToastType.Fail -> MobileIcon.CloseOutline
-                    else -> MobileIcon.FrownOutline
-                },
-                Modifier.padding(bottom = theme.vSpacingXs),
-                size = 36.sp,
-                color = Color.White,
-            )
-        })
-    }
+    val effectiveType = options.iconType?.takeIf { type == ToastType.Info } ?: type
+    val hasIcon = effectiveType != ToastType.Info || options.icon != null
+    val shape = RoundedCornerShape(8.dp)
+    val textStyle = TextStyle(
+        color = Color.White,
+        fontSize = 15.sp,
+        lineHeight = 22.5.sp,
+        lineBreak = LineBreak.Simple,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    )
     BoxWithConstraints(
-        Modifier.fillMaxSize().let {
-            if (mask) it.pointerInput(Unit) {
-                awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { c -> c.consume() } } }
-            } else it
-        },
-        contentAlignment = when (options.position) {
-            ToastPosition.Top -> Alignment.TopCenter
-            ToastPosition.Bottom -> Alignment.BottomCenter
-            ToastPosition.Center -> Alignment.Center
-        },
+        Modifier.fillMaxSize().then(if (mask) Modifier.pointerInput(Unit) { detectTapGestures {} } else Modifier),
+        contentAlignment = Alignment.Center,
     ) {
-        // RN percentage margins resolve against the container width.
-        val margin = maxWidth * 0.2f
-        val shape = RoundedCornerShape(if (iconDom != null) theme.radiusLg else theme.radiusSm)
+        val verticalOffset = when (options.position) {
+            ToastPosition.Top -> maxHeight * -0.3f
+            ToastPosition.Bottom -> maxHeight * 0.3f
+            ToastPosition.Center -> 0.dp
+        }
         Column(
             Modifier
-                .padding(
-                    top = if (options.position == ToastPosition.Top) margin else 0.dp,
-                    bottom = if (options.position == ToastPosition.Bottom) margin else 0.dp,
-                )
-                .graphicsLayer { this.alpha = alpha.value }
-                .widthIn(min = 100.dp)
-                .background(theme.toastFill, shape)
-                .let {
-                    if (iconDom != null) it.padding(theme.vSpacingLg)
-                    else it.padding(vertical = theme.vSpacingMd, horizontal = theme.vSpacingLg)
-                },
+                .offset(y = verticalOffset)
+                .graphicsLayer { this.alpha = alpha.value.coerceIn(0f, 1f) }
+                .widthIn(min = if (hasIcon) 150.dp else 0.dp, max = 204.dp)
+                .heightIn(max = maxHeight * 0.7f)
+                .clip(shape)
+                .background(Color.Black.copy(alpha = 0.7f))
+                .pointerInput(Unit) { detectTapGestures {} }
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = if (hasIcon) 35.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            iconDom?.invoke()
-            if (options.contentSlot != null) {
-                options.contentSlot.invoke()
-            } else {
-                Text(
-                    options.content ?: "",
-                    style = TextStyle(color = theme.colorTextBaseInverse, fontSize = theme.fontSizeSubhead),
-                )
+            if (hasIcon) {
+                Box(Modifier.padding(bottom = 8.dp)) {
+                    when (effectiveType) {
+                        ToastType.Loading -> SpinLoading(
+                            Modifier.padding(bottom = 8.dp), color = Color.White, size = 48.dp,
+                        )
+                        ToastType.Info -> ProvideAntTextStyle(TextStyle(color = Color.White, fontSize = 36.sp)) {
+                            options.icon?.invoke()
+                        }
+                        else -> Icon(
+                            when (effectiveType) {
+                                ToastType.Success -> MobileIcon.CheckOutline
+                                ToastType.Fail -> MobileIcon.CloseOutline
+                                else -> MobileIcon.FrownOutline
+                            },
+                            size = 36.sp,
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+            ProvideAntTextStyle(textStyle) {
+                if (options.contentSlot != null) options.contentSlot.invoke()
+                else Text(options.content.orEmpty(), style = TextStyle(textAlign = TextAlign.Start))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -21,10 +22,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.antdm.compose.theme.AntTheme
 
+private val ProgressCircleEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
+
 /** Circular progress with a clockwise fill and optional centered content. */
 @Composable
 fun ProgressCircle(
-    percent: Float,
+    percent: Float = 0f,
     modifier: Modifier = Modifier,
     size: Dp = 50.dp,
     trackWidth: Dp = 3.dp,
@@ -33,7 +36,7 @@ fun ProgressCircle(
     content: (@Composable () -> Unit)? = null,
 ) {
     val value = if (percent.isNaN()) 0f else percent.coerceIn(0f, 100f)
-    val sweep by animateFloatAsState(value * 3.6f, tween(350), label = "Progress circle")
+    val sweep by animateFloatAsState(value * 3.6f, tween(350, easing = ProgressCircleEasing), label = "Progress circle")
     Box(
         modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..100f) },
         contentAlignment = Alignment.Center,
@@ -46,8 +49,12 @@ fun ProgressCircle(
             val topLeft = center - Offset(radius, radius)
             val arcSize = Size(radius * 2, radius * 2)
             drawCircle(trackColor, radius, style = Stroke(thickness))
-            if (sweep > 0f) {
-                drawArc(fillColor, -90f, sweep, false, topLeft, arcSize, style = Stroke(thickness, cap = StrokeCap.Round))
+            when {
+                sweep >= 360f -> drawCircle(fillColor, radius, style = Stroke(thickness))
+                sweep > 0f -> drawArc(
+                    fillColor, -90f, sweep, false, topLeft, arcSize,
+                    style = Stroke(thickness, cap = StrokeCap.Round),
+                )
             }
         }
         content?.invoke()

@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -26,8 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
@@ -52,6 +55,10 @@ data class SegmentedOption<T : Any>(
 
 private val SegmentedEasing = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1f)
 private val SegmentedShape = RoundedCornerShape(2.dp)
+private val SegmentedShadow = Modifier
+    .dropShadow(SegmentedShape, Shadow(radius = 4.dp, spread = (-2).dp, offset = DpOffset(0.dp, 2.dp), color = Color.Black.copy(alpha = 0.05f)))
+    .dropShadow(SegmentedShape, Shadow(radius = 2.dp, spread = (-1).dp, offset = DpOffset(0.dp, 1.dp), color = Color.Black.copy(alpha = 0.07f)))
+    .dropShadow(SegmentedShape, Shadow(radius = 0.5.dp, color = Color.Black.copy(alpha = 0.08f)))
 
 /** A single-selection strip with a sliding indicator. Supply [value] to own its selection. */
 @Composable
@@ -67,7 +74,9 @@ fun <T : Any> Segmented(
     val theme = AntTheme.current
     var selection by remember { mutableStateOf(defaultValue ?: options.firstOrNull()?.value) }
     val selected = value ?: selection?.takeIf { old -> options.any { it.value == old } } ?: options.firstOrNull()?.value
-    val bounds = remember(options.map { it.value }) { mutableStateMapOf<T, IntOffset>() }
+    val bounds = remember { mutableStateMapOf<T, IntOffset>() }
+    val optionKeys = options.mapTo(mutableSetOf()) { it.value }
+    SideEffect { bounds.keys.retainAll(optionKeys) }
     val target = bounds[selected]
     val density = LocalDensity.current
     Box(
@@ -80,7 +89,7 @@ fun <T : Any> Segmented(
             Box(Modifier.matchParentSize()) {
                 Box(
                     Modifier.absoluteOffset { IntOffset(x.roundToPx(), 0) }.width(width)
-                        .fillMaxHeight().shadow(2.dp, SegmentedShape)
+                        .fillMaxHeight().then(SegmentedShadow)
                         .background(theme.fillBase, SegmentedShape),
                 )
             }

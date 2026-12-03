@@ -107,25 +107,6 @@ fun CardDemo() {
 }
 
 /** components/tag/demo/basic.tsx */
-@Composable
-fun TagDemo() {
-    Column(Modifier.padding(10.dp)) {
-        Tag("Basic")
-        WhiteSpace()
-        Tag("Selected", selected = true)
-        WhiteSpace()
-        Tag("Disabled", disabled = true)
-        WhiteSpace()
-        Tag("Callback", onChange = { println("tag selected: $it") })
-        WhiteSpace()
-        Tag("Closable", closable = true, onClose = { println("onClose") }, afterClose = { println("afterClose") })
-        WhiteSpace()
-        Tag("Small and Readonly", small = true)
-        WhiteSpace()
-        Tag("LongPress", onLongPress = { println("onLongPress") })
-    }
-}
-
 /** components/result/demo/basic.tsx */
 @Composable
 fun ResultDemo() {

@@ -71,7 +71,7 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "Skeleton" to { SkeletonDemo() },
     "Modal" to { ModalDemo() },
     "Rate" to { RateDemo() },
-    "TextareaItem" to { TextareaItemDemo() },
+    "TextareaItem" to { TextAreaDemo() },
     "Steps" to { StepsDemo() },
     "Tabs" to { TabsDemo() },
     "TabBar" to { TabBarDemo() },
@@ -98,8 +98,8 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "ProgressBar" to { WebProgressBarDemo() },
     "Popup" to { WebPopupDemo() },
     "DotLoading" to { WebDotLoadingDemo() },
-    "Swiper" to { CarouselDemo() },
-    "TextArea" to { TextareaItemDemo() },
+    "Swiper" to { WebSwiperDemo() },
+    "TextArea" to { TextAreaDemo() },
     "ConfigProvider" to { ProviderDemo() },
 )
 

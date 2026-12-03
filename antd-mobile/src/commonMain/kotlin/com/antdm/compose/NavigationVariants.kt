@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.Orientation
@@ -13,12 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
@@ -42,27 +46,6 @@ fun CapsuleTabs(
     defaultActiveKey: String? = null,
     onChange: (String) -> Unit = {},
     content: (@Composable (NavigationItem) -> Unit)? = null,
-) = VariantTabs(items, modifier, activeKey, defaultActiveKey, onChange, content, capsule = true)
-
-@Composable
-fun JumboTabs(
-    items: kotlin.collections.List<NavigationItem>,
-    modifier: Modifier = Modifier,
-    activeKey: String? = null,
-    defaultActiveKey: String? = null,
-    onChange: (String) -> Unit = {},
-    content: (@Composable (NavigationItem) -> Unit)? = null,
-) = VariantTabs(items, modifier, activeKey, defaultActiveKey, onChange, content, capsule = false)
-
-@Composable
-private fun VariantTabs(
-    items: kotlin.collections.List<NavigationItem>,
-    modifier: Modifier,
-    activeKey: String?,
-    defaultActiveKey: String?,
-    onChange: (String) -> Unit,
-    content: (@Composable (NavigationItem) -> Unit)?,
-    capsule: Boolean,
 ) {
     var selected by remember { mutableStateOf(defaultActiveKey) }
     val current = items.find { it.key == (activeKey ?: selected) } ?: items.firstOrNull { !it.disabled }
@@ -75,22 +58,18 @@ private fun VariantTabs(
     val maximum = scroll.maxValue
     LaunchedEffect(activeCenter, viewport, maximum, rightToLeft) {
         val center = activeCenter ?: return@LaunchedEffect
-        if (!capsule || viewport == 0 || maximum == Int.MAX_VALUE || maximum == 0) return@LaunchedEffect
+        if (viewport == 0 || maximum == Int.MAX_VALUE || maximum == 0) return@LaunchedEffect
         val logicalCenter = if (rightToLeft) viewport + maximum - center else center
         val target = (logicalCenter - viewport / 2f).roundToInt().coerceIn(0, maximum)
         scroll.animateScrollTo(target)
     }
     Column(modifier.fillMaxWidth().background(theme.fillBase)) {
         Row(
-            Modifier.fillMaxWidth()
-                .then(
-                    if (capsule) Modifier.sideBorders(theme.borderColorBase, bottom = 1.dp)
-                        .scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal)
-                    else Modifier,
-                )
+            Modifier.fillMaxWidth().sideBorders(theme.borderColorBase, bottom = 1.dp)
+                .scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal)
                 .horizontalScroll(scroll).selectableGroup()
-                .padding(horizontal = if (capsule) 6.dp else 8.dp, vertical = if (capsule) 12.dp else 0.dp),
-            horizontalArrangement = if (capsule) Arrangement.SpaceAround else Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
         ) {
             items.forEach { item ->
                 val isSelected = item == current
@@ -100,41 +79,152 @@ private fun VariantTabs(
                         onChange(item.key)
                     }
                 }.alpha(if (item.disabled) 0.5f else 1f)
-                if (capsule) {
-                    Box(
-                        Modifier.onPlaced {
-                            if (isSelected) activeCenter = it.positionInParent().x + it.size.width / 2f + inset
-                        }.padding(horizontal = 6.dp),
-                    ) {
-                        Text(
-                            item.title,
-                            click.background(if (isSelected) theme.brandPrimary else theme.fillGrey, RoundedCornerShape(20.dp))
-                                .padding(horizontal = 20.dp, vertical = 8.dp),
-                            style = TextStyle(fontSize = 15.sp, color = if (isSelected) theme.colorTextBaseInverse else theme.colorTextBase),
-                            maxLines = 1,
-                        )
-                    }
-                } else Column(click.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.onPlaced {
+                        if (isSelected) activeCenter = it.positionInParent().x + it.size.width / 2f + inset
+                    }.padding(horizontal = 6.dp),
+                ) {
                     Text(
-                        item.title, Modifier.padding(horizontal = 4.dp),
-                        style = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, color = if (isSelected) theme.brandPrimary else theme.colorTextBase),
+                        item.title,
+                        click.background(if (isSelected) theme.brandPrimary else theme.fillGrey, RoundedCornerShape(20.dp))
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                        style = TextStyle(fontSize = 15.sp, color = if (isSelected) theme.colorTextBaseInverse else theme.colorTextBase),
                         maxLines = 1,
                     )
-                    item.description?.let {
-                        Text(
-                            it,
-                            Modifier.background(if (isSelected) theme.brandPrimary else theme.fillGrey, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 8.dp),
-                            style = TextStyle(color = if (isSelected) theme.colorTextBaseInverse else theme.colorTextCaption),
-                            maxLines = 1,
-                        )
+                }
+            }
+        }
+        if (current != null && content != null) key(current.key) {
+            Box(Modifier.fillMaxWidth().padding(12.dp)) { content(current) }
+        }
+    }
+}
+
+@Composable
+fun JumboTabs(
+    items: kotlin.collections.List<NavigationItem>,
+    modifier: Modifier = Modifier,
+    activeKey: String? = null,
+    defaultActiveKey: String? = null,
+    onChange: (String) -> Unit = {},
+    content: (@Composable (NavigationItem) -> Unit)? = null,
+) {
+    var selected by remember { mutableStateOf(defaultActiveKey) }
+    val current = items.find { it.key == (activeKey ?: selected ?: items.firstOrNull()?.key) }
+    val theme = AntTheme.current
+    val scroll = rememberScrollState()
+    val centers = remember { mutableStateMapOf<String, Float>() }
+    val center = centers[current?.key]
+    var hasPositionedSelection by remember { mutableStateOf(false) }
+    val viewport = scroll.viewportSize
+    val maximum = scroll.maxValue
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(center, viewport, maximum, rightToLeft) {
+        if (center == null || viewport == 0 || maximum == 0 || maximum == Int.MAX_VALUE) return@LaunchedEffect
+        val logicalCenter = if (rightToLeft) viewport + maximum - center else center
+        val target = (logicalCenter - viewport / 2f).roundToInt().coerceIn(0, maximum)
+        if (hasPositionedSelection) {
+            scroll.animateScrollTo(target, spring(dampingRatio = 1f, stiffness = 300f))
+        } else {
+            hasPositionedSelection = true
+            scroll.scrollTo(target)
+        }
+    }
+    Column(modifier.fillMaxWidth().background(theme.fillBase)) {
+        Box(Modifier.fillMaxWidth().sideBorders(theme.borderColorBase, bottom = 1.dp)) {
+            Layout(
+                content = {
+                    items.forEach { item ->
+                        key(item.key) {
+                            val active = item == current
+                            Column(
+                                Modifier.onPlaced { centers[item.key] = it.positionInParent().x + it.size.width / 2f }
+                                    .selectable(
+                                        selected = active,
+                                        enabled = !item.disabled,
+                                        role = Role.Tab,
+                                        interactionSource = null,
+                                        indication = null,
+                                    ) {
+                                        if (!active) {
+                                            selected = item.key
+                                            onChange(item.key)
+                                        }
+                                    }
+                                    .alpha(if (item.disabled) 0.5f else 1f)
+                                    .padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    item.title,
+                                    Modifier.padding(horizontal = 4.dp),
+                                    style = TextStyle(
+                                        fontSize = 17.sp,
+                                        lineHeight = 24.sp,
+                                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                                        color = if (active) theme.brandPrimary else theme.colorTextBase,
+                                    ),
+                                    maxLines = 1,
+                                )
+                                item.description?.let {
+                                    Text(
+                                        it,
+                                        Modifier.background(
+                                            if (active) theme.brandPrimary else theme.fillGrey,
+                                            RoundedCornerShape(10.dp),
+                                        ).padding(horizontal = 8.dp),
+                                        style = TextStyle(
+                                            fontSize = 13.sp,
+                                            color = if (active) theme.colorTextBaseInverse else theme.colorTextCaption,
+                                        ),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+                    .scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal)
+                    .horizontalScroll(scroll)
+                    .selectableGroup(),
+            ) { measurables, constraints ->
+                val outer = 8.dp.roundToPx()
+                val inner = 4.dp.roundToPx()
+                val children = measurables.map { it.measure(Constraints(maxHeight = constraints.maxHeight)) }
+                val occupied = children.sumOf { it.width + 2 * inner } + 2 * outer
+                val width = maxOf(occupied, constraints.minWidth)
+                val height = children.maxOfOrNull { it.height } ?: 0
+                val surplus = width - occupied
+                layout(width, height) {
+                    var x = outer
+                    children.forEachIndexed { index, child ->
+                        val extra = surplus * (index + 1) / children.size - surplus * index / children.size
+                        child.placeRelative(x + inner + extra / 2, (height - child.height) / 2)
+                        x += child.width + 2 * inner + extra
                     }
                 }
             }
         }
-        if (!capsule) Divider(thickness = 1.dp)
-        if (current != null && content != null) key(current.key) {
-            Box(Modifier.fillMaxWidth().padding(12.dp)) { content(current) }
+        if (content != null) {
+            val visited = remember { mutableStateListOf<String>() }
+            LaunchedEffect(current?.key, items) {
+                visited.retainAll(items.map(NavigationItem::key).toSet())
+                current?.key?.let { if (it !in visited) visited.add(it) }
+            }
+            val panes = items.filter { it == current || it.key in visited }
+            Layout(content = {
+                panes.forEach { item ->
+                    key(item.key) {
+                        Box(Modifier.fillMaxWidth().padding(12.dp)) { content(item) }
+                    }
+                }
+            }) { measurables, constraints ->
+                val pane = measurables.getOrNull(panes.indexOf(current))?.measure(constraints)
+                layout(pane?.width ?: constraints.minWidth, pane?.height ?: constraints.minHeight) {
+                    pane?.placeRelative(0, 0)
+                }
+            }
         }
     }
 }

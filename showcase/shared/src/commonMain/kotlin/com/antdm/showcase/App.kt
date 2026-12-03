@@ -25,6 +25,7 @@ import com.antdm.compose.NavBar
 import com.antdm.compose.Brief
 import com.antdm.compose.theme.AntTheme
 import com.antdm.showcase.demos.demo
+import com.antdm.showcase.demos.WebSafeAreaDemo
 import com.antdm.compose.ListItem
 import com.antdm.compose.PageTransition
 import com.antdm.compose.SearchBar
@@ -46,8 +47,12 @@ fun ShowcaseApp(initial: String? = null) {
         PlatformBack(enabled = nav.stack.isNotEmpty()) { nav.pop() }
         val theme = AntTheme.current
         PageTransition(nav.stack.toList(), depth = { it.size }, modifier = Modifier.fillMaxSize().background(theme.fillBase)) { stack ->
+            val top = stack.lastOrNull()
+            if (top == "SafeArea") {
+                WebSafeAreaDemo(onBack = { nav.pop() })
+                return@PageTransition
+            }
             Column(Modifier.fillMaxSize().background(theme.fillBase)) {
-                val top = stack.lastOrNull()
                 NavBar(title = top ?: "Ant Design Mobile", safeArea = true, onBack = if (top == null) null else ({ nav.pop() }))
                 Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)) {
                     if (top == null) {

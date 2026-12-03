@@ -155,7 +155,7 @@ fun Ellipsis(
 }
 
 /** UTF-16 boundaries for visible characters, including combining marks and joined emoji. */
-private fun graphemeBoundaries(value: String): IntArray {
+internal fun graphemeBoundaries(value: String): IntArray {
     val result = mutableListOf(0)
     var i = 0
     var previous = -1

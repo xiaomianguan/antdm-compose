@@ -55,6 +55,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -166,7 +167,7 @@ fun SwipeAction(
     state: SwipeActionState = rememberSwipeActionState(),
     enabled: Boolean = true,
     closeOnAction: Boolean = true,
-    closeOnTouchOutside: Boolean = false,
+    closeOnTouchOutside: Boolean = true,
     onSwipeableOpen: (SwipeActionSide) -> Unit = {},
     onSwipeableClose: (SwipeActionSide) -> Unit = {},
     onActionError: (Throwable) -> Unit = {},
@@ -219,12 +220,15 @@ fun SwipeAction(
                     Modifier.fillMaxHeight().onSizeChanged { widths[index] = it.width }
                         .absoluteOffset { IntOffset((hiddenOffset * (1f - progress)).roundToInt(), 0) }
                         .background(button.backgroundColor)
-                        .clickable(enabled = progress > 0f && !button.disabled && !acting, role = Role.Button) {
+                        .clickable(
+                            enabled = progress > 0f && !button.disabled && !acting,
+                            role = Role.Button, interactionSource = null, indication = null,
+                        ) {
                             acting = true
+                            if (closeOnAction) scope.launch { state.close() }
                             scope.launch {
                                 try {
                                     button.onPress()
-                                    if (closeOnAction) state.close()
                                 } catch (canceled: kotlinx.coroutines.CancellationException) {
                                     throw canceled
                                 } catch (failure: Exception) {
@@ -233,9 +237,9 @@ fun SwipeAction(
                                     acting = false
                                 }
                             }
-                        }.padding(10.dp),
+                        }.padding(horizontal = 20.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(button.text, style = TextStyle(color = button.color, fontSize = theme.fontSizeBase)) }
+                ) { Text(button.text, style = TextStyle(color = button.color, fontSize = 17.sp)) }
             }
         }
     }
@@ -273,9 +277,13 @@ fun SwipeAction(
         }
         Box(
             Modifier.fillMaxWidth().absoluteOffset { IntOffset((offset + overshoot.offset).roundToInt(), 0) }.background(theme.fillBase)
-                .let { if (offset != 0f) it.clickable(interactionSource = null, indication = null) {
+        ) {
+            content()
+            if (offset != 0f) {
+                Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) {
                     scope.launch { state.close() }
-                } else it },
-        ) { content() }
+                })
+            }
+        }
     }
 }

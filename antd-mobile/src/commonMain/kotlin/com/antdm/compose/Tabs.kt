@@ -1,9 +1,16 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -23,7 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.clipToBounds
@@ -31,6 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -41,7 +55,7 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-data class Tab(val title: String, val key: String? = null)
+data class Tab(val title: String, val key: String? = null, val disabled: Boolean = false)
 enum class TabsBarPosition { Top, Bottom }
 enum class TabsDirection { Horizontal, Vertical }
 
@@ -114,7 +128,7 @@ fun Tabs(
     val active = (controlled ?: pager.currentPage).coerceIn(tabs.indices)
     val bar = TabsBarState(tabs, active) { requested ->
         val tab = tabs.getOrNull(requested)
-        if (tab != null) {
+        if (tab != null && !tab.disabled) {
             onTabClick(tab, requested)
             if (requested != active) {
                 if (controlled != null) onChange(tab, requested)
@@ -202,7 +216,8 @@ private fun DefaultTabsBar(
                 val active = state.activeTab == index
                 Box(
                     Modifier.width(tabWidth).height(theme.tabsHeight)
-                        .selectable(active, interactionSource = null, indication = null, role = Role.Tab) { state.select(index) },
+                        .alpha(if (tab.disabled) 0.5f else 1f)
+                        .selectable(active, interactionSource = null, indication = null, enabled = !tab.disabled, role = Role.Tab) { state.select(index) },
                     contentAlignment = Alignment.Center,
                 ) {
                     val color = if (active) activeColor else inactiveColor
@@ -229,5 +244,95 @@ private fun DefaultTabsBar(
             if (renderUnderline != null) renderUnderline()
             else Box(Modifier.fillMaxWidth().height(2.dp).background(activeColor))
         }
+    }
+}
+
+enum class TabsLineMode { Auto, Full, Fixed }
+
+/**
+ * Scrollable tab strip independent of page content. Use [selectedIndex] to control its selection.
+ */
+@Composable
+fun TabsStrip(
+    tabs: kotlin.collections.List<Tab>,
+    modifier: Modifier = Modifier,
+    selectedIndex: Int? = null,
+    initialIndex: Int = 0,
+    onSelect: (Tab, Int) -> Unit = { _, _ -> },
+    lineMode: TabsLineMode = TabsLineMode.Auto,
+    fixedLineWidth: Dp = 30.dp,
+    stretch: Boolean = true,
+    textStyle: TextStyle = TextStyle.Default,
+    trailing: (@Composable () -> Unit)? = null,
+    renderTitle: (@Composable (Tab) -> Unit)? = null,
+) {
+    if (tabs.isEmpty()) return
+    var innerIndex by rememberSaveable { mutableIntStateOf(initialIndex) }
+    val active = (selectedIndex ?: innerIndex).coerceIn(tabs.indices)
+    val theme = AntTheme.current
+    val style = currentTextStyle(TextStyle(fontSize = theme.tabsFontSizeHeading).merge(textStyle))
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val scroll = rememberScrollState()
+    val measurements = remember(tabs, style, measurer, density) {
+        tabs.map { measurer.measure(it.title, style, softWrap = false, maxLines = 1).size }
+    }
+    val height = with(density) { (measurements.maxOf { it.height }).toDp() } + 18.dp
+
+    Column(modifier.fillMaxWidth().background(theme.fillBase)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f).scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal)) {
+                val titles = with(density) { measurements.map { it.width.toDp() } }
+                val natural = titles.map { it + 24.dp }
+                val total = natural.fold(0.dp) { sum, width -> sum + width }
+                val spare = if (stretch) (maxWidth - total).coerceAtLeast(0.dp) / tabs.size else 0.dp
+                val widths = natural.map { it + spare }
+                val start = widths.take(active).fold(0.dp) { sum, width -> sum + width }
+                val width = widths[active]
+                val ink = when (lineMode) {
+                    TabsLineMode.Auto -> titles[active]
+                    TabsLineMode.Full -> width
+                    TabsLineMode.Fixed -> fixedLineWidth.coerceAtLeast(0.dp)
+                }
+                val inkStart = start + (width - ink) / 2
+                val position by animateDpAsState(inkStart, spring(stiffness = 220f), label = "Tab underline position")
+                val inkWidth by animateDpAsState(ink, spring(stiffness = 220f), label = "Tab underline width")
+                LaunchedEffect(active, start, width, maxWidth) {
+                    val centered = with(density) { (start + (width - maxWidth) / 2).roundToPx() }
+                    scroll.animateScrollTo(centered.coerceIn(0, scroll.maxValue))
+                }
+                Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+                    Row(Modifier.height(height).selectableGroup()) {
+                        tabs.forEachIndexed { index, tab ->
+                            val color = if (index == active) theme.brandPrimary else theme.colorTextBase
+                            Box(
+                                Modifier.width(widths[index]).height(height)
+                                    .alpha(if (tab.disabled) 0.5f else 1f)
+                                    .selectable(
+                                        selected = index == active, enabled = !tab.disabled,
+                                        interactionSource = null, indication = null, role = Role.Tab,
+                                    ) {
+                                        if (index != active) {
+                                            if (selectedIndex == null) innerIndex = index
+                                            onSelect(tab, index)
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ProvideAntTextStyle(style.copy(color = color)) {
+                                    if (renderTitle == null) Text(tab.title, maxLines = 1, softWrap = false) else renderTitle(tab)
+                                }
+                            }
+                        }
+                    }
+                    Box(
+                        Modifier.align(Alignment.BottomStart).offset(x = position).width(inkWidth.coerceAtLeast(0.dp))
+                            .height(2.dp).background(theme.brandPrimary, RoundedCornerShape(2.dp)),
+                    )
+                }
+            }
+            trailing?.invoke()
+        }
+        Divider()
     }
 }

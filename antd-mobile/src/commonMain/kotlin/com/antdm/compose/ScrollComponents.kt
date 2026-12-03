@@ -1,5 +1,7 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.Orientation
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.antdm.compose.theme.AntTheme
@@ -27,10 +30,10 @@ import kotlinx.coroutines.launch
 fun ScrollMask(
     modifier: Modifier = Modifier,
     color: Color = AntTheme.current.fillBase,
-    edge: Dp = 24.dp,
+    edge: Dp = 30.dp,
+    state: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state = rememberScrollState()
     Column(modifier.scrollEdgeFade(state, color, edge, Orientation.Vertical).verticalScroll(state), content = content)
 }
 
@@ -40,39 +43,53 @@ fun ScrollMask(
     orientation: Orientation,
     modifier: Modifier = Modifier,
     color: Color = AntTheme.current.fillBase,
-    edge: Dp = 24.dp,
+    edge: Dp = 30.dp,
+    state: ScrollState = rememberScrollState(),
     content: @Composable () -> Unit,
 ) {
-    val state = rememberScrollState()
     val container = modifier.scrollEdgeFade(state, color, edge, orientation)
     if (orientation == Orientation.Horizontal) Row(container.horizontalScroll(state)) { content() }
     else Column(container.verticalScroll(state)) { content() }
 }
 
+@Composable
 internal fun Modifier.scrollEdgeFade(
     state: ScrollState,
     color: Color,
     edge: Dp,
     orientation: Orientation,
-): Modifier = drawWithContent {
-    drawContent()
-    val horizontal = orientation == Orientation.Horizontal
-    val axisSize = if (horizontal) size.width else size.height
-    val extent = edge.toPx().coerceIn(0f, axisSize / 2)
-    if (extent <= 0f) return@drawWithContent
-    val reverse = horizontal && layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val leading = if (reverse) state.canScrollForward else state.canScrollBackward
-    val trailing = if (reverse) state.canScrollBackward else state.canScrollForward
-    fun fade(start: Float, colors: kotlin.collections.List<Color>) {
-        val brush = if (horizontal) Brush.horizontalGradient(colors, start, start + extent)
-            else Brush.verticalGradient(colors, start, start + extent)
-        val topLeft = if (horizontal) Offset(start, 0f) else Offset(0f, start)
-        val area = if (horizontal) Size(extent, size.height) else Size(size.width, extent)
-        drawRect(brush, topLeft, area)
+): Modifier {
+    // React Spring defaults to tension 170 and friction 26, with endpoint clamping.
+    val motion = spring<Float>(dampingRatio = 1f, stiffness = 170f, visibilityThreshold = 0.001f)
+    val backward = animateFloatAsState(
+        if (state.canScrollBackward) 1f else 0f, motion, label = "Scroll mask backward",
+    )
+    val forward = animateFloatAsState(
+        if (state.canScrollForward) 1f else 0f, motion, label = "Scroll mask forward",
+    )
+    return drawWithContent {
+        drawContent()
+        val horizontal = orientation == Orientation.Horizontal
+        val axisSize = if (horizontal) size.width else size.height
+        val extent = edge.toPx().coerceIn(0f, axisSize)
+        if (extent <= 0f) return@drawWithContent
+        val reverse = horizontal && layoutDirection == LayoutDirection.Rtl
+        val leading = if (reverse) forward.value else backward.value
+        val trailing = if (reverse) backward.value else forward.value
+        fun fade(start: Float, colorAtStart: Boolean, opacity: Float) {
+            if (opacity <= 0f) return
+            val opaque = color.copy(alpha = color.alpha * opacity.coerceAtMost(1f))
+            val transparent = color.copy(alpha = 0f)
+            val colors = if (colorAtStart) listOf(opaque, transparent) else listOf(transparent, opaque)
+            val brush = if (horizontal) Brush.horizontalGradient(colors, start, start + extent)
+                else Brush.verticalGradient(colors, start, start + extent)
+            val topLeft = if (horizontal) Offset(start, 0f) else Offset(0f, start)
+            val area = if (horizontal) Size(extent, size.height) else Size(size.width, extent)
+            drawRect(brush, topLeft, area)
+        }
+        fade(0f, colorAtStart = true, opacity = leading)
+        fade(axisSize - extent, colorAtStart = false, opacity = trailing)
     }
-    val transparent = color.copy(alpha = 0f)
-    if (leading) fade(0f, listOf(color, transparent))
-    if (trailing) fade(axisSize - extent, listOf(transparent, color))
 }
 
 /** Refresh gesture wrapper for a vertically scrolling child. */

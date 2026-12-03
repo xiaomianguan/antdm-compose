@@ -1,16 +1,25 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,6 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -25,7 +37,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
+import kotlin.math.abs
 import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -51,13 +67,28 @@ class CarouselState internal constructor(internal val initialIndex: Int) {
     fun goTo(index: Int, animated: Boolean = true) {
         val p = pager ?: return
         if (index < 0 || index >= count) return
-        val target = if (infinite) p.currentPage - (p.currentPage % count) + index else index
+        val target = if (infinite) {
+            val inCycle = p.currentPage - (p.currentPage % count) + index
+            listOf(inCycle, inCycle - count, inCycle + count)
+                .filter { it in 0 until p.pageCount }
+                .minBy { abs(it - p.currentPage) }
+        } else index
         scope?.launch { if (animated) p.animateScrollToPage(target) else p.scrollToPage(target) }
     }
 }
 
 @Composable
 fun rememberCarouselState(selectedIndex: Int = 0): CarouselState = remember { CarouselState(selectedIndex) }
+
+/** Slide and track dimensions as fractions of the viewport, plus space below the track. */
+data class CarouselTrack(
+    val slideFraction: Float = 1f,
+    val offsetFraction: Float = 0f,
+    val stuckAtBoundary: Boolean = true,
+    val bottomPadding: Dp = 0.dp,
+    val matchContentHeight: Boolean = false,
+    val inactiveSlideScale: Float = 1f,
+)
 
 /**
  * Port of RN `Carousel`: a paging scroll view with dots, optional [infinite] looping,
@@ -77,6 +108,8 @@ fun Carousel(
     dotColor: Color? = null,
     dotActiveColor: Color? = null,
     pagination: (@Composable (current: Int, count: Int) -> Unit)? = null,
+    track: CarouselTrack = CarouselTrack(),
+    allowTouchMove: Boolean = true,
     pageContent: @Composable (index: Int) -> Unit,
 ) {
     val loop = infinite && count > 1
@@ -85,7 +118,24 @@ fun Carousel(
     val initialPage = if (loop) (INFINITE_PAGES / 2) - (INFINITE_PAGES / 2) % count + start else start
     val pager = rememberPagerState(initialPage = initialPage) { total }
     val scope = rememberCoroutineScope()
-    state.pager = pager; state.scope = scope; state.count = count; state.infinite = loop
+    state.pager = pager
+    state.scope = scope
+    state.count = count
+    state.infinite = loop
+    var previousCount by remember(pager) { mutableIntStateOf(count) }
+    var previousLoop by remember(pager) { mutableStateOf(loop) }
+    LaunchedEffect(pager, count, loop) {
+        if (previousCount != count || previousLoop != loop) {
+            val previousIndex = if (previousCount > 0) pager.settledPage % previousCount else 0
+            val index = previousIndex.coerceIn(0, (count - 1).coerceAtLeast(0))
+            previousCount = count
+            previousLoop = loop
+            if (count > 0) {
+                val target = if (loop) (INFINITE_PAGES / 2) - (INFINITE_PAGES / 2) % count + index else index
+                pager.scrollToPage(target)
+            }
+        }
+    }
 
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     val onAfter by rememberUpdatedState(afterChange)
@@ -109,15 +159,58 @@ fun Carousel(
         if (next < total) pager.animateScrollToPage(next) else if (!loop) Unit
     }
 
-    Box(modifier) {
+    BoxWithConstraints(modifier) {
+        val fraction = track.slideFraction.takeIf(Float::isFinite)?.coerceIn(0.01f, 1f) ?: 1f
+        val offset = track.offsetFraction.takeIf(Float::isFinite)?.coerceIn(0f, 1f - fraction) ?: 0f
+        val trackModifier = Modifier.fillMaxSize().padding(bottom = track.bottomPadding)
+        val extent = if (vertical) (maxHeight - track.bottomPadding).coerceAtLeast(0.dp) else maxWidth
+        val padded = (!track.stuckAtBoundary || loop) && fraction < 1f
+        val insetStart = if (padded) extent * offset else 0.dp
+        val insetEnd = if (padded) extent * (1f - fraction - offset).coerceAtLeast(0f) else 0.dp
+        val padding = if (vertical) PaddingValues(top = insetStart, bottom = insetEnd)
+            else PaddingValues(start = insetStart, end = insetEnd)
+        val pageSize = if (padded || fraction == 1f) PageSize.Fill else PageSize.Fixed(extent * fraction)
+        val snap = remember(offset, padded, fraction) {
+            if (padded || offset == 0f && fraction == 1f) SnapPosition.Start else object : SnapPosition {
+                override fun position(
+                    layoutSize: Int, itemSize: Int, beforeContentPadding: Int, afterContentPadding: Int,
+                    itemIndex: Int, itemCount: Int,
+                ): Int = when (itemIndex) {
+                    0 -> 0
+                    itemCount - 1 -> (layoutSize - itemSize).coerceAtLeast(0)
+                    else -> (layoutSize * offset).roundToInt()
+                }
+            }
+        }
+        val inactiveScale = track.inactiveSlideScale.takeIf(Float::isFinite)?.coerceIn(0f, 1f) ?: 1f
+        val pageBody: @Composable (Int) -> Unit = { page ->
+            val fill = if (track.matchContentHeight && !vertical) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+            val transform = if (inactiveScale < 1f) {
+                val scale = animateFloatAsState(
+                    if (page == pager.settledPage) 1f else inactiveScale,
+                    tween(300, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)),
+                    label = "Swiper slide scale",
+                )
+                Modifier.graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                }
+            } else Modifier
+            Box(fill.then(transform)) { if (count > 0) pageContent(page % count) }
+        }
         if (vertical) {
-            VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-                Box(Modifier.fillMaxSize()) { if (count > 0) pageContent(page % count) }
-            }
+            VerticalPager(
+                pager, trackModifier, contentPadding = padding, beyondViewportPageCount = 1,
+                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove,
+            ) { pageBody(it) }
         } else {
-            HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
-                Box(Modifier.fillMaxSize()) { if (count > 0) pageContent(page % count) }
-            }
+            // The web track is as tall as its tallest child when its height is automatic.
+            val measuredPages = if (track.matchContentHeight && !loop) (count - 1).coerceAtLeast(0) else 1
+            HorizontalPager(
+                pager, trackModifier, contentPadding = padding, beyondViewportPageCount = measuredPages,
+                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove,
+                verticalAlignment = if (track.matchContentHeight) Alignment.Top else Alignment.CenterVertically,
+            ) { pageBody(it) }
         }
         if (dots && count > 0) {
             val current = state.selectedIndex.let { if (pager.isScrollInProgress) (pager.settledPage % count) else it }
@@ -128,6 +221,58 @@ fun Carousel(
             }
         }
     }
+}
+
+/** Web-style pager with percentage-based slide sizing and an optional indicator slot. */
+@Composable
+fun Swiper(
+    count: Int,
+    modifier: Modifier = Modifier,
+    state: CarouselState = rememberCarouselState(),
+    loop: Boolean = false,
+    autoplay: Boolean = false,
+    autoplayInterval: Long = 3000,
+    vertical: Boolean = false,
+    slideSize: Float = 100f,
+    trackOffset: Float = 0f,
+    stuckAtBoundary: Boolean = true,
+    trackBottomPadding: Dp = 0.dp,
+    matchContentHeight: Boolean = false,
+    inactiveSlideScale: Float = 1f,
+    showIndicator: Boolean = true,
+    whiteIndicator: Boolean = false,
+    allowTouchMove: Boolean = true,
+    onIndexChange: ((Int) -> Unit)? = null,
+    indicator: (@Composable BoxScope.(total: Int, current: Int) -> Unit)? = null,
+    content: @Composable (index: Int) -> Unit,
+) {
+    val theme = AntTheme.current
+    Carousel(
+        count, modifier, state, infinite = loop, dots = showIndicator, autoplay = autoplay,
+        autoplayInterval = autoplayInterval, vertical = vertical, afterChange = onIndexChange,
+        track = CarouselTrack(
+            slideSize / 100f, trackOffset / 100f, stuckAtBoundary, trackBottomPadding,
+            matchContentHeight, inactiveSlideScale,
+        ),
+        allowTouchMove = allowTouchMove,
+        pagination = { current, total ->
+            Box(Modifier.fillMaxSize()) {
+                if (indicator != null) {
+                    indicator(total, current)
+                } else {
+                    PageIndicator(
+                        total, current,
+                        Modifier.align(if (vertical) Alignment.CenterEnd else Alignment.BottomCenter)
+                            .padding(end = if (vertical) 6.dp else 0.dp, bottom = if (vertical) 0.dp else 6.dp),
+                        vertical = vertical,
+                        activeDotColor = if (whiteIndicator) Color.White else theme.brandPrimary,
+                        dotColor = if (whiteIndicator) Color.White.copy(alpha = 0.5f) else theme.colorIconBase,
+                    )
+                }
+            }
+        },
+        pageContent = content,
+    )
 }
 
 /** Convenience overload taking a list of page composables (RN children). */

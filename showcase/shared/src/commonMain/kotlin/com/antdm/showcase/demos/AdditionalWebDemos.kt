@@ -1,7 +1,6 @@
 package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +21,7 @@ import com.antdm.compose.*
 import com.antdm.showcase.resources.Res
 import com.antdm.showcase.resources.error_alternate_empty
 import com.antdm.showcase.resources.error_custom_empty
+import com.antdm.showcase.resources.water_mark_logo
 import org.jetbrains.compose.resources.painterResource
 import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
@@ -655,26 +655,56 @@ internal fun WebIndexBarDemo() {
     }
 }
 
-@Composable internal fun WebScrollMaskDemo() {
-    ScrollMask(Orientation.Horizontal, Modifier.fillMaxWidth().padding(12.dp)) {
-        Text(
-            "Swipe horizontally to see the fade follow the obscured edges. ".repeat(6),
-            modifier = Modifier.padding(vertical = 12.dp),
-            maxLines = 1,
-            softWrap = false,
+@Composable
+internal fun WebWaterMarkDemo() {
+    var variant by remember { mutableIntStateOf(0) }
+    var scope by remember { mutableStateOf("全页面水印") }
+    val local = scope == "局部水印"
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Segmented(
+            listOf(SegmentedOption("全页面水印"), SegmentedOption("局部水印")),
+            modifier = Modifier.padding(12.dp),
+            value = scope,
+            block = true,
+            onChange = { scope = it },
         )
-    }
-}
-
-@Composable internal fun WebWaterMarkDemo() {
-    Column {
-        ListHeader("Watermarked content")
-        WaterMark("Ant Design Mobile", Modifier.fillMaxWidth().height(220.dp)) {
-            Text("Sample document", Modifier.padding(16.dp))
+        if (local) {
+            WebExampleBlock("局部水印") {
+                Box(Modifier.fillMaxWidth().aspectRatio(1.5f)) {
+                    Image(
+                        "https://images.unsplash.com/photo-1529919864908-4c7b46026144?ixid=MnwxMjA3fDB8MHxwcm9maWxlLXBhZ2V8NTN8fHxlbnwwfHx8fA%3D%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=900&q=60",
+                        Modifier.fillMaxSize(),
+                    )
+                    WaterMark(
+                        lines = listOf("Ant Design Mobile"), modifier = Modifier.matchParentSize(),
+                        fullPage = false, gapX = 12.dp, gapY = 24.dp,
+                    )
+                }
+                Text(
+                    "把 WaterMark 放到一个 relative 定位的父元素，它会自动撑满这个父元素的范围。",
+                    style = TextStyle(color = theme.colorTextCaption, fontSize = 13.sp),
+                )
+            }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                listOf("普通水印", "多行文字水印", "图片水印").forEachIndexed { index, label ->
+                    Button(label, onPress = { variant = index })
+                }
+            }
         }
-        ListHeader("Watermarked image")
-        WaterMark("Preview", Modifier.size(240.dp, 140.dp)) {
-            Image(DemoPhoto, Modifier.fillMaxSize())
+    }
+    if (!local) {
+        when (variant) {
+            0 -> WaterMark(lines = listOf("Ant Design Mobile"))
+            1 -> WaterMark(lines = listOf("Ant Design Mobile", "Ant Design Mobile Pro"))
+            2 -> WaterMark(
+                image = painterResource(Res.drawable.water_mark_logo),
+                tileWidth = 140.dp, tileHeight = 80.dp, imageWidth = 115.dp, imageHeight = 36.dp,
+            )
         }
     }
 }

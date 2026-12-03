@@ -1,23 +1,20 @@
 package com.antdm.compose
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
@@ -38,118 +35,118 @@ data class Step(
     val renderIcon: (@Composable (StepIconState) -> Unit)? = null,
 )
 
-/** Progress through a sequence of steps. [current] is zero-based. */
+/** Progress through a sequence of steps. Explicit step statuses override [current]. */
 @Composable
 fun Steps(
     steps: kotlin.collections.List<Step>,
     modifier: Modifier = Modifier,
-    current: Int? = null,
+    current: Int? = 0,
     size: StepsSize = StepsSize.Large,
-    direction: StepsDirection = StepsDirection.Vertical,
+    direction: StepsDirection = StepsDirection.Horizontal,
     finishIcon: String = "check",
+    titleFontSize: TextUnit = if (size == StepsSize.Small) 12.sp else 13.sp,
+    descriptionFontSize: TextUnit = if (size == StepsSize.Small) 11.sp else 12.sp,
+    indicatorMargin: Dp = 0.dp,
+    iconSize: TextUnit = if (size == StepsSize.Small) 14.sp else 18.sp,
 ) {
     val theme = AntTheme.current
-    val small = size == StepsSize.Small
-    val headSize = if (small) 18.dp else 24.dp
-    val lineWidth = theme.borderWidthLg
+    val horizontal = direction == StepsDirection.Horizontal
+    val titleLine = titleFontSize * 1.5f
+    val indicatorHeight = if (horizontal) 24.dp else with(LocalDensity.current) { titleLine.toDp() }
 
     @Composable
-    fun item(step: Step, index: Int) {
-        val status = when {
-            (current != null && index < current) || step.status == StepStatus.Finish -> StepStatus.Finish
-            index == current || step.status == StepStatus.Process -> StepStatus.Process
-            (current != null && index > current) || step.status == StepStatus.Wait -> StepStatus.Wait
-            else -> step.status
+    fun item(step: Step, index: Int, modifier: Modifier = Modifier) {
+        val status = step.status ?: when {
+            current == null -> StepStatus.Wait
+            index < current -> StepStatus.Finish
+            index == current -> StepStatus.Process
+            else -> StepStatus.Wait
         }
-        val statusColor = when (status) {
-            StepStatus.Wait -> theme.colorTextPlaceholder
+        val iconColor = when (status) {
+            StepStatus.Wait -> theme.borderColorBase
             StepStatus.Error -> theme.brandError
             else -> theme.brandPrimary
         }
-        val firstTail = when (status) {
-            StepStatus.Finish, StepStatus.Process -> theme.brandPrimary
-            else -> theme.colorTextPlaceholder
+        val titleColor = when (status) {
+            StepStatus.Wait -> theme.colorTextCaption
+            StepStatus.Finish -> theme.colorTextBase
+            else -> iconColor
         }
-        val secondTail = when {
-            steps.getOrNull(index + 1)?.status == StepStatus.Error -> theme.brandError
-            status == StepStatus.Finish -> theme.brandPrimary
-            else -> theme.colorTextPlaceholder
-        }
+        val lineColor = if (status == StepStatus.Finish) theme.brandPrimary else theme.borderColorBase
         val last = index == steps.lastIndex
-        val state = StepIconState(
-            starting = current != null && index <= current || step.status == StepStatus.Finish || step.status == StepStatus.Process,
-            waiting = current != null && index > current || step.status == StepStatus.Wait,
-            error = step.status == StepStatus.Error,
-        )
+        val connector = if (last) Modifier else Modifier.drawBehind {
+            val rtl = layoutDirection == LayoutDirection.Rtl
+            val x = if (horizontal) this.size.width / 2 else if (rtl) this.size.width - 12.dp.toPx() else 12.dp.toPx()
+            val y = indicatorHeight.toPx() / 2
+            val end = if (horizontal) Offset(x + this.size.width * if (rtl) -1 else 1, y)
+                else Offset(x, this.size.height + y)
+            drawLine(lineColor, Offset(x, y), end, strokeWidth = 1.dp.toPx())
+        }
 
         @Composable
-        fun head() {
-            Box(
-                Modifier.size(headSize).background(if (small || status == null) theme.fillBase else statusColor, CircleShape)
-                    .border(lineWidth, statusColor, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                val iconSize = if (small) 14.sp else 20.sp
-                when {
-                    step.renderIcon != null -> step.renderIcon.invoke(state)
-                    state.starting -> Icon(finishIcon, size = iconSize)
-                    state.waiting && step.icon != null -> step.icon.invoke()
-                    state.waiting -> Icon("ellipsis", size = iconSize)
-                    state.error -> Icon("close", size = iconSize)
+        fun indicator(modifier: Modifier) {
+            Box(modifier.height(indicatorHeight), contentAlignment = Alignment.Center) {
+                ProvideAntTextStyle(TextStyle(color = iconColor, fontSize = iconSize)) {
+                    when {
+                        step.renderIcon != null -> step.renderIcon.invoke(StepIconState(
+                            starting = status == StepStatus.Finish || status == StepStatus.Process,
+                            waiting = status == StepStatus.Wait,
+                            error = status == StepStatus.Error,
+                        ))
+                        step.icon != null -> step.icon.invoke()
+                        status == StepStatus.Finish && finishIcon != "check" ->
+                            Icon(finishIcon, size = iconSize, color = iconColor)
+                        else -> Spacer(Modifier.size(8.dp).background(iconColor, CircleShape))
+                    }
                 }
             }
         }
 
         @Composable
         fun caption(modifier: Modifier) {
-            Column(modifier) {
-                if (step.titleSlot != null) {
-                    step.titleSlot.invoke()
-                } else {
-                    Text(
-                        step.title.orEmpty(), Modifier.padding(bottom = theme.vSpacingMd),
-                        style = TextStyle(
-                            color = theme.colorTextBase, fontWeight = FontWeight.Bold,
-                            fontSize = if (small) theme.fontSizeCaption else theme.fontSizeHeading,
-                        ),
-                    )
+            val align = if (horizontal) TextAlign.Center else TextAlign.Start
+            val titleStyle = TextStyle(
+                color = titleColor, fontSize = titleFontSize, textAlign = align,
+                lineHeight = if (horizontal) TextUnit.Unspecified else titleLine,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            )
+            val descriptionStyle = TextStyle(color = theme.colorTextCaption, fontSize = descriptionFontSize, textAlign = align)
+            Column(modifier, horizontalAlignment = if (horizontal) Alignment.CenterHorizontally else Alignment.Start) {
+                ProvideAntTextStyle(titleStyle) {
+                    if (step.titleSlot != null) step.titleSlot.invoke()
+                    else if (step.title != null) Text(step.title)
                 }
-                step.descriptionSlot?.invoke() ?: Text(
-                    step.description.orEmpty(),
-                    style = TextStyle(color = theme.colorTextBase, fontSize = if (small) theme.fontSizeCaptionSm else theme.fontSizeSubhead),
-                )
+                if (step.descriptionSlot != null || step.description != null) {
+                    Spacer(Modifier.height(4.dp))
+                    ProvideAntTextStyle(descriptionStyle) {
+                        if (step.descriptionSlot != null) step.descriptionSlot.invoke()
+                        else Text(step.description.orEmpty())
+                    }
+                }
             }
         }
 
-        if (direction == StepsDirection.Horizontal) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    head()
-                    if (!last) {
-                        Box(Modifier.width(50.dp).height(lineWidth).background(firstTail))
-                        Box(Modifier.width(50.dp).height(lineWidth).background(secondTail))
-                    }
-                }
-                caption(Modifier.padding(top = theme.vSpacingMd))
+        if (horizontal) {
+            Column(modifier.then(connector)) {
+                indicator(Modifier.fillMaxWidth())
+                caption(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp))
             }
         } else {
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                Column(Modifier.width(headSize).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    head()
-                    val top = if (last) Color.Transparent else firstTail
-                    val bottom = if (last) Color.Transparent else secondTail
-                    val tail = if (small) Modifier.weight(1f) else Modifier.height(30.dp)
-                    Box(tail.width(lineWidth).background(top))
-                    Box(tail.width(lineWidth).background(bottom))
-                }
-                caption(Modifier.padding(start = if (small) theme.hSpacingMd else theme.hSpacingLg))
+            Row(modifier.fillMaxWidth().then(connector)) {
+                indicator(Modifier.width(24.dp))
+                Spacer(Modifier.width(indicatorMargin))
+                caption(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 24.dp))
             }
         }
     }
 
-    if (direction == StepsDirection.Horizontal) {
-        Row(modifier) { steps.forEachIndexed { index, step -> item(step, index) } }
+    if (horizontal) {
+        Row(modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            steps.forEachIndexed { index, step -> item(step, index, Modifier.weight(1f)) }
+        }
     } else {
-        Column(modifier) { steps.forEachIndexed { index, step -> item(step, index) } }
+        Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            steps.forEachIndexed { index, step -> item(step, index) }
+        }
     }
 }

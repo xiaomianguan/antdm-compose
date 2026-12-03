@@ -1,8 +1,10 @@
 package com.antdm.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -15,7 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +33,17 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Geometry and surface overrides for the stepper. */
+data class StepperStyles(
+    val height: Dp = 28.dp,
+    val buttonWidth: Dp = height,
+    val innerGap: Dp = 2.dp,
+    val radius: Dp = 2.dp,
+    val borderColor: Color? = null,
+    val activeBorderColor: Color? = borderColor,
+    val inputBackground: Color? = null,
+)
 
 /**
  * Port of RN `Stepper` (number mode). [value] non-null → controlled.
@@ -51,10 +64,11 @@ fun Stepper(
     readOnly: Boolean = false,
     formatter: ((Double) -> String)? = null,
     parser: ((String) -> Double)? = null,
-    width: Dp? = 104.dp,
+    width: Dp? = 100.dp,
     onFocus: (() -> Unit)? = null,
     onBlur: (() -> Unit)? = null,
     controlled: Boolean = value != null,
+    styles: StepperStyles = StepperStyles(),
 ) = StepperCore(
     modifier = modifier,
     controlledValue = if (controlled) value?.let { MiniDecimal.of(it) } else null,
@@ -74,6 +88,7 @@ fun Stepper(
     width = width,
     onFocus = onFocus,
     onBlur = onBlur,
+    styles = styles,
 )
 
 /** RN `Stepper stringMode`: arbitrary precision values carried as strings. */
@@ -90,9 +105,10 @@ fun StringStepper(
     allowEmpty: Boolean = false,
     disabled: Boolean = LocalAntDisabled.current,
     readOnly: Boolean = false,
-    width: Dp? = 104.dp,
+    width: Dp? = 100.dp,
     onFocus: (() -> Unit)? = null,
     onBlur: (() -> Unit)? = null,
+    styles: StepperStyles = StepperStyles(),
 ) = StepperCore(
     modifier = modifier,
     controlledValue = value?.let { MiniDecimal.parse(it) },
@@ -112,6 +128,7 @@ fun StringStepper(
     width = width,
     onFocus = onFocus,
     onBlur = onBlur,
+    styles = styles,
 )
 
 @Composable
@@ -134,6 +151,7 @@ private fun StepperCore(
     width: Dp?,
     onFocus: (() -> Unit)?,
     onBlur: (() -> Unit)?,
+    styles: StepperStyles,
 ) {
     val theme = AntTheme.current
     val haptics = LocalAntHaptics.current
@@ -196,13 +214,11 @@ private fun StepperCore(
     @Composable
     fun StepButton(isDisabled: Boolean, plus: Boolean) {
         val press = rememberPressState(onPressOut = { repeatJob?.cancel() })
-        val shape = RoundedCornerShape(theme.radiusXs)
         Box(
             Modifier
-                .width(28.dp)
+                .width(styles.buttonWidth)
                 .fillMaxHeight()
-                .alpha(if (isDisabled) 0.4f else 1f)
-                .background(if (press.pressed && !isDisabled) theme.fillTap else theme.fillGrey, shape)
+                .background(if (press.pressed && !isDisabled) theme.fillTap else theme.fillGrey)
                 .rnPressable(press, enabled = !isDisabled, onLongPress = { longPress(plus) }) { stepBy(plus) },
             contentAlignment = Alignment.Center,
         ) {
@@ -215,8 +231,11 @@ private fun StepperCore(
         }
     }
 
+    val shape = RoundedCornerShape(styles.radius)
+    val border = if (focused) styles.activeBorderColor else styles.borderColor
     InputImpl(
-        modifier = modifier,
+        modifier = modifier.height(styles.height).clip(shape)
+            .then(if (border == null) Modifier else Modifier.border(1.dp, border, shape)),
         value = inputText,
         onChangeText = { v ->
             if (disabled) return@InputImpl
@@ -253,11 +272,11 @@ private fun StepperCore(
         keyboardOptions = null,
         styles = InputStyles(
             containerWidth = width,
-            inputBackground = theme.fillGrey,
+            inputBackground = styles.inputBackground ?: theme.fillGrey,
             inputTextAlign = TextAlign.Center,
             inputFontSize = theme.fontSizeBase,
-            prefixMargin = 2.dp,
-            suffixMargin = 2.dp,
+            prefixMargin = styles.innerGap,
+            suffixMargin = styles.innerGap,
             stretchAffixes = true,
         ),
         multiline = null,

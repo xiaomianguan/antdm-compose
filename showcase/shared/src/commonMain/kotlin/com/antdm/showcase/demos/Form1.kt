@@ -128,84 +128,39 @@ private fun PasswordVisibility(visible: Boolean, onClick: () -> Unit) {
 }
 
 /** components/stepper/demo/basic.tsx */
-@Composable
-fun StepperDemo() {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基础用法") {
-            ListItem(extra = { Stepper(defaultValue = 1.0, onChange = { println(it) }) }) { Text("基础用法") }
-            ListItem(extra = { Stepper(step = 10.0, defaultValue = 10.0) }) { Text("步长设置") }
-            ListItem(extra = { Stepper(min = -5.0, max = 5.0) }) { Text("限制输入范围") }
-            ListItem(extra = { Stepper(digits = 1) }) { Text("格式化到一位小数") }
-            ListItem(
-                extra = {
-                    Stepper(
-                        defaultValue = 93.0,
-                        formatter = { v -> "$ ${fmtNum(v)}" },
-                        parser = { t -> t.replace("$", "").trim().toDoubleOrNull() ?: Double.NaN },
-                        onChange = { println(it) },
-                    )
-                },
-            ) { Text("自定义格式") }
-        }
-        List(renderHeader = "状态/样式") {
-            ListItem(extra = { Stepper(disabled = true) }) { Text("禁用状态") }
-            ListItem(extra = { Stepper(readOnly = true) }) { Text("输入框只读状态") }
-            ListItem(
-                extra = { Stepper(onFocus = { Toast.info("获得焦点") }, onBlur = { Toast.info("失去焦点") }) },
-            ) { Text("获得/失去焦点") }
-            ListItem(extra = { Stepper(allowEmpty = true, min = 10.0, max = 20.0, onChange = { println(it) }) }) { Text("允许清空") }
-            ListItem(extra = { Stepper(defaultValue = 10000.0, step = 10000.0) }) { Text("自定义样式") }
-        }
-        var value by remember { mutableStateOf("9999999999999999") }
-        List(renderHeader = "stringMode") {
-            ListItem {
-                StringStepper(defaultValue = "0.000000000000002", step = "0.000000000000001", onChange = { println(it) }, width = null)
-            }
-            List(renderHeader = "stringMode control") {
-                ListItem { StringStepper(value = value, step = "13579", onChange = { value = it ?: "" }, width = null) }
-            }
-        }
-    }
-}
-
 internal fun fmtNum(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
-/** components/switch/demo/basic.tsx */
 @Composable
 fun SwitchDemo() {
-    var disabled by remember { mutableStateOf(true) }
     var checked by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基本") { ListItem(extra = { Switch() }) { Text("最简单的用法") } }
-        List(renderHeader = "不可用") {
-            ListItem(extra = { Switch(disabled = disabled) }) { Text("Switch 失效状态") }
-            WhiteSpace()
-            WingBlank { Button("Toggle disabled", onPress = { disabled = !disabled }, type = ButtonType.Primary, modifier = Modifier.fillMaxWidth()) }
+        WebExampleBlock("基础用法") { Switch() }
+        WebExampleBlock("有默认值") { Switch(defaultChecked = true) }
+        WebExampleBlock("文字和图标") {
+            Space(wrap = true, align = SpaceAlign.Center) {
+                Switch("开", "关")
+                Switch(
+                    checkedChildren = { Icon(MobileIcon.CheckOutline, size = 18.sp, color = Color.White) },
+                    unCheckedChildren = { Icon(MobileIcon.CloseOutline, size = 18.sp, color = AntTheme.current.colorTextCaption) },
+                )
+                Switch("1", "0")
+            }
         }
-        List(renderHeader = "文字和图标") {
-            ListItem(extra = { Switch("开", "关", defaultChecked = true) })
-            ListItem(extra = { Switch("1", "0") })
-            ListItem(
-                extra = {
-                    Switch(
-                        checkedChildren = { Icon(MobileIcon.CheckOutline, size = 18.sp, color = Color.White) },
-                        unCheckedChildren = { Icon(MobileIcon.CloseOutline, size = 18.sp, color = AntTheme.current.colorTextCaption) },
-                        defaultChecked = true,
-                    )
-                },
-            )
+        WebExampleBlock("自定义样式") {
+            Switch(defaultChecked = true, color = Color(0xFF00B578), width = 60.dp, height = 36.dp)
         }
-        List(renderHeader = "加载中") {
-            ListItem(extra = { Switch(checked = true, loading = true) }) { Text("标识开关操作仍在执行中") }
-            ListItem(extra = { Switch(loading = true) })
+        WebExampleBlock("禁用状态") {
+            Space {
+                Switch(disabled = true)
+                Switch(disabled = true, defaultChecked = true)
+            }
         }
-        List(renderHeader = "颜色") {
-            ListItem(extra = { Switch(defaultChecked = true, color = AntTheme.current.brandSuccess, width = 60.dp, height = 36.dp) }) { Text("Custom width and height") }
-        }
-        List(renderHeader = "异步") {
-            ListItem(extra = { Switch(disabled = true, defaultChecked = true) }) { Text("Disabled and checked") }
-            ListItem(extra = { Switch(beforeChange = { delay(1000); true }) }) { Text("Wait before changing") }
-            ListItem(extra = { Switch(checked = checked, onChange = { v -> delay(1000); checked = v }) }) { Text("onChange 返回 Promise") }
+        WebExampleBlock("加载状态") { Switch(loading = true) }
+        WebExampleBlock("异步") {
+            Switch(checked = checked, onChange = { next ->
+                delay(1000)
+                checked = next
+            })
         }
     }
 }
@@ -332,18 +287,24 @@ fun RadioDemo() {
 }
 
 @Composable
-fun TextareaItemDemo() {
-    var value by remember { mutableStateOf("默认带value") }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基本") {
-            TextareaItem(rows = 4, placeholder = "固定行数")
-            TextareaItem(rows = 4, placeholder = "多行带计数", count = 100)
-            TextareaItem(rows = 4, placeholder = "高度自适应", autoHeight = true, modifier = Modifier.padding(vertical = 5.dp))
-            TextareaItem(value = value, onChange = { value = it })
-            TextareaItem(value = "不可编辑 editable = {false}", editable = false)
-            TextareaItem(clear = false, placeholder = "不显示清除按钮")
-            TextareaItem(error = true, defaultValue = "报错样式 error={true}", onErrorClick = { Toast.fail("Error message") })
+fun TextAreaDemo() {
+    var value by remember { mutableStateOf("") }
+    val placeholder = "请输入内容"
+    val poem = "北极星垂地，\n东山月满川。"
+    Column(Modifier.verticalScroll(rememberScrollState()).imePadding()) {
+        WebExampleBlock("基本的输入框组件") {
+            TextArea(placeholder = placeholder, value = value, onChangeText = { value = it })
         }
+        WebExampleBlock("指定行数") { TextArea(placeholder = placeholder, rows = 5) }
+        WebExampleBlock("根据内容自动调整高度") {
+            TextArea(placeholder = placeholder, autoSize = AutoSize(minRows = 3, maxRows = 5))
+        }
+        WebExampleBlock("字数统计") { TextArea(defaultValue = poem, showCount = true) }
+        WebExampleBlock("字数限制") {
+            TextArea(defaultValue = poem, showCount = true, maxLength = 30)
+        }
+        WebExampleBlock("禁用状态") { TextArea(placeholder = placeholder, value = poem, disabled = true) }
+        WebExampleBlock("只读状态") { TextArea(placeholder = placeholder, value = poem, readOnly = true) }
     }
 }
 

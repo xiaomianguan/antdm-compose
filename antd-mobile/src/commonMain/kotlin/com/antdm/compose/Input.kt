@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,8 +32,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -42,12 +39,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
-import kotlin.math.roundToInt
 
 enum class InputStatus { Error, Warning }
 enum class InputType { Text, Password, Number, Phone, Email }
@@ -131,8 +128,8 @@ data class AutoSize(val minRows: Int = 0, val maxRows: Int = 0)
 internal class Multiline(val rows: Int, val autoSize: AutoSize?)
 
 /**
- * Port of RN `Input.TextArea`: multiline input with fixed [rows] or [autoSize]; the clear icon
- * is pinned top-right and the count is right-aligned below the text.
+ * Ant Design Mobile multiline input with fixed [rows] or bounded [autoSize].
+ * [maxLength] limits visible characters after IME composition finishes.
  */
 @Composable
 fun TextArea(
@@ -205,7 +202,7 @@ internal fun InputImpl(
     val maxCfg = maxLength?.takeIf { it > 0 }
     val formStatus = LocalFormItemStatus.current
     val feedback = LocalFormItemFeedback.current
-    val innerStatus = status ?: if (maxCfg != null && text.length > maxCfg) InputStatus.Error else null
+    val innerStatus = status ?: if (multiline == null && maxCfg != null && text.length > maxCfg) InputStatus.Error else null
     val statusColor = when (innerStatus ?: formStatus) {
         InputStatus.Error -> theme.brandError
         InputStatus.Warning -> theme.brandWarning
@@ -222,24 +219,38 @@ internal fun InputImpl(
     val baseStyle = currentTextStyle(
         TextStyle(
             fontSize = fontSize,
-            color = statusColor ?: theme.colorTextBase,
+            color = if (multiline != null && disabled) theme.colorTextDisabled else statusColor ?: theme.colorTextBase,
             textAlign = styles.inputTextAlign ?: TextAlign.Unspecified,
         ).merge(inputStyle),
-    )
+    ).let { resolved ->
+        if (multiline == null) resolved else resolved.copy(
+            lineHeight = resolved.fontSize * 1.5f,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
+    }
     val affixStyle = TextStyle(fontSize = theme.fontSizeHeading, color = statusColor ?: theme.colorTextBase)
     val editable = !disabled && !readOnly
     val isPassword = type == InputType.Password
 
-    val density = LocalDensity.current
-    var oneLineHeightPx by remember { mutableStateOf(0) }
-    var contentHeightPx by remember { mutableStateOf(0) }
+    val autoSize = multiline?.autoSize
+    val minLines = autoSize?.minRows?.coerceAtLeast(1) ?: multiline?.rows?.coerceAtLeast(1) ?: 1
+    val maxLines = if (autoSize == null) minLines else {
+        autoSize.maxRows.takeIf { it > 0 }?.coerceAtLeast(minLines) ?: Int.MAX_VALUE
+    }
 
     val field: @Composable (Modifier) -> Unit = { m ->
         BasicTextField(
             value = fieldValue,
             onValueChange = { nv ->
                 if (!editable) return@BasicTextField
-                val next = transformInput?.invoke(nv) ?: nv.copy(text = format(nv.text))
+                var next = transformInput?.invoke(nv) ?: nv.copy(text = format(nv.text))
+                if (multiline != null && maxCfg != null && next.composition == null && next.text.length > maxCfg) {
+                    val boundaries = graphemeBoundaries(next.text)
+                    if (maxCfg < boundaries.lastIndex) {
+                        val end = boundaries[maxCfg]
+                        next = next.copy(text = next.text.take(end))
+                    }
+                }
                 if (enforceMaxLength && maxCfg != null && next.text.length > maxCfg && next.text.length >= text.length) {
                     return@BasicTextField
                 }
@@ -249,6 +260,8 @@ internal fun InputImpl(
             enabled = !disabled,
             readOnly = readOnly,
             singleLine = multiline == null,
+            minLines = minLines,
+            maxLines = maxLines,
             textStyle = baseStyle,
             cursorBrush = SolidColor(theme.brandPrimary),
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
@@ -266,13 +279,6 @@ internal fun InputImpl(
                 onSubmitEditing?.invoke(text)
                 focusManager.clearFocus()
             }),
-            onTextLayout = { r: TextLayoutResult ->
-                if (multiline != null) {
-                    val lh = if (r.lineCount > 0) r.getLineBottom(0).roundToInt() else 0
-                    if (oneLineHeightPx == 0 && lh > 0) oneLineHeightPx = lh
-                    contentHeightPx = r.size.height
-                }
-            },
             modifier = m
                 .focusRequester(focusRequester)
                 .onFocusChanged { st ->
@@ -282,7 +288,7 @@ internal fun InputImpl(
                             if (selectTextOnFocus) inner = inner.copy(selection = TextRange(0, inner.text.length))
                             onFocus?.invoke()
                         } else {
-                            if (maxCfg != null && text.length > maxCfg) push(text.take(maxCfg))
+                            if (multiline == null && maxCfg != null && text.length > maxCfg) push(text.take(maxCfg))
                             onBlur?.invoke()
                         }
                     }
@@ -292,14 +298,14 @@ internal fun InputImpl(
                 Box(
                     Modifier
                         .let { if (styles.inputBackground != null) it.background(styles.inputBackground) else it }
-                        .padding(vertical = theme.prefixPadding),
+                        .padding(vertical = if (multiline == null) theme.prefixPadding else 0.dp),
                     contentAlignment = if (multiline != null) Alignment.TopStart else Alignment.CenterStart,
                 ) {
                     if (text.isEmpty() && placeholder.isNotEmpty()) {
                         Text(
                             placeholder,
                             Modifier.fillMaxWidth(),
-                            style = baseStyle.copy(color = theme.colorTextPlaceholder),
+                            style = baseStyle.copy(color = if (multiline == null) theme.colorTextPlaceholder else theme.colorIconBase),
                             maxLines = if (multiline == null) 1 else Int.MAX_VALUE,
                         )
                     }
@@ -323,9 +329,13 @@ internal fun InputImpl(
             )
         }
     }
+    val count = if (multiline != null && (showCount || countFormatter != null)) {
+        remember(text) { graphemeBoundaries(text).lastIndex }
+    } else text.length
     val countText: String? = when {
-        countFormatter != null -> countFormatter(InputCountInfo(text, text.length, maxCfg))
-        showCount -> if (maxCfg != null) "${text.length} / $maxCfg" else "${text.length}"
+        countFormatter != null -> countFormatter(InputCountInfo(text, count, if (multiline == null) maxCfg else maxLength))
+        showCount && multiline != null -> maxLength?.let { "$count/$it" } ?: "$count"
+        showCount -> if (maxCfg != null) "$count / $maxCfg" else "$count"
         else -> null
     }
 
@@ -344,7 +354,11 @@ internal fun InputImpl(
                     contentAlignment = Alignment.Center,
                 ) { ProvideAntTextStyle(affixStyle) { prefix() } }
             }
-            field(Modifier.weight(1f).heightIn(min = 24.dp).alpha(if (disabled && styles.containerWidth != null) 0.4f else 1f))
+            field(
+                Modifier.weight(1f).heightIn(min = 24.dp)
+                    .let { if (styles.stretchAffixes) it.fillMaxHeight() else it }
+                    .alpha(if (disabled && styles.containerWidth != null) 0.4f else 1f),
+            )
             if (showClear) clear(Modifier.padding(start = theme.prefixPadding))
             if (countText != null) {
                 Text(
@@ -363,33 +377,18 @@ internal fun InputImpl(
             feedback?.invoke()
         }
     } else {
-        // TextArea: height from rows / autoSize like the RN Android implementation.
-        val padPx = with(density) { (theme.prefixPadding * 2).toPx() }
-        val fallbackOne = padPx + with(density) { (theme.fontSizeHeading * 1.3f).toPx() }
-        val lineStride = if (oneLineHeightPx > 0) oneLineHeightPx.toFloat() else fallbackOne - padPx
-        fun rowsHeight(n: Int) = padPx + lineStride * n
-        val heightPx = if (multiline.autoSize == null) {
-            rowsHeight(multiline.rows)
-        } else {
-            val a = multiline.autoSize
-            val minH = rowsHeight(if (a.minRows > 0) a.minRows else 1)
-            val maxH = if (a.maxRows > 0) rowsHeight(a.maxRows) else null
-            var h = maxOf(contentHeightPx + padPx, minH)
-            if (maxH != null) h = minOf(h, maxH)
-            h
-        }
         Column(modifier.fillMaxWidth()) {
             Box {
-                field(Modifier.fillMaxWidth().height(with(density) { heightPx.toDp() }))
-                if (showClear) clear(Modifier.align(Alignment.TopEnd).offset(x = -theme.prefixPadding, y = theme.prefixPadding))
+                field(Modifier.fillMaxWidth())
+                if (showClear) clear(Modifier.align(Alignment.TopEnd))
             }
             if (countText != null) {
                 Text(
                     countText,
-                    Modifier.align(Alignment.End),
+                    Modifier.align(Alignment.End).padding(top = 8.dp),
                     style = TextStyle(
                         fontSize = theme.fontSizeHeading,
-                        color = theme.colorTextPlaceholder,
+                        color = theme.colorTextCaption,
                     ),
                 )
             }

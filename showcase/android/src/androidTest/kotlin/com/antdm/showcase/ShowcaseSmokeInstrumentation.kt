@@ -109,12 +109,18 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("Load more options")
             }
             withDemo("SearchBar") {
-                awaitText("Query: Ant Design Mobile")
+                awaitText("取消")
+                val field = visibleNodes().first { it.isEditable && it.isFocused }
+                val input = Bundle().apply {
+                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Ant Design Mobile")
+                }
+                check(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, input))
+                awaitText("Ant Design Mobile")
                 val clear = visibleNodes().first { node ->
                     node.actionList.any { it.label?.toString() == "Clear" }
                 }
                 check(clear.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-                awaitText("No query")
+                awaitMissing("Ant Design Mobile")
             }
             withDemo("Popup") {
                 awaitText("Popup")
@@ -208,13 +214,19 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("确定")
             }
             withDemo("TabBar") {
-                awaitText("Koubei Tab")
-                clickText("Friend")
-                awaitText("Friend Tab")
+                tapText("打开路由示例")
+                val height = targetContext.resources.displayMetrics.heightPixels
+                fun centerY(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen).centerY()
+                awaitText("首页") { centerY(it) in (height * 0.4f).toInt()..(height * 0.6f).toInt() }
+                val message = awaitText("消息") { centerY(it) > height * 0.85f }
+                var item: AccessibilityNodeInfo? = message
+                while (item != null && !item.isClickable) item = item.parent
+                check(item?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
+                awaitText("消息") { centerY(it) in (height * 0.4f).toInt()..(height * 0.6f).toInt() }
             }
             withDemo("Tabs") {
-                clickText("Second Tab")
-                awaitText("Content of Second Tab")
+                tapText("蔬菜")
+                awaitText("西红柿")
             }
             withDemo("SwipeAction") {
                 awaitText("SwipeAction")
@@ -224,8 +236,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 }
                 val bounds = Rect().also(row::getBoundsInScreen)
                 swipeLeft(bounds)
-                clickText("Delete")
-                awaitMissing("Delete")
+                clickText("删除")
+                awaitMissing("删除")
             }
             withDemo("ListView") { awaitText("item -> 0") }
             withDemo("Popover") {
@@ -371,13 +383,13 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         error("No clickable node for '$text'")
     }
 
-    private fun awaitText(text: String): AccessibilityNodeInfo {
+    private fun awaitText(text: String, matches: (AccessibilityNodeInfo) -> Boolean = { true }): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 5_000
         var visibleText = emptyList<String>()
         while (SystemClock.uptimeMillis() < deadline) {
             val nodes = visibleNodes()
             nodes.firstOrNull {
-                it.text?.toString() == text || it.contentDescription?.toString() == text
+                (it.text?.toString() == text || it.contentDescription?.toString() == text) && matches(it)
             }?.let { return it }
             visibleText = nodes.mapNotNull { it.text?.toString() ?: it.contentDescription?.toString() }
             SystemClock.sleep(50)

@@ -157,13 +157,14 @@ fun SearchBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     searchIcon?.invoke()
-                    Box(Modifier.weight(1f).padding(start = if (searchIcon != null) 4.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.weight(1f).padding(start = if (searchIcon != null) 4.dp else 8.dp), contentAlignment = Alignment.CenterStart) {
                         if (current.isEmpty() && placeholder.isNotEmpty()) {
                             Text(
                                 placeholder,
                                 style = TextStyle(
                                     color = if (focused) theme.colorIconBase else placeholderColor,
                                     fontSize = theme.searchBarFontSize,
+                                    lineHeight = 19.sp,
                                 ),
                                 maxLines = 1,
                             )

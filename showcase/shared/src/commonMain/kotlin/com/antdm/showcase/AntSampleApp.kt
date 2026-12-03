@@ -25,6 +25,7 @@ import com.antdm.compose.*
 import com.antdm.compose.internal.PlatformBack
 import com.antdm.compose.locale.enUS
 import com.antdm.compose.theme.AntTheme
+import com.antdm.showcase.demos.WebSafeAreaDemo
 
 private enum class SamplePage(val title: String, val icon: MobileIcon) {
     Home("Home", MobileIcon.AppOutline),
@@ -45,13 +46,12 @@ fun AntSampleApp() {
     var showBadge by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     val pages = rememberSaveableStateHolder()
-    val page = SamplePage.valueOf(selected)
     AntProvider(locale = enUS) {
         PlatformBack(enabled = detail != null) { detail = null }
         val theme = AntTheme.current
         BoxWithConstraints(
             Modifier.fillMaxSize().background(theme.fillBase)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             val useRail = maxWidth >= 720.dp
             val showPage: @Composable (SamplePage) -> Unit = { current ->
@@ -68,10 +68,18 @@ fun AntSampleApp() {
             PageTransition(
                 destination = detail,
                 depth = { if (it == null) 0 else 1 },
-                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                modifier = Modifier.fillMaxSize(),
             ) { visibleDetail ->
+                if (visibleDetail == "SafeArea") {
+                    WebSafeAreaDemo(onBack = { detail = null })
+                    return@PageTransition
+                }
                 val demo = visibleDetail?.let(DemosByTitle::get)
-                Column(Modifier.fillMaxSize().background(theme.fillBase)) {
+                val page = SamplePage.valueOf(selected)
+                Column(
+                    Modifier.fillMaxSize().background(theme.fillBase).statusBarsPadding()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                ) {
                     NavBar(
                         title = demo?.title ?: page.title,
                         onBack = if (demo != null) ({ detail = null }) else null,
@@ -117,7 +125,7 @@ fun AntSampleApp() {
     }
 }
 
-/** Warms pages after the first frame and places only the selected page. */
+/** Measures one additional page per frame while placing only the selected page. */
 @Composable
 private fun SamplePages(active: SamplePage, content: @Composable (SamplePage) -> Unit) {
     val prepared = remember { mutableStateListOf(active) }
@@ -142,7 +150,11 @@ private fun SamplePages(active: SamplePage, content: @Composable (SamplePage) ->
             }
         },
     ) { measurables, constraints ->
-        val selected = measurables[composed.indexOf(active)].measure(constraints)
+        val selectedIndex = composed.indexOf(active)
+        val selected = measurables[selectedIndex].measure(constraints)
+        measurables.forEachIndexed { index, page ->
+            if (index != selectedIndex) page.measure(constraints)
+        }
         layout(selected.width, selected.height) {
             selected.placeRelative(0, 0)
         }
@@ -179,6 +191,7 @@ private fun HomePage(query: String, onQuery: (String) -> Unit, captions: Boolean
     ) {
         item(key = "search") {
             SearchBar(
+                modifier = Modifier.background(theme.fillBase),
                 value = query,
                 placeholder = "Find a component",
                 onChange = onQuery,
@@ -240,7 +253,12 @@ private fun IconsPage() {
     var query by rememberSaveable { mutableStateOf("") }
     val icons = remember(query) { SampleIcons.filter { it.name.contains(query.trim(), ignoreCase = true) } }
     Column(Modifier.fillMaxSize().background(theme.fillBody)) {
-        SearchBar(value = query, placeholder = "Find an icon", onChange = { query = it })
+        SearchBar(
+            modifier = Modifier.background(theme.fillBase),
+            value = query,
+            placeholder = "Find an icon",
+            onChange = { query = it },
+        )
         WhiteSpace()
         if (icons.isEmpty()) {
             Result(title = "No icons found")

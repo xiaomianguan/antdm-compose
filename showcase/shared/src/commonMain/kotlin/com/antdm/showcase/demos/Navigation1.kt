@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -153,51 +152,5 @@ private fun DynamicCollapseContent() {
     Box(Modifier.animateContentSize()) {
         if (finished) Result(title = "处理成功", status = ResultStatus.Success)
         else DotLoading(Modifier.semantics { contentDescription = "加载中" })
-    }
-}
-
-@Composable
-fun StepsDemo() {
-    val basic = listOf("Finished", "In Progress", "Waiting").map { Step(it, "This is description") }
-    val statuses = listOf(
-        basic[0].copy(status = StepStatus.Finish),
-        basic[1].copy(status = StepStatus.Process),
-        basic[2].copy(status = StepStatus.Error),
-        basic[2].copy(status = StepStatus.Wait),
-    )
-    val slots = basic.map { step ->
-        step.copy(titleSlot = { Text("title:${step.title}") }, descriptionSlot = { Text("desc:${step.description}") })
-    }
-    val custom = basic.mapIndexed { index, step ->
-        step.copy(
-            title = listOf("Finished", "Progress", "Wait")[index],
-            status = listOf(StepStatus.Finish, StepStatus.Process, StepStatus.Wait)[index],
-        )
-    }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        WingBlank(modifier = Modifier.padding(top = 60.dp)) {
-            Steps(slots.map { it.copy(descriptionSlot = null, description = null) }, current = 1,
-                size = StepsSize.Small, direction = StepsDirection.Horizontal)
-        }
-        WingBlank(modifier = Modifier.padding(top = 60.dp)) {
-            Steps(slots, current = 1, size = StepsSize.Small)
-        }
-        WingBlank {
-            Steps(statuses, size = StepsSize.Small)
-            Steps(basic, current = 1)
-            Steps(statuses)
-            Steps(custom.dropLast(1) + custom.last().copy(icon = {
-                Icon("down", size = 20.sp, color = Color.White)
-            }), current = 1)
-            Steps(custom.map { step ->
-                step.copy(renderIcon = { state ->
-                    when {
-                        state.starting -> Icon("home")
-                        state.waiting -> Icon("user")
-                        state.error -> Icon("star")
-                    }
-                })
-            }, current = 1)
-        }
     }
 }

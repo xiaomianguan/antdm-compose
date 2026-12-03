@@ -4,53 +4,79 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 
-/** Two or more dependent columns. Branch selection clears its previous descendants. */
+/** Dependent columns with a fixed depth. Selecting a branch clears its previous descendants. */
 @Composable
 fun <T : Any> TreeSelect(
     options: kotlin.collections.List<PickerOption<T>>,
     modifier: Modifier = Modifier,
     value: kotlin.collections.List<T>? = null,
     defaultValue: kotlin.collections.List<T> = emptyList(),
+    onChangeWithOptions: ((kotlin.collections.List<T>, kotlin.collections.List<PickerOption<T>>) -> Unit)? = null,
     onChange: (kotlin.collections.List<T>) -> Unit = {},
 ) {
     var inner by remember { mutableStateOf(defaultValue) }
     val selection = value ?: inner
     val theme = AntTheme.current
-    val columns = buildList {
-        var next = options
-        while (next.isNotEmpty()) {
-            val current = next.firstOrNull { it.value == selection.getOrNull(size) }
-            add(next)
-            next = current?.children.orEmpty()
-        }
+    val depth = remember(options) { treeDepth(options) }
+    val path = mutableListOf<PickerOption<T>>()
+    var choices = options
+    val columns = List(depth) { index ->
+        val column = choices
+        val selected = column.firstOrNull { it.value == selection.getOrNull(index) }
+        if (selected != null) path.add(selected)
+        choices = selected?.children.orEmpty()
+        column
     }
-    Row(modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+    Row(modifier.fillMaxWidth().heightIn(max = 300.dp).background(Color.White)) {
         columns.forEachIndexed { index, column ->
-            Column(Modifier.weight(1f).fillMaxHeight().background(theme.fillBase).verticalScroll(rememberScrollState())) {
-                column.forEach { option ->
-                    ListItem(
-                        arrow = if (option.children.isEmpty()) null else ListArrow.Horizontal,
-                        backgroundColor = if (option.value == selection.getOrNull(index)) theme.fillSelection else theme.fillBase,
-                        onPress = {
-                            val next = selection.take(index) + option.value
-                            if (value == null) inner = next
-                            onChange(next)
-                        },
-                    ) { Text(option.label) }
+            val weight = if (depth == 2 && index == 1) 2f else 1f
+            val surface = if (index < 2) theme.fillGrey else Color.White
+            LazyColumn(Modifier.weight(weight).fillMaxHeight().background(surface)) {
+                items(column, key = { it.value }) { option ->
+                    val selected = option.value == path.getOrNull(index)?.value
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                            .background(if (selected) Color.White else surface)
+                            .selectable(selected = selected, role = Role.RadioButton) {
+                                if (!selected) {
+                                    val nextPath = path.take(index) + option
+                                    val next = nextPath.map { it.value }
+                                    if (value == null) inner = next
+                                    onChange(next)
+                                    onChangeWithOptions?.invoke(next, nextPath)
+                                }
+                            }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            option.label,
+                            style = TextStyle(
+                                fontSize = 13.sp,
+                                color = if (selected) theme.brandPrimary else theme.colorTextBase,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            ),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private fun <T> treeDepth(options: kotlin.collections.List<PickerOption<T>>): Int =
+    options.maxOfOrNull { 1 + treeDepth(it.children) } ?: 0
 
 /** A cascading selector that keeps its current level visible as dependent choices load. */
 @Composable

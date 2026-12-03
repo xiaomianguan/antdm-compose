@@ -7,12 +7,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,9 +55,14 @@ data class SelectorStyle(
     val checkedBackground: Color? = null,
     val textColor: Color? = null,
     val checkedTextColor: Color? = null,
+    val horizontalGap: Dp? = null,
+    val verticalGap: Dp? = null,
 )
 
-/** A single- or multiple-selection group with optional equal-width columns. */
+/**
+ * A single- or multiple-selection group with optional equal-width columns.
+ * [onChangeWithOptions] receives the selected options in their original display order.
+ */
 @Composable
 fun <T : Any> Selector(
     options: kotlin.collections.List<SelectorOption<T>>,
@@ -68,6 +74,7 @@ fun <T : Any> Selector(
     columns: Int? = null,
     showCheckMark: Boolean = true,
     style: SelectorStyle = SelectorStyle(),
+    onChangeWithOptions: ((kotlin.collections.List<T>, kotlin.collections.List<SelectorOption<T>>) -> Unit)? = null,
     onChange: (kotlin.collections.List<T>) -> Unit = {},
 ) {
     var selection by remember { mutableStateOf(defaultValue) }
@@ -84,6 +91,7 @@ fun <T : Any> Selector(
             }
             if (value == null) selection = next
             onChange(next)
+            onChangeWithOptions?.invoke(next, options.filter { it.value in next })
         }
     }
 
@@ -92,12 +100,15 @@ fun <T : Any> Selector(
             options.forEach { item(it, Modifier) }
         }
     } else {
-        val columnCount = columns.coerceAtMost(options.size.coerceAtLeast(1))
-        Column(group.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.chunked(columnCount).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { item(it, Modifier.weight(1f)) }
-                    repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
+        val horizontal = style.horizontalGap ?: 8.dp
+        val vertical = style.verticalGap ?: 8.dp
+        BoxWithConstraints(group.fillMaxWidth()) {
+            val width = ((maxWidth - horizontal * (columns - 1)) / columns).coerceAtLeast(0.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(vertical)) {
+                options.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(horizontal)) {
+                        row.forEach { item(it, Modifier.width(width)) }
+                    }
                 }
             }
         }
@@ -134,7 +145,7 @@ private fun SelectorTile(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.padding(style.padding), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(border?.width ?: 0.dp).padding(style.padding), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 option.label,
                 style = TextStyle(
@@ -143,7 +154,8 @@ private fun SelectorTile(
                 ),
             )
             option.description?.let {
-                Text(it, style = TextStyle(color = theme.colorTextCaption, textAlign = TextAlign.Center))
+                Text(it, style = TextStyle(color = theme.colorTextCaption, fontSize = 13.sp, lineHeight = 18.2.sp, textAlign = TextAlign.Center,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
             }
         }
         if (active && showCheckMark) {

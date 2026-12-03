@@ -11,10 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 enum class SpaceAlign { Start, Center, End, Baseline }
 enum class SpaceJustify { Start, Center, End, Between, Around, Evenly, Stretch }
@@ -47,17 +50,17 @@ fun Space(
         SpaceJustify.Start, SpaceJustify.Stretch -> Arrangement.spacedBy(horizontalGap, Alignment.Start)
         SpaceJustify.Center -> Arrangement.spacedBy(horizontalGap, Alignment.CenterHorizontally)
         SpaceJustify.End -> Arrangement.spacedBy(horizontalGap, Alignment.End)
-        SpaceJustify.Between -> Arrangement.SpaceBetween
-        SpaceJustify.Around -> Arrangement.SpaceAround
-        SpaceJustify.Evenly -> Arrangement.SpaceEvenly
+        SpaceJustify.Between -> DistributedSpace(horizontalGap, justify)
+        SpaceJustify.Around -> DistributedSpace(horizontalGap, justify)
+        SpaceJustify.Evenly -> DistributedSpace(horizontalGap, justify)
     }
     val verticalArrangement: Arrangement.Vertical = when (justify) {
         SpaceJustify.Start, SpaceJustify.Stretch -> Arrangement.spacedBy(verticalGap, Alignment.Top)
         SpaceJustify.Center -> Arrangement.spacedBy(verticalGap, Alignment.CenterVertically)
         SpaceJustify.End -> Arrangement.spacedBy(verticalGap, Alignment.Bottom)
-        SpaceJustify.Between -> Arrangement.SpaceBetween
-        SpaceJustify.Around -> Arrangement.SpaceAround
-        SpaceJustify.Evenly -> Arrangement.SpaceEvenly
+        SpaceJustify.Between -> DistributedSpace(verticalGap, justify)
+        SpaceJustify.Around -> DistributedSpace(verticalGap, justify)
+        SpaceJustify.Evenly -> DistributedSpace(verticalGap, justify)
     }
     when {
         vertical -> Column(layout, verticalArrangement = verticalArrangement, horizontalAlignment = horizontalAlignment) { content() }
@@ -88,5 +91,36 @@ fun Space(
             }
         }
         else -> Row(layout, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
+    }
+}
+
+private class DistributedSpace(
+    override val spacing: Dp,
+    private val justify: SpaceJustify,
+) : Arrangement.Horizontal, Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) =
+        position(totalSize, sizes, false, outPositions, spacing.roundToPx())
+
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) =
+        position(totalSize, sizes, layoutDirection == LayoutDirection.Rtl, outPositions, spacing.roundToPx())
+
+    private fun position(total: Int, sizes: IntArray, rtl: Boolean, offsets: IntArray, gap: Int) {
+        if (sizes.isEmpty()) return
+        val free = (total - sizes.sum() - gap * (sizes.size - 1)).coerceAtLeast(0)
+        val additionalGap = when (justify) {
+            SpaceJustify.Between -> if (sizes.size == 1) 0f else free.toFloat() / (sizes.size - 1)
+            SpaceJustify.Around -> free.toFloat() / sizes.size
+            else -> free.toFloat() / (sizes.size + 1)
+        }
+        var position = when (justify) {
+            SpaceJustify.Between -> 0f
+            SpaceJustify.Around -> additionalGap / 2f
+            else -> additionalGap
+        }
+        sizes.forEachIndexed { index, size ->
+            val start = position.roundToInt()
+            offsets[index] = if (rtl) total - start - size else start
+            position += size + gap + additionalGap
+        }
     }
 }

@@ -33,9 +33,15 @@ import androidx.compose.ui.zIndex
  */
 @Stable
 class PortalHostState {
-    internal class Entry(val key: Int, content: @Composable () -> Unit, context: CompositionLocalContext?) {
+    internal class Entry(
+        val key: Int,
+        content: @Composable () -> Unit,
+        context: CompositionLocalContext?,
+        layer: Float,
+    ) {
         var content by mutableStateOf(content)
         var context by mutableStateOf(context)
+        var layer by mutableStateOf(layer)
     }
 
     internal val entries = mutableStateListOf<Entry>()
@@ -44,9 +50,9 @@ class PortalHostState {
     /** Mounts [content] above everything; returns the key needed by [remove]. */
     fun add(content: @Composable () -> Unit): Int = mount(content, null)
 
-    internal fun mount(content: @Composable () -> Unit, context: CompositionLocalContext?): Int {
+    internal fun mount(content: @Composable () -> Unit, context: CompositionLocalContext?, layer: Float = 1000f): Int {
         val k = Portal.allocateKey()
-        entries.add(Entry(k, content, context))
+        entries.add(Entry(k, content, context, layer))
         return k
     }
 
@@ -54,8 +60,12 @@ class PortalHostState {
         entries.firstOrNull { it.key == key }?.content = content
     }
 
-    internal fun update(key: Int, content: @Composable () -> Unit, context: CompositionLocalContext?) {
-        entries.firstOrNull { it.key == key }?.let { it.content = content; it.context = context }
+    internal fun update(key: Int, content: @Composable () -> Unit, context: CompositionLocalContext?, layer: Float) {
+        entries.firstOrNull { it.key == key }?.let { entry ->
+            entry.content = content
+            entry.context = context
+            entry.layer = layer
+        }
     }
 
     fun remove(key: Int) {
@@ -125,9 +135,9 @@ fun PortalHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
                 },
         ) {
             Box(Modifier.fillMaxSize()) { content() }
-            state.entries.forEachIndexed { index, entry ->
+            state.entries.forEach { entry ->
                 key(entry.key) {
-                    Box(Modifier.fillMaxSize().zIndex(1000f + index)) {
+                    Box(Modifier.fillMaxSize().zIndex(entry.layer)) {
                         val ctx = entry.context
                         if (ctx != null) {
                             CompositionLocalProvider(ctx) { entry.content() }
@@ -146,7 +156,10 @@ fun PortalHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
  * the composition. Composition locals (theme, locale, …) of the call site are preserved.
  */
 @Composable
-fun Portal(content: @Composable () -> Unit) {
+fun Portal(content: @Composable () -> Unit) = LayeredPortal(1000f, content)
+
+@Composable
+internal fun LayeredPortal(layer: Float, content: @Composable () -> Unit) {
     val host = LocalPortalHost.current ?: error(
         "Looks like you forgot to wrap your root component with `AntProvider` from antd-mobile compose.",
     )
@@ -155,8 +168,8 @@ fun Portal(content: @Composable () -> Unit) {
     val holder = remember { arrayOf(-1) }
     val stable: @Composable () -> Unit = remember { { latest() } }
     DisposableEffect(host) {
-        holder[0] = host.mount(stable, context)
+        holder[0] = host.mount(stable, context, layer)
         onDispose { host.remove(holder[0]) }
     }
-    SideEffect { if (holder[0] >= 0) host.update(holder[0], stable, context) }
+    SideEffect { if (holder[0] >= 0) host.update(holder[0], stable, context, layer) }
 }
