@@ -152,6 +152,8 @@ Form also includes the normalization and contact-array fixtures. On A015, the da
 
 Form also includes the four required-mark treatments, card grouping and the composed phone-field fixture. On A015, the marker group showed one asterisk and the localized required and optional text. The card groups and auxiliary label rendered, and the composed phone field showed the required-value error and opened its prefix picker. Both Android apps built and desktop compiled. Paired visuals remain open.
 
+The complex Form fixture now includes dependent checkbox rendering, an imperative field update and reset, date selection and clearing, and warning-only validation. On A015, changing the checkbox updated its dependent field, a disabled choice left the value unchanged, reset cleared the imperative value, and an invalid email format warned while allowing submission. Both Android apps built and desktop compiled. Paired visuals remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

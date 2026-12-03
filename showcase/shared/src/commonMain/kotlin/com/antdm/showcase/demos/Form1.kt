@@ -346,7 +346,7 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
-    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义")
+    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义", "联动")
     var current by remember { mutableStateOf(examples[0]) }
     Column(Modifier.fillMaxSize().imePadding()) {
         examples.chunked(5).forEach { row ->
@@ -363,7 +363,8 @@ fun FormDemo() {
                 examples[5] -> ContactArrayFormExample()
                 examples[6] -> RequiredMarksFormExample()
                 examples[7] -> GroupedCardFormExample()
-                else -> CustomFieldFormExample()
+                examples[8] -> CustomFieldFormExample()
+                else -> LinkedFormExample()
             }
         }
     }
@@ -587,6 +588,77 @@ private fun CustomFieldFormExample() {
         }
         Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
             block = true, onPress = state::submit)
+    }
+}
+
+@Composable
+private fun LinkedFormExample() {
+    val complex = rememberFormState(mapOf("b" to emptySet<String>()))
+    val imperative = rememberFormState()
+    val warning = rememberFormState()
+    LaunchedEffect(imperative) { imperative.setFieldsValue(mapOf("a" to "antd mobile", "b" to setOf("2"))) }
+
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Form(state = complex, renderHeader = "复杂逻辑", onFinish = { println(it) }) {
+            FormItem(name = "a", label = "字段A") {
+                Input(value = it.value as? String ?: "", onChangeText = it::change, placeholder = "请输入")
+            }
+            FormItem(name = "b", label = "字段B", required = true) { field ->
+                FormChoiceGroup(field, disableThird = true)
+            }
+            FormSubscribe(setOf("b")) { values ->
+                val selected = (values["b"] as? Set<*>).orEmpty()
+                FormItem(label = "表单联动-字段B") {
+                    Text(selected.joinToString(",", "[", "]") { "\"$it\"" })
+                }
+            }
+            FormItem(name = "birthday", label = "带清除图标的时间选择器") { field ->
+                val date = field.value as? LocalDateTime
+                DatePicker(value = date, onOk = field::change) { value, open ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(value, Modifier.weight(1f).clickable(onClick = open))
+                        if (date != null) {
+                            Icon(MobileIcon.CloseCircleFill, Modifier.semantics { contentDescription = "清除日期" }
+                                .clickable { field.change(null) }.padding(4.dp), size = 14.sp,
+                                color = AntTheme.current.colorIconBase)
+                        } else Icon(MobileIcon.RightOutline, Modifier.clickable(onClick = open), size = 14.sp)
+                    }
+                }
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = complex::submit)
+
+        Form(state = imperative, renderHeader = "表单方法调用") {
+            FormItem(name = "a", label = "字段A", rules = listOf(FormRule(required = true, message = "字段A不能为空"))) {
+                Input(value = it.value as? String ?: "", onChangeText = it::change, placeholder = "请输入字段A")
+            }
+            FormItem(name = "b", label = "字段B", required = true) { field -> FormChoiceGroup(field) }
+        }
+        Button("重置", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = { imperative.resetFields() })
+
+        Form(state = warning, renderHeader = "非阻塞校验", onFinish = { println("Warning-only form submitted") }) {
+            FormItem(name = "email", label = "邮箱", rules = listOf(
+                FormRule(required = true),
+                FormRule(minLength = 6),
+                FormRule(pattern = Regex("^[^@ ]+@[^@ ]+\\.[^@ ]+$"), warningOnly = true, message = "请输入正确的邮箱格式"),
+            )) {
+                Input(value = it.value as? String ?: "", onChangeText = it::change, placeholder = "请输入邮箱")
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = warning::submit)
+    }
+}
+
+@Composable
+private fun FormChoiceGroup(field: FormField, disableThird: Boolean = false) {
+    val selected = (field.value as? Set<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
+    CheckboxGroup(value = selected, onChange = field::change) {
+        Space(vertical = true) {
+            for (value in listOf("1", "2", "3")) Item(value, "选项$value", disabled = disableThird && value == "3")
+        }
     }
 }
 
