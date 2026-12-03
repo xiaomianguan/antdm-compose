@@ -15,6 +15,7 @@ data class DateLabels(
     val second: String,
     val am: String,
     val pm: String,
+    val tillNow: String = "Till Now",
 )
 
 @Immutable

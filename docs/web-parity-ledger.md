@@ -162,6 +162,8 @@ CenterPopup now has its own initially open example, viewport-relative width, and
 
 DatePickerView adds quarter wheels, the 500dp height fixture, the three filtered wheel fixtures, and the split date and AM/PM layout. On A015, the custom height example rendered, selecting a quarter moved the wheel, and both AM/PM options appeared. Both Android apps built and desktop compiled. Paired visuals and the Till Now option remain open.
 
+DatePicker and DatePickerView now support the localized Till Now option, which keeps the year wheel in place and clears the dependent wheels. Picker uses the upstream 240dp height, graduated masks and 6dp label padding, and exposes the selected item to Android accessibility. On A015, choosing Till Now cleared the dependent wheels, confirming and reopening preserved the choice, and choosing a year restored the date wheels. Both Android apps built and desktop compiled. Paired visuals remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

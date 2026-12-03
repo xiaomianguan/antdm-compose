@@ -118,7 +118,9 @@ private fun districtOption(json: JsonObject): PickerOption<String> = PickerOptio
 @Composable
 fun DatePickerDemo() {
     var selected by remember { mutableStateOf<LocalDateTime?>(null) }
-    List {
+    val now = remember { currentLocalDateTime() }
+    var tillNowVisible by remember { mutableStateOf(false) }
+    Column {
         DatePicker(
             value = selected,
             minDate = LocalDateTime(2015, 8, 6, 0, 0),
@@ -126,6 +128,18 @@ fun DatePickerDemo() {
             onChange = { selected = it },
         ) { extra, open ->
             ListItem("Select Date", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+        }
+        WebExampleBlock("至今") {
+            Button("选择", onPress = { tillNowVisible = true })
+            DatePicker(
+                defaultValue = now,
+                maxDate = now,
+                visible = tillNowVisible,
+                title = "时间选择",
+                tillNow = true,
+                onVisibleChange = { tillNowVisible = it },
+                onTillNowChange = { Toast.show("Till Now: $it") },
+            )
         }
     }
 }
@@ -169,6 +183,9 @@ fun DatePickerViewDemo() {
                     }
                 },
             )
+        }
+        WebExampleBlock("至今", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, maxDate = now, tillNow = true)
         }
         WebExampleBlock("过滤时间", contentPadding = 0.dp) {
             DatePickerView(defaultValue = now, precision = DatePrecision.Hour, filter = { field, number, candidate ->

@@ -26,10 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.antdm.compose.internal.hairlineWidth
@@ -54,6 +58,7 @@ sealed interface PickerData<T> {
 }
 
 internal class DependentPickerData<T>(
+    val preserveColumnCount: Boolean = false,
     val options: (prefix: kotlin.collections.List<T>) -> kotlin.collections.List<PickerOption<T>>,
 ) : PickerData<T>
 
@@ -74,6 +79,9 @@ private fun <T> PickerData<T>.resolve(values: kotlin.collections.List<T>, cols: 
                 add(column)
                 val requested = values.getOrNull(prefix.size)
                 prefix.add((column.firstOrNull { it.value == requested } ?: column.first()).value)
+            }
+            if (preserveColumnCount && isNotEmpty()) {
+                repeat(cols - size) { add(emptyList()) }
             }
         }
         is PickerData.Cascading -> buildList {
@@ -253,7 +261,7 @@ private fun <T> PickerWheels(
     val line = hairlineWidth()
     val haptics = LocalAntHaptics.current
     val height = itemHeight.coerceAtLeast(1.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().height(height * 7).background(theme.fillBase)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(240.dp).background(theme.fillBase)) {
         if (loading ?: selection.columns.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (loadingContent != null) loadingContent() else ActivityIndicator()
@@ -279,12 +287,16 @@ private fun <T> PickerWheels(
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     if (renderMask != null) renderMask(true)
-                    else Box(Modifier.fillMaxSize().background(theme.fillBase.copy(alpha = 0.8f)))
+                    else Box(Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(theme.fillBase, theme.fillBase.copy(alpha = 0.6f))),
+                    ))
                 }
                 Box(Modifier.fillMaxWidth().height(height).sideBorders(theme.borderColorThin, top = line, bottom = line))
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     if (renderMask != null) renderMask(false)
-                    else Box(Modifier.fillMaxSize().background(theme.fillBase.copy(alpha = 0.8f)))
+                    else Box(Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(theme.fillBase.copy(alpha = 0.6f), theme.fillBase)),
+                    ))
                 }
             }
         }
@@ -329,13 +341,21 @@ private fun <T> PickerWheel(
     ) { page ->
         val item = items[page]
         Box(
-            Modifier.fillMaxSize().clickable { scope.launch { pager.animateScrollToPage(page) } }.padding(horizontal = theme.hSpacingSm),
+            Modifier.fillMaxSize()
+                .clickable { scope.launch { pager.animateScrollToPage(page) } }
+                .semantics { this.selected = item == selected }
+                .padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (renderLabel != null) renderLabel(item, page)
             else {
                 val base = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeCaption, textAlign = TextAlign.Center).merge(itemStyle)
-                Text(item.label, style = if (item == selected) base.merge(activeStyle) else base, maxLines = numberOfLines.coerceAtLeast(1))
+                Text(
+                    item.label,
+                    style = if (item == selected) base.merge(activeStyle) else base,
+                    maxLines = numberOfLines.coerceAtLeast(1),
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

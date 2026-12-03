@@ -26,8 +26,16 @@ enum class DatePrecision { Year, Month, Day, Hour, Minute, Second, Week, WeekDay
 private val DateFields = listOf(DatePrecision.Year, DatePrecision.Month, DatePrecision.Day, DatePrecision.Hour, DatePrecision.Minute, DatePrecision.Second)
 private val QuarterFields = listOf(DatePrecision.Year, DatePrecision.Quarter)
 private val WeekFields = listOf(DatePrecision.Year, DatePrecision.Week, DatePrecision.WeekDay)
-private val DefaultMinimum = LocalDateTime(2000, 1, 1, 0, 0)
-private val DefaultMaximum = LocalDateTime(2030, 1, 1, 0, 0)
+private val DefaultBounds by lazy {
+    val now = currentLocalDateTime()
+    fun yearOffset(offset: Int): LocalDateTime {
+        val year = now.year + offset
+        val month = now.month.ordinal + 1
+        return LocalDateTime(LocalDate(year, month, minOf(now.day, daysInMonth(year, month))), now.time)
+    }
+    yearOffset(-10) to yearOffset(10)
+}
+private const val TillNowValue = Int.MIN_VALUE
 
 typealias DatePickerFilter = (field: DatePrecision, number: Int, candidate: LocalDateTime) -> Boolean
 
@@ -38,28 +46,35 @@ fun DatePickerView(
     value: LocalDateTime? = null,
     defaultValue: LocalDateTime? = null,
     precision: DatePrecision = DatePrecision.Day,
-    minDate: LocalDateTime = DefaultMinimum,
-    maxDate: LocalDateTime = DefaultMaximum,
+    minDate: LocalDateTime = DefaultBounds.first,
+    maxDate: LocalDateTime = DefaultBounds.second,
     itemHeight: Dp = AntTheme.current.pickerItemHeight,
     itemStyle: TextStyle = TextStyle.Default,
     labels: DateLabels = AntLocale.current.datePickerView,
     filter: DatePickerFilter? = null,
     renderLabel: (@Composable (DatePrecision, Int) -> Unit)? = null,
+    tillNow: Boolean = false,
+    tillNowSelected: Boolean? = null,
+    onTillNowChange: (Boolean) -> Unit = {},
     onChange: (LocalDateTime) -> Unit = {},
 ) {
-    val model = rememberDateModel(precision, minDate, maxDate, labels, filter)
+    val model = rememberDateModel(precision, minDate, maxDate, labels, filter, tillNow)
     var inner by remember { mutableStateOf(defaultValue ?: currentLocalDateTime()) }
+    var innerTillNow by remember { mutableStateOf(false) }
+    val selectedTillNow = tillNow && (tillNowSelected ?: innerTillNow)
     PickerView(
         data = model.data,
         modifier = modifier,
-        value = model.values(value ?: inner),
+        value = model.values(value ?: inner, selectedTillNow),
         cols = model.fields.size,
         itemHeight = itemHeight,
         itemStyle = itemStyle,
-        renderLabel = renderLabel?.let { render -> { item, _, column -> render(model.fields[column], item.value) } },
+        renderLabel = model.renderer(renderLabel),
     ) { selection ->
-        if (selection.values.size == model.fields.size) {
-            val next = model.date(selection.values)
+        model.selectionDate(selection.values)?.let { next ->
+            val selected = selection.values.first() == TillNowValue
+            if (tillNowSelected == null) innerTillNow = selected
+            if (selected != selectedTillNow) onTillNowChange(selected)
             if (value == null) inner = next
             onChange(next)
         }
@@ -72,8 +87,8 @@ fun DatePicker(
     value: LocalDateTime? = null,
     defaultValue: LocalDateTime? = null,
     precision: DatePrecision = DatePrecision.Day,
-    minDate: LocalDateTime = DefaultMinimum,
-    maxDate: LocalDateTime = DefaultMaximum,
+    minDate: LocalDateTime = DefaultBounds.first,
+    maxDate: LocalDateTime = DefaultBounds.second,
     visible: Boolean? = null,
     title: String? = null,
     okText: String? = null,
@@ -89,16 +104,21 @@ fun DatePicker(
     onChange: (LocalDateTime) -> Unit = {},
     onOk: (LocalDateTime) -> Unit = {},
     onDismiss: () -> Unit = {},
+    tillNow: Boolean = false,
+    tillNowSelected: Boolean? = null,
+    onTillNowChange: (Boolean) -> Unit = {},
     trigger: (@Composable (extra: String, open: () -> Unit) -> Unit)? = null,
 ) {
     val locale = AntLocale.current.datePicker
-    val model = rememberDateModel(precision, minDate, maxDate, locale.labels, filter)
+    val model = rememberDateModel(precision, minDate, maxDate, locale.labels, filter, tillNow)
     var inner by remember { mutableStateOf(defaultValue) }
+    var innerTillNow by remember { mutableStateOf(false) }
+    val selectedTillNow = tillNow && (tillNowSelected ?: innerTillNow)
     val committed = value ?: inner
     val now = remember { currentLocalDateTime() }
     Picker(
         data = model.data,
-        value = model.values(committed ?: now),
+        value = model.values(committed ?: now, selectedTillNow),
         cols = model.fields.size,
         visible = visible,
         title = title,
@@ -106,20 +126,26 @@ fun DatePicker(
         dismissText = dismissText ?: locale.dismissText,
         itemHeight = itemHeight,
         wheelModifier = wheelModifier,
-        renderLabel = renderLabel?.let { render -> { item, _, column -> render(model.fields[column], item.value) } },
+        renderLabel = model.renderer(renderLabel),
         onVisibleChange = onVisibleChange,
-        onPickerChange = { picked -> if (picked.values.size == model.fields.size) onPickerChange(model.date(picked.values)) },
+        onPickerChange = { picked -> model.selectionDate(picked.values)?.let(onPickerChange) },
         onChange = { picked ->
-            if (picked.values.size == model.fields.size) {
-                val date = model.date(picked.values)
+            model.selectionDate(picked.values)?.let { date ->
+                val selected = picked.values.first() == TillNowValue
+                if (tillNowSelected == null) innerTillNow = selected
+                if (selected != selectedTillNow) onTillNowChange(selected)
                 if (value == null) inner = date
                 onChange(date)
             }
         },
-        onOk = { picked -> if (picked.values.size == model.fields.size) onOk(model.date(picked.values)) },
+        onOk = { picked -> model.selectionDate(picked.values)?.let(onOk) },
         onDismiss = onDismiss,
         trigger = trigger?.let { render ->
-            { _, open -> render(committed?.coerceIn(minDate, maxDate)?.let(format) ?: extra ?: locale.extra, open) }
+            { _, open ->
+                val label = if (selectedTillNow) locale.labels.tillNow
+                    else committed?.coerceIn(minDate, maxDate)?.let(format) ?: extra ?: locale.extra
+                render(label, open)
+            }
         },
     )
 }
@@ -133,7 +159,10 @@ private fun rememberDateModel(
     maximum: LocalDateTime,
     labels: DateLabels,
     filter: DatePickerFilter?,
-) = remember(precision, minimum, maximum, labels, filter) { DateWheelModel(precision, minimum, maximum, labels, filter) }
+    tillNow: Boolean,
+) = remember(precision, minimum, maximum, labels, filter, tillNow) {
+    DateWheelModel(precision, minimum, maximum, labels, filter, tillNow)
+}
 
 private class DateWheelModel(
     precision: DatePrecision,
@@ -141,6 +170,7 @@ private class DateWheelModel(
     private val maximum: LocalDateTime,
     private val labels: DateLabels,
     private val filter: DatePickerFilter?,
+    private val tillNow: Boolean,
 ) {
     init {
         require(minimum <= maximum) { "Minimum date must be on or before the maximum date" }
@@ -156,7 +186,8 @@ private class DateWheelModel(
     private val minValues = values(minimum)
     private val maxValues = values(maximum)
 
-    val data: PickerData<Int> = DependentPickerData { prefix ->
+    val data: PickerData<Int> = DependentPickerData(preserveColumnCount = tillNow) { prefix ->
+        if (prefix.firstOrNull() == TillNowValue) return@DependentPickerData emptyList()
         val index = prefix.size
         val field = fields[index]
         val natural = when (field) {
@@ -171,13 +202,18 @@ private class DateWheelModel(
         }
         val lower = if (prefix == minValues.take(index)) maxOf(minValues[index], natural.first) else natural.first
         val upper = if (prefix == maxValues.take(index)) minOf(maxValues[index], natural.last) else natural.last
-        (lower..upper).mapNotNull { number ->
-            if (filter != null && !filter.invoke(field, number, date(prefix + number))) null
-            else PickerOption(label(field, number), number)
+        buildList {
+            (lower..upper).forEach { number ->
+                if (filter == null || filter.invoke(field, number, date(prefix + number))) {
+                    add(PickerOption(label(field, number), number))
+                }
+            }
+            if (index == 0 && tillNow) add(PickerOption(labels.tillNow, TillNowValue))
         }
     }
 
-    fun values(date: LocalDateTime): kotlin.collections.List<Int> {
+    fun values(date: LocalDateTime, selectedTillNow: Boolean = false): kotlin.collections.List<Int> {
+        if (selectedTillNow) return listOf(TillNowValue)
         val clamped = date.coerceIn(minimum, maximum)
         val all = if (usesWeeks) {
             val weekday = clamped.date.dayOfWeek.isoDayNumber
@@ -192,7 +228,20 @@ private class DateWheelModel(
         return all.take(fields.size)
     }
 
-    fun date(values: kotlin.collections.List<Int>): LocalDateTime {
+    fun selectionDate(values: kotlin.collections.List<Int>): LocalDateTime? = when {
+        values.firstOrNull() == TillNowValue -> currentLocalDateTime()
+        values.size == fields.size -> date(values)
+        else -> null
+    }
+
+    fun renderer(render: (@Composable (DatePrecision, Int) -> Unit)?):
+        (@Composable (PickerOption<Int>, Int, Int) -> Unit)? = render?.let {
+            { item, _, column ->
+                if (item.value == TillNowValue) Text(item.label) else render(fields[column], item.value)
+            }
+        }
+
+    private fun date(values: kotlin.collections.List<Int>): LocalDateTime {
         val year = values.first()
         if (usesWeeks) {
             val week = values.getOrElse(1) { 1 }
