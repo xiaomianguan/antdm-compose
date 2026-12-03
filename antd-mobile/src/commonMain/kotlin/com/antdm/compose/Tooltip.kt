@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -200,6 +202,96 @@ fun TooltipMenu(
             }
         }
     }
+}
+
+/** Anchored web-style popover with a composable body. */
+@Composable
+fun Popover(
+    modifier: Modifier = Modifier,
+    visible: Boolean? = null,
+    defaultVisible: Boolean = false,
+    placement: BubblePlacement = BubblePlacement.Top,
+    mode: TooltipMode = TooltipMode.Light,
+    onVisibleChange: (Boolean) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    content: @Composable () -> Unit,
+    trigger: @Composable (toggle: () -> Unit) -> Unit,
+) = PlainPopover(modifier, visible, defaultVisible, placement, mode, onVisibleChange, contentPadding, false, content, trigger)
+
+@Composable
+private fun PlainPopover(
+    modifier: Modifier,
+    visible: Boolean?,
+    defaultVisible: Boolean,
+    placement: BubblePlacement,
+    mode: TooltipMode,
+    onVisibleChange: (Boolean) -> Unit,
+    contentPadding: PaddingValues,
+    menu: Boolean,
+    content: @Composable () -> Unit,
+    trigger: @Composable (toggle: () -> Unit) -> Unit,
+) {
+    val theme = AntTheme.current
+    val dark = mode == TooltipMode.Dark
+    val surface = if (dark) Color.Black.copy(alpha = if (menu) 0.9f else 0.75f) else theme.fillBase
+    var inner by remember { mutableStateOf(defaultVisible) }
+    val shown = visible ?: inner
+    fun change(next: Boolean) {
+        if (visible == null) inner = next
+        if (shown != next) onVisibleChange(next)
+    }
+    Bubble(
+        modifier, shown, placement, surface, surface, arrowSize = 8.dp, radius = 8.dp,
+        elevation = if (dark) 0.dp else 12.dp, focusable = menu, animationDurationMillis = 0,
+        onDismiss = { change(false) }, trigger = { trigger { change(!shown) } },
+    ) {
+        Box(Modifier.widthIn(min = 32.dp).padding(contentPadding)) {
+            ProvideAntTextStyle(
+                TextStyle(fontSize = 15.sp, color = if (dark) Color.White else theme.colorTextBase),
+                content,
+            )
+        }
+    }
+}
+
+@Composable
+fun PopoverMenu(
+    actions: kotlin.collections.List<TooltipAction>,
+    modifier: Modifier = Modifier,
+    placement: BubblePlacement = BubblePlacement.Top,
+    mode: TooltipMode = TooltipMode.Light,
+    maxCount: Int = Int.MAX_VALUE,
+    onAction: (TooltipAction) -> Unit = {},
+    trigger: @Composable (toggle: () -> Unit) -> Unit,
+) {
+    var visible by remember { mutableStateOf(false) }
+    val theme = AntTheme.current
+    val divider = if (mode == TooltipMode.Dark) Color.White else theme.borderColorBase
+    val style = currentTextStyle(TextStyle(fontSize = 15.sp))
+    val rowHeight = with(LocalDensity.current) { (style.fontSize.toDp() * 1.4f) + 28.dp }
+    val limited = maxCount in 1 until actions.size
+    PlainPopover(modifier, visible, false, placement, mode, { visible = it }, PaddingValues(0.dp), true, {
+        Column(
+            Modifier.widthIn(min = 120.dp).width(IntrinsicSize.Max)
+                .then(if (limited) Modifier.heightIn(max = rowHeight * maxCount).verticalScroll(rememberScrollState()) else Modifier),
+        ) {
+            actions.forEachIndexed { index, action ->
+                Row(
+                    Modifier.fillMaxWidth().popoverItemPress(enabled = !action.disabled) {
+                        visible = false
+                        action.onPress()
+                        onAction(action)
+                    }.padding(start = 20.dp).alpha(if (action.disabled) 0.4f else 1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (action.icon != null) Box(Modifier.padding(end = 8.dp)) { action.icon.invoke() }
+                    Text(action.text, Modifier.weight(1f)
+                        .sideBorders(divider, top = if (index == 0) 0.dp else 1.dp)
+                        .padding(end = 20.dp, top = 14.dp, bottom = 14.dp))
+                }
+            }
+        }
+    }, trigger)
 }
 
 data class PopoverItem<T>(

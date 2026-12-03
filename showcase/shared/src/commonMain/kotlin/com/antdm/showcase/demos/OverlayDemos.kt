@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,7 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
+import com.antdm.compose.theme.AntTheme
+import com.antdm.showcase.resources.Res
+import com.antdm.showcase.resources.popover_reference
+import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.delay
 
 @Composable
@@ -123,50 +133,112 @@ fun DrawerDemo() {
 
 @Composable
 fun PopoverDemo() {
-    val items = (1..3).map { index ->
-        PopoverItem("option $index") { Text("option $index") }
-    } + listOf(
-        PopoverItem("disabled", disabled = true) { Text("disabled opt", style = TextStyle(color = Color(0xFFDDDDDD))) },
-        PopoverItem("button ct", modifier = Modifier.background(Color(0xFFEFEFF4))) { Text("关闭") },
-    )
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List {
-            repeat(8) {
-                var selected by remember { mutableStateOf("") }
-                ListItem(extra = {
-                    Popover(items, onSelect = { selected = it }) { toggle ->
-                        Text("菜单", Modifier.clickable(onClick = toggle).padding(horizontal = 6.dp))
+    val examples = listOf("基础", "菜单", "复选框", "关闭按钮")
+    var selected by remember { mutableStateOf(examples[0]) }
+    Column(Modifier.fillMaxSize()) {
+        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = selected, block = true,
+            onChange = { selected = it })
+        androidx.compose.runtime.key(selected) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                when (selected) {
+                    examples[0] -> WebPopoverBasics()
+                    examples[1] -> WebPopoverMenus()
+                    examples[2] -> WebExampleBlock("配合 Checkbox") {
+                        Popover(defaultVisible = true, placement = BubblePlacement.TopStart, content = { Text("Hello World") }) { toggle ->
+                            Checkbox(onChange = { toggle() }) {
+                                Row { Text("请确认"); Text("《服务协议》", style = TextStyle(color = AntTheme.current.brandPrimary)) }
+                            }
+                        }
                     }
-                }) { Text("选择了：$selected") }
+                    else -> WebExampleBlock("带关闭按钮") {
+                        WebClosablePopover(multiline = false)
+                        WebClosablePopover(multiline = true)
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun WebPopoverBasics() {
+    val placements = BubblePlacement.entries.filter { it != BubblePlacement.Auto }
+    var placement by remember { mutableStateOf(placements.first()) }
+    LaunchedEffect(Unit) {
+        var index = 0
+        while (true) {
+            delay(2000)
+            index = (index + 1) % placements.size
+            placement = placements[index]
+        }
+    }
+    WebExampleBlock("基础用法") {
+        Popover(defaultVisible = true, placement = BubblePlacement.Right, content = { Text("Hello World") }) {
+            Button("点我", onPress = it)
+        }
+    }
+    WebExampleBlock("深色气泡") {
+        Popover(visible = true, placement = BubblePlacement.BottomStart, mode = TooltipMode.Dark, content = { Text("Hello World") }) {
+            Button("点我", onPress = it)
+        }
+        Box(Modifier.height(52.dp))
+    }
+    WebExampleBlock("气泡位置") {
+        Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+            Popover(visible = true, placement = placement, content = { Text("Popover\nContent") }) {
+                Box(Modifier.size(100.dp).background(AntTheme.current.colorIconBase, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center) { Text(placement.label) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebPopoverMenus() {
+    val labels = listOf("扫一扫", "付钱/收钱", "乘车码", "智能助理")
+    val icons = listOf(MobileIcon.ScanningOutline, MobileIcon.HandPayCircleOutline,
+        MobileIcon.TransportQRcodeOutline, MobileIcon.AntOutline)
+    val groups = listOf("浅色气泡菜单", "深色气泡菜单", "无图标气泡菜单", "超过最大数量，隐藏滚动")
+    groups.forEachIndexed { index, title ->
+        WebExampleBlock(title) {
+            val actions = labels.mapIndexed { item, label ->
+                TooltipAction(label, icon = if (index == 2) null else ({
+                    Icon(icons[item], size = 20.sp, color = currentTextStyle().color)
+                }))
+            }
+            PopoverMenu(
+                actions, placement = if (index == 1) BubblePlacement.RightStart else BubblePlacement.BottomStart,
+                mode = if (index == 1) TooltipMode.Dark else TooltipMode.Light,
+                maxCount = if (index == 3) 2 else Int.MAX_VALUE,
+                onAction = { Toast.show("选择了 ${it.text}") },
+            ) { Button("点我", onPress = it) }
+        }
+    }
+}
+
+@Composable
+private fun WebClosablePopover(multiline: Boolean) {
+    var visible by remember { mutableStateOf(true) }
+    val text = if (multiline) "多行文字推荐关闭按钮\n竖直方向上居中" else "单行文字推荐关闭按钮居中"
+    Text(text.replace("\n", ""), style = TextStyle(color = AntTheme.current.colorTextCaption))
+    Box(Modifier.padding(top = 10.dp, bottom = 80.dp)) {
         Popover(
-            listOf(PopoverItem("test") { Text("自定义组件 x") }),
-            renderOverlay = { options ->
-                Column {
-                    Text("我是自定义组件title", Modifier.padding(start = 9.dp, end = 9.dp, top = 16.dp),
-                        style = TextStyle(color = Color(0xFF2B2B2B), fontWeight = FontWeight.Bold))
-                    options()
+            visible = visible, placement = BubblePlacement.BottomStart, mode = TooltipMode.Dark,
+            content = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.Image(painterResource(Res.drawable.popover_reference), null,
+                        Modifier.padding(end = 12.dp).size(36.dp))
+                    Text(text)
+                    Icon(
+                        MobileIcon.CloseOutline,
+                        Modifier.padding(start = 8.dp)
+                            .then(if (multiline) Modifier.align(Alignment.Top) else Modifier)
+                            .semantics { contentDescription = "关闭气泡" }.clickable { visible = false },
+                        size = 18.sp, color = Color.White.copy(alpha = 0.6f),
+                    )
                 }
             },
-        ) { toggle -> Text("自定义组件", Modifier.clickable(onClick = toggle).padding(16.dp)) }
-        Popover(
-            items,
-            animationDurationMillis = 200,
-            easing = androidx.compose.animation.core.Easing { fraction -> fraction * fraction },
-            exitEasing = androidx.compose.animation.core.Easing { fraction -> if (fraction > 0f) 1f else 0f },
-        ) { toggle ->
-            Text("自定义动画", Modifier.clickable(onClick = toggle).padding(16.dp))
-        }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("如果你设置了 placement 属性请确保你的内容够位置显示，默认是 auto 自动计算位置",
-                Modifier.padding(16.dp), style = TextStyle(color = Color.Red))
-            listOf(BubblePlacement.Left, BubblePlacement.Right, BubblePlacement.Top, BubblePlacement.Bottom).forEach { placement ->
-                Popover(listOf(PopoverItem(placement.label) { Text("自定义组件 ${placement.label}") }), placement = placement) { toggle ->
-                    Text(placement.label, Modifier.clickable(onClick = toggle).padding(16.dp))
-                }
-            }
-        }
+        ) { Button("点我", onPress = { visible = !visible }) }
     }
 }
 

@@ -117,3 +117,6 @@ SOFTWARE.
 The WaterMark showcase uses a rasterized copy of the Ant Group
 logo from the upstream WaterMark image example.
 https://gw.alipayobjects.com/zos/bmw-prod/59a18171-ae17-4fc5-93a0-2645f64a3aca.svg
+
+The Popover showcase uses a rasterized image from the upstream closable
+Popover example at https://gw.alipayobjects.com/zos/bmw-prod/ec7a239e-a880-4acd-8563-53047b1d7e84.svg.

@@ -136,6 +136,8 @@ ImageUploader now presents all nine upstream fixtures and drives them with a pla
 
 PullToRefresh now exposes a configurable head height, completion delay, disabled state, and content for all four phases. The header uses the upstream rubber-band response, collapses after errors, and preserves the child viewport while moving it. The showcase includes the basic, custom status, failure, and nested tab cases. A015 verified that a short pull does not refresh, successful pulls update the lists, failure returns to the idle view, and the nested tab view refreshes. Both Android apps built and desktop compiled. Paired visuals and phase timing remain open.
 
+Popover now presents the four upstream demo groups, including the timed twelve-placement preview, light and dark menus, iconless actions, a two-row scroll limit, checkbox interaction, and closable image bubbles. On A015, choosing an action produced the expected toast and the capped menu scrolled to its last item. A screenshot scan showed one closable bubble disappearing while the other kept its dark surface. Both Android apps built and desktop compiled. Paired visuals and full placement verification remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
