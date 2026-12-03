@@ -747,13 +747,62 @@ internal fun WebIndexBarDemo() {
 }
 
 @Composable internal fun WebPullToRefreshDemo() {
-    var revision by remember { mutableIntStateOf(1) }
-    PullToRefresh(
-        onRefresh = { delay(650); revision++ },
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        LazyColumn {
-            items((1..25).toList()) { item -> ListItem("List $revision · Item $item") }
+    val options = listOf("基础", "自定义文案", "刷新失败", "嵌套滚动")
+    var mode by remember { mutableIntStateOf(0) }
+    val theme = AntTheme.current
+    Column(Modifier.fillMaxSize()) {
+        Segmented(options.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = options[mode], block = true,
+            onChange = { mode = options.indexOf(it) })
+        key(mode) {
+            var revision by remember { mutableIntStateOf(0) }
+            val words = remember { listOf("lorem", "ipsum", "dolor", "consectetur", "adipiscing", "vitae", "molestie", "rhoncus",
+                "consequat", "finibus", "tincidunt", "venenatis", "porta", "rutrum", "egestas", "pellentesque", "vestibulum", "dignissim") }
+            fun word(index: Int) = words[(index + revision) % words.size]
+            var rows by remember { mutableStateOf(words) }
+            val style = PullRefreshStyle(renderStatus = if (mode == 1) ({ status ->
+                Text(when (status) {
+                    PullRefreshStatus.Pulling -> "用力拉"
+                    PullRefreshStatus.CanRelease -> "松开吧"
+                    PullRefreshStatus.Refreshing -> "玩命加载中..."
+                    PullRefreshStatus.Complete -> "好啦"
+                }, style = TextStyle(color = theme.colorTextCaption))
+            }) else null)
+            PullToRefresh(
+                onRefresh = {
+                    delay(1000)
+                    if (mode == 2) {
+                        Toast.show(ToastOptions(content = "刷新失败", iconType = ToastType.Fail))
+                        throw IllegalStateException("Refresh failed")
+                    }
+                    revision++
+                    if (mode == 0 || mode == 1) rows = List(18) { word(it) } + rows
+                },
+                modifier = Modifier.weight(1f),
+                style = style,
+            ) {
+                when (mode) {
+                    2 -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val viewport = maxHeight
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Box(Modifier.fillMaxWidth().height(viewport), contentAlignment = Alignment.Center) {
+                                Text("下拉刷新一下试试", style = TextStyle(color = theme.colorTextCaption))
+                            }
+                        }
+                    }
+                    3 -> Column(Modifier.fillMaxSize()) {
+                        List(renderHeader = "头部的一些内容", mode = ListMode.Card) {
+                            repeat(3) { ListItem(word(it)) }
+                        }
+                        TabsStrip(listOf(Tab("面板 A"), Tab("面板 B")), Modifier.padding(top = 12.dp))
+                        LazyColumn(Modifier.weight(1f)) {
+                            items(20) { index -> ListItem(word(index + 3)) }
+                        }
+                    }
+                    else -> LazyColumn {
+                        items(rows) { word -> ListItem(word) }
+                    }
+                }
+            }
         }
     }
 }

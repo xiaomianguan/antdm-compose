@@ -134,6 +134,8 @@ ImageViewer now has controlled and imperative entry points, tap dismissal, a tim
 
 ImageUploader now presents all nine upstream fixtures and drives them with a platform file or photo picker. It includes a real size check, multi-select, a three-image cap, an asynchronous mock upload, failed and pending tile artwork, confirmation before deletion, custom cells and a manual picker trigger. On A015, the picker returned the test files, the oversized file was rejected, two selected files completed together, a failing upload reached its error state, and both deletion actions worked. Both Android apps built and desktop compiled. The iOS picker and paired visual states remain unverified.
 
+PullToRefresh now exposes a configurable head height, completion delay, disabled state, and content for all four phases. The header uses the upstream rubber-band response, collapses after errors, and preserves the child viewport while moving it. The showcase includes the basic, custom status, failure, and nested tab cases. A015 verified that a short pull does not refresh, successful pulls update the lists, failure returns to the idle view, and the nested tab view refreshes. Both Android apps built and desktop compiled. Paired visuals and phase timing remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
