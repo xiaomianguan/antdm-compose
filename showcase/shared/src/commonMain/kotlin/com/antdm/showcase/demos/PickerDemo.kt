@@ -117,31 +117,95 @@ private fun districtOption(json: JsonObject): PickerOption<String> = PickerOptio
 
 @Composable
 fun DatePickerDemo() {
-    var selected by remember { mutableStateOf<LocalDateTime?>(null) }
     val now = remember { currentLocalDateTime() }
-    var tillNowVisible by remember { mutableStateOf(false) }
+    val localizedLabel: @Composable (DatePrecision, Int) -> Unit = { field, number ->
+        Text(dateLabel(field, number))
+    }
     Column {
-        DatePicker(
-            value = selected,
-            minDate = LocalDateTime(2015, 8, 6, 0, 0),
-            maxDate = LocalDateTime(2026, 12, 3, 0, 0),
-            onChange = { selected = it },
-        ) { extra, open ->
-            ListItem("Select Date", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+        WebExampleBlock("基础用法") {
+            DatePickerExample(title = "时间选择", maximum = now)
         }
-        WebExampleBlock("至今") {
-            Button("选择", onPress = { tillNowVisible = true })
+        WebExampleBlock("渲染所选值") {
             DatePicker(
                 defaultValue = now,
                 maxDate = now,
-                visible = tillNowVisible,
+                format = { it.toDemoDateString() },
+            ) { selected, open ->
+                Space(align = SpaceAlign.Center) {
+                    Button("选择", onPress = open)
+                    Text(selected)
+                }
+            }
+        }
+        WebExampleBlock("控制选择精度") {
+            Space(wrap = true) {
+                DatePickerExample(button = "年-月", precision = DatePrecision.Month, showTime = true)
+                DatePickerExample(button = "年-月-日-时-分", precision = DatePrecision.Minute, showTime = true)
+            }
+        }
+        WebExampleBlock("自定义每列的渲染内容") {
+            DatePickerExample(
+                title = "时间选择", initial = now, maximum = now, renderLabel = localizedLabel,
+            )
+        }
+        WebExampleBlock("周选择器") {
+            DatePickerExample(initial = now, precision = DatePrecision.WeekDay, renderLabel = localizedLabel)
+        }
+        WebExampleBlock("季度选择器") {
+            DatePickerExample(initial = now, precision = DatePrecision.Quarter, renderLabel = localizedLabel)
+        }
+        WebExampleBlock("至今") {
+            var visible by remember { mutableStateOf(false) }
+            var selectedTillNow by remember { mutableStateOf(false) }
+            Button("选择", onPress = { visible = true })
+            DatePicker(
+                defaultValue = now,
+                maxDate = now,
+                visible = visible,
                 title = "时间选择",
                 tillNow = true,
-                onVisibleChange = { tillNowVisible = it },
-                onTillNowChange = { Toast.show("Till Now: $it") },
+                tillNowSelected = selectedTillNow,
+                onVisibleChange = { visible = it },
+                onTillNowChange = { selectedTillNow = it },
+                onChange = { Toast.show("Till Now: $selectedTillNow") },
             )
         }
     }
+}
+
+@Composable
+private fun DatePickerExample(
+    button: String = "选择",
+    title: String? = null,
+    initial: LocalDateTime? = null,
+    maximum: LocalDateTime? = null,
+    precision: DatePrecision = DatePrecision.Day,
+    renderLabel: (@Composable (DatePrecision, Int) -> Unit)? = null,
+    showTime: Boolean = false,
+) {
+    var visible by remember { mutableStateOf(false) }
+    Button(button, onPress = { visible = true })
+    val confirm: (LocalDateTime) -> Unit = {
+        val date = it.toDemoDateString()
+        Toast.show(if (showTime) "$date ${it.time}" else date)
+    }
+    if (maximum == null) {
+        DatePicker(
+            defaultValue = initial, precision = precision, visible = visible, title = title,
+            renderLabel = renderLabel, onVisibleChange = { visible = it }, onOk = confirm,
+        )
+    } else {
+        DatePicker(
+            defaultValue = initial, precision = precision, visible = visible, title = title, maxDate = maximum,
+            renderLabel = renderLabel, onVisibleChange = { visible = it }, onOk = confirm,
+        )
+    }
+}
+
+private fun LocalDateTime.toDemoDateString(): String {
+    val weekday = date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+    val monthName = month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+    return "$weekday $monthName ${day.toString().padStart(2, '0')} $year"
 }
 
 @Composable

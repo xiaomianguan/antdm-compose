@@ -209,9 +209,21 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("确定")
             }
             withDemo("DatePicker") {
-                clickText("Select Date")
+                clickText("选择")
+                awaitText("时间选择")
                 clickText("确定")
                 awaitMissing("确定")
+                clickText("年-月-日-时-分")
+                awaitText("确定")
+                clickText("取消")
+                awaitMissing("确定")
+            }
+            withDemo("CenterPopup") {
+                awaitText("Hello")
+                sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                awaitMissing("Hello")
+                clickText("打开")
+                awaitText("Hello")
             }
             withDemo("TabBar") {
                 tapText("打开路由示例")
