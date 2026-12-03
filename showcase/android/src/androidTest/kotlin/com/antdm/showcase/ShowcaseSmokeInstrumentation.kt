@@ -242,8 +242,9 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             withDemo("ListView") { awaitText("item -> 0") }
             withDemo("Popover") {
                 clickText("菜单")
-                clickText("option 2")
-                awaitText("选择了：option 2")
+                clickText("点我")
+                clickText("乘车码")
+                awaitText("选择了 乘车码")
             }
             withDemo("NoticeBar") {
                 awaitText("这条通知可以关闭")

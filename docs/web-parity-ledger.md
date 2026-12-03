@@ -140,6 +140,8 @@ Popover now presents the four upstream demo groups, including the timed twelve-p
 
 ResultPage now includes all five reference fixtures and supports a curved header, bold details, expansion after the first three rows, custom icon and text slots, cards, and fixed footer actions. On A015, the details expanded, both action callbacks showed their toasts, and footer bounds stayed fixed while the custom cards scrolled. The blue header ended at y=949px in the center and y=887px at both edges. Both Android apps built and desktop compiled. Paired page pixels remain open.
 
+The post-Popover Android catalog rerun opened all 80 routes on A015. After updating the interaction assertion to use the current Popover menu, the full targeted interaction suite passed with ResultPage installed. The sample passed all five tabs, pinned Home navigation and focus-only search Cancel. The sample recorded 15 accessibility-measured tab switches with a 76ms median and a 179ms maximum. Rendered frames had a 37ms median over the captured window, with a 7ms median for layout and draw. These measurements cover the sample smoke path.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
