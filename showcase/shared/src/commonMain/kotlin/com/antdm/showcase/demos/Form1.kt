@@ -346,10 +346,10 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
-    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义", "联动")
+    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义", "联动", "布局", "焦点")
     var current by remember { mutableStateOf(examples[0]) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        examples.chunked(5).forEach { row ->
+        listOf(examples.take(6), examples.drop(6)).forEach { row ->
             Segmented(row.map { SegmentedOption(it) }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 value = current, block = true, onChange = { current = it })
         }
@@ -364,7 +364,9 @@ fun FormDemo() {
                 examples[6] -> RequiredMarksFormExample()
                 examples[7] -> GroupedCardFormExample()
                 examples[8] -> CustomFieldFormExample()
-                else -> LinkedFormExample()
+                examples[9] -> LinkedFormExample()
+                examples[10] -> MixedLayoutFormExample()
+                else -> FocusReferenceFormExample()
             }
         }
     }

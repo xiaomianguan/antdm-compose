@@ -154,6 +154,8 @@ Form also includes the four required-mark treatments, card grouping and the comp
 
 The complex Form fixture now includes dependent checkbox rendering, an imperative field update and reset, date selection and clearing, and warning-only validation. On A015, changing the checkbox updated its dependent field, a disabled choice left the value unchanged, reset cleared the imperative value, and an invalid email format warned while allowing submission. Both Android apps built and desktop compiled. Paired visuals remain open.
 
+Form also includes the mixed horizontal and vertical layouts, both with their documented field types. A015 verified that required submission errors appeared, the fruit selector toggled, and a Compose FocusRequester focused its associated child input. The focus example illustrates the native equivalent of the React ref example. Both Android apps built and desktop compiled. Paired visuals remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
