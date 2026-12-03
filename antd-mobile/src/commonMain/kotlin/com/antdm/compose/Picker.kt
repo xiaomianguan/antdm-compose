@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +46,11 @@ data class PickerOption<T>(
 
 sealed interface PickerData<T> {
     data class Independent<T>(val columns: kotlin.collections.List<kotlin.collections.List<PickerOption<T>>>) : PickerData<T>
-    data class Cascading<T>(val options: kotlin.collections.List<PickerOption<T>>) : PickerData<T>
+    data class Cascading<T>(
+        val options: kotlin.collections.List<PickerOption<T>>,
+        val preserveColumnCount: Boolean = false,
+        val minimumColumns: Int = 1,
+    ) : PickerData<T>
 }
 
 internal class DependentPickerData<T>(
@@ -79,13 +84,20 @@ private fun <T> PickerData<T>.resolve(values: kotlin.collections.List<T>, cols: 
                 val selected = current.firstOrNull { it.value == requested } ?: current.first()
                 current = selected.children
             }
+            if (preserveColumnCount && options.isNotEmpty()) {
+                val depth = maxOf(options.cascadeDepth(), minimumColumns).coerceAtMost(cols).coerceAtLeast(size)
+                repeat(depth - size) { add(emptyList()) }
+            }
         }
     }
-    val items = columns.mapIndexed { index, column ->
-        column.firstOrNull { it.value == values.getOrNull(index) } ?: column.first()
+    val items = columns.mapIndexedNotNull { index, column ->
+        column.firstOrNull { it.value == values.getOrNull(index) } ?: column.firstOrNull()
     }
     return PickerSelection(items.map { it.value }, items, columns)
 }
+
+private fun kotlin.collections.List<PickerOption<*>>.cascadeDepth(): Int =
+    if (isEmpty()) 0 else 1 + maxOf { it.children.cascadeDepth() }
 
 /** Inline wheel picker for independent columns or cascading choices. */
 @Composable
@@ -250,6 +262,10 @@ private fun <T> PickerWheels(
             val padding = ((maxHeight - height) / 2).coerceAtLeast(0.dp)
             Row(Modifier.fillMaxSize()) {
                 selection.columns.forEachIndexed { columnIndex, items ->
+                    if (items.isEmpty()) {
+                        Spacer(Modifier.weight(1f))
+                        return@forEachIndexed
+                    }
                     PickerWheel(
                         items, selection.items[columnIndex], height, padding, Modifier.weight(1f),
                         itemStyle, activeItemStyle, numberOfLines,

@@ -156,6 +156,8 @@ The complex Form fixture now includes dependent checkbox rendering, an imperativ
 
 Form also includes the mixed horizontal and vertical layouts, both with their documented field types. A015 verified that required submission errors appeared, the fruit selector toggled, and a Compose FocusRequester focused its associated child input. The focus example illustrates the native equivalent of the React ref example. Both Android apps built and desktop compiled. Paired visuals remain open.
 
+CascadePicker and CascadePickerView now have dedicated APIs and catalog entries. Their wheels preserve the maximum branch depth, including empty trailing columns. The showcase includes two sheet examples and four inline examples, including async branches and the 136dp custom height. On A015, the wheel reached a four-level branch, confirmed the selected path, and replaced async options after switching from A to B. Both Android apps built and desktop compiled. Paired page pixels remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

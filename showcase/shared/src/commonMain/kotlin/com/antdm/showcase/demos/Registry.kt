@@ -14,6 +14,8 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "CheckList" to { WebCheckListDemo() },
     "Cascader" to { WebCascaderDemo() },
     "CascaderView" to { WebCascaderViewDemo() },
+    "CascadePicker" to { WebCascadePickerDemo() },
+    "CascadePickerView" to { WebCascadePickerViewDemo() },
     "TreeSelect" to { WebTreeSelectDemo() },
     "Dialog" to { WebDialogDemo() },
     "NumberKeyboard" to { WebNumberKeyboardDemo() },

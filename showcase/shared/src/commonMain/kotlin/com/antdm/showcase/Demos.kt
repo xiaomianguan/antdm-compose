@@ -40,6 +40,8 @@ object Demos {
             "CheckList" to "Select rows from a list",
             "Cascader" to "Select dependent options",
             "CascaderView" to "Show dependent options inline",
+            "CascadePicker" to "Select dependent options in a wheel sheet",
+            "CascadePickerView" to "Show dependent wheel columns inline",
             "TreeSelect" to "Select a path through a tree",
             "Checkbox" to "Select multiple options", "DatePicker" to "Choose a date",
             "DatePickerView" to "Inline date selection", "Form" to "Collect and validate values",
