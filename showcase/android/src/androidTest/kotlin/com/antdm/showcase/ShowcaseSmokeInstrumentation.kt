@@ -66,7 +66,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             }
             withDemo("Home") {
                 clickText("Button")
-                awaitText("Full width")
+                awaitText("Block Button")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
                 awaitText("Ant Design Mobile")
             }
@@ -88,8 +88,15 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("点击了返回区域")
             }
             withDemo("Button") {
-                clickText("Load asynchronously")
-                awaitText("Request finished")
+                awaitText("Block Button")
+                val nextPage = visibleNodes().first { node ->
+                    node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD }
+                }
+                check(nextPage.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                awaitText("正在加载")
+                clickText("Auto Loading")
+                awaitMissing("Auto Loading")
+                awaitText("Auto Loading")
             }
             withDemo("Badge") {
                 awaitText("更新啦")

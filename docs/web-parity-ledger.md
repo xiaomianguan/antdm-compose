@@ -174,6 +174,8 @@ The sample keeps its prewarmed tabs composed and measures hidden tabs once inste
 
 NavBar now shows all nine examples with the original labels, title, back confirmation, and subtitle typography. All four sampled glyph paths match the live SVG path data byte for byte. The A015 smoke suite verified title centering and the back callback. The first six standard panel heights measured 45dp and the browser measured 45px. At a 63 × 63 crop size, the back, close, search and more glyphs differed by more than 16 grayscale levels at 80, 141, 180 and 46 pixels respectively. The raster comparison still fails even though the path data matches. Both Android apps built and desktop compiled.
 
+Button now presents the eight sections from both deployed examples. The loading row retains the normal line height with or without a label, and disabled opacity transitions over 150ms. On A015, the native Default alert and async loading cycle passed, as did the interaction smoke suite. The live browser measured a 39.8px solid button and 49.2px block button. Solid fill scans on Android measured 40.0dp and 49.9dp, and the static loading fill was consistent with 40% opacity. Text raster and frame-by-frame motion comparisons remain open. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

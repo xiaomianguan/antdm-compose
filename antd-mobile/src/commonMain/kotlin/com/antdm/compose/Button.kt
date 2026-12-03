@@ -1,5 +1,8 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -22,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +78,11 @@ fun Button(
     var pending by remember { mutableStateOf(false) }
     val isLoading = loading || pending
     val enabled = !disabled && !isLoading
+    val opacity by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.4f,
+        animationSpec = tween(150, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)),
+        label = "Button opacity",
+    )
     val press = rememberPressState(onPressIn, onPressOut)
     val color = when (type) {
         ButtonType.Default -> theme.colorTextBase
@@ -112,6 +122,7 @@ fun Button(
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     ).merge(textStyle)
     val pressedText = if (enabled && press.pressed) activeStyle?.textColor else null
+    val lineHeight = with(LocalDensity.current) { (font * 1.4f).toDp() }
 
     Box(
         modifier
@@ -120,7 +131,7 @@ fun Button(
                 role = Role.Button
                 if (isLoading) loadingText?.let { stateDescription = it }
             }
-            .alpha(if (enabled) 1f else 0.4f)
+            .alpha(opacity)
             .clip(outline)
             .background(background)
             .then(if (stroke > 0.dp) Modifier.border(stroke, border, outline) else Modifier)
@@ -148,7 +159,7 @@ fun Button(
         Row(
             Modifier.padding(
                 horizontal = horizontal + stroke, vertical = vertical + stroke,
-            ),
+            ).then(if (isLoading) Modifier.heightIn(min = lineHeight) else Modifier),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

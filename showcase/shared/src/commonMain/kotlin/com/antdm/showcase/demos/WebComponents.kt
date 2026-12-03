@@ -38,55 +38,58 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun WebButtonDemo() {
-    var requestFinished by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Space(vertical = true, verticalGap = 16.dp) {
-            Space(wrap = true) {
-                for (type in listOf(ButtonType.Default, ButtonType.Primary, ButtonType.Success, ButtonType.Danger, ButtonType.Warning)) {
-                    Button(type.name, type = type)
-                }
-            }
+    val alert = LocalNativeAlert.current
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
+    ) {
+        WebExampleBlock("填充模式") {
             Space(wrap = true) {
                 for (fill in ButtonFill.entries) Button(fill.name, type = ButtonType.Primary, fill = fill)
             }
+        }
+        WebExampleBlock("块级按钮") {
+            Button("Block Button", type = ButtonType.Primary, size = ButtonSize.Large, block = true)
+        }
+        WebExampleBlock("按钮尺寸") {
             Space(wrap = true, align = SpaceAlign.Center) {
                 for (size in ButtonSize.entries) Button(size.name, size = size, type = ButtonType.Primary)
             }
+        }
+        WebExampleBlock("语义按钮") {
             Space(wrap = true) {
-                Button("Rounded", shape = ButtonShape.Rounded)
-                Button("Rectangular", shape = ButtonShape.Rectangular)
-                Button("Disabled", disabled = true)
+                Button("Default", onPress = { alert("hello.") })
+                for (type in listOf(ButtonType.Primary, ButtonType.Success, ButtonType.Danger, ButtonType.Warning)) {
+                    Button(type.name, type = type)
+                }
             }
-            Button("Full width", type = ButtonType.Primary, size = ButtonSize.Large, block = true)
-            Button(
-                "Load asynchronously",
-                block = true,
-                type = ButtonType.Primary,
-                loadingText = "Loading",
-                onPressAsync = {
-                    requestFinished = false
-                    delay(2400)
-                    requestFinished = true
-                },
-            )
-            if (requestFinished) Text("Request finished")
+        }
+        WebExampleBlock("自定义图标") {
             Button {
                 Space(align = SpaceAlign.Center) {
                     Icon(MobileIcon.SearchOutline, size = 17.sp)
-                    Text("Search")
+                    Text("搜索")
                 }
             }
+        }
+        WebExampleBlock("形状") {
             Space(wrap = true) {
-                Button("Default shape", type = ButtonType.Primary)
-                Button("Rounded shape", type = ButtonType.Primary, shape = ButtonShape.Rounded)
-                Button("Rectangular shape", type = ButtonType.Primary, shape = ButtonShape.Rectangular)
+                Button("Default Button", type = ButtonType.Primary)
+                Button("Rounded Button", type = ButtonType.Primary, shape = ButtonShape.Rounded)
+                Button("Rectangular Button", type = ButtonType.Primary, shape = ButtonShape.Rectangular)
             }
+        }
+        WebExampleBlock("加载状态") {
             Space(wrap = true) {
+                Button("Loading", type = ButtonType.Primary, loading = true, loadingText = "正在加载")
                 Button("Loading", loading = true)
-                Button("Loading", type = ButtonType.Primary, loading = true, loadingText = "Loading")
+                Button("Auto Loading", onPressAsync = { delay(1000) })
+            }
+        }
+        WebExampleBlock("禁用状态") {
+            Space(wrap = true) {
+                Button("Disabled", disabled = true)
                 Button("Disabled", type = ButtonType.Primary, disabled = true)
             }
-
         }
     }
 }
