@@ -100,6 +100,7 @@ internal val registry: Map<String, @Composable () -> Unit> = mapOf(
     "PageIndicator" to { WebPageIndicatorDemo() },
     "ProgressBar" to { WebProgressBarDemo() },
     "Popup" to { WebPopupDemo() },
+    "PopupStacking" to { WebPopupStackingDemo(initialVisible = true) },
     "DotLoading" to { WebDotLoadingDemo() },
     "Swiper" to { WebSwiperDemo() },
     "TextArea" to { TextAreaDemo() },

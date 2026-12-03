@@ -10,11 +10,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -310,48 +315,108 @@ internal fun WebProgressBarDemo() {
     }
 }
 
+private enum class PopupExample(val label: String, val position: PopupPosition) {
+    Bottom("底部弹出", PopupPosition.Bottom),
+    Top("顶部弹出", PopupPosition.Top),
+    Left("左侧弹出", PopupPosition.Left),
+    Right("右侧弹出", PopupPosition.Right),
+    Rounded("圆角的弹出层", PopupPosition.Bottom),
+    CloseButton("显示关闭按钮", PopupPosition.Bottom),
+    RightCloseButton("显示右侧弹出关闭按钮", PopupPosition.Right),
+    Scroll("内容超长滚动", PopupPosition.Bottom),
+}
+
 @Composable
 internal fun WebPopupDemo() {
-    var position by remember { mutableStateOf<PopupPosition?>(null) }
-    var lastPosition by remember { mutableStateOf(PopupPosition.Bottom) }
-    var styled by remember { mutableStateOf(false) }
-    var first by remember { mutableStateOf(false) }
-    var second by remember { mutableStateOf(false) }
-    var center by remember { mutableStateOf(false) }
-    Space(Modifier.padding(12.dp), wrap = true) {
-        for (edge in PopupPosition.entries) {
-            Button(edge.name, onPress = { lastPosition = edge; position = edge })
-        }
-        Button("Styled popup", onPress = { styled = true })
-        Button("Open first popup", onPress = { first = true })
-        Button("Center popup", onPress = { center = true })
+    var example by remember { mutableStateOf(PopupExample.Bottom) }
+    var visible by remember { mutableStateOf(false) }
+    fun open(selected: PopupExample) {
+        example = selected
+        visible = true
     }
-    Popup(position != null, onClose = { position = null }, position = lastPosition, closeOnMaskClick = true) {
-        Column(Modifier.safeDrawingPadding().padding(24.dp)) {
-            Text("Popup panel")
-            Button("Close panel", onPress = { position = null })
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
+    ) {
+        WebExampleBlock("弹出位置") {
+            Space(vertical = true) {
+                for (fixture in PopupExample.entries.take(4)) {
+                    Button(fixture.label, onPress = { open(fixture) })
+                }
+            }
+        }
+        WebExampleBlock("自定义样式") {
+            Space(vertical = true) {
+                for (fixture in PopupExample.entries.drop(4)) {
+                    Button(fixture.label, onPress = { open(fixture) })
+                }
+            }
+        }
+        WebPopupStackingDemo()
+    }
+    val closable = example == PopupExample.CloseButton || example == PopupExample.RightCloseButton
+    val modifier = when (example) {
+        PopupExample.Bottom, PopupExample.Top, PopupExample.Scroll -> Modifier.fillMaxHeight(0.4f)
+        PopupExample.Left, PopupExample.Right -> Modifier.fillMaxWidth(0.6f)
+        PopupExample.Rounded -> Modifier.fillMaxHeight(0.4f)
+            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+        PopupExample.CloseButton, PopupExample.RightCloseButton -> Modifier
+    }
+    Popup(
+        visible = visible,
+        onClose = { visible = false },
+        modifier = modifier,
+        position = example.position,
+        showCloseButton = closable,
+        closeOnMaskClick = !closable,
+    ) {
+        val scrollable = if (example == PopupExample.Scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        val verticalInsets = when (example.position) {
+            PopupPosition.Top -> WindowInsetsSides.Top
+            PopupPosition.Bottom -> WindowInsetsSides.Bottom
+            else -> WindowInsetsSides.Vertical
+        }
+        val panelInsets = WindowInsets.safeDrawing.only(verticalInsets + WindowInsetsSides.Horizontal)
+        val content = if (example == PopupExample.Scroll) LongPopupContent else PopupParagraph
+        Text(
+            content,
+            Modifier.windowInsetsPadding(panelInsets).then(scrollable)
+                .padding(start = 20.dp, end = 20.dp, top = if (closable) 40.dp else 20.dp, bottom = 20.dp),
+        )
+    }
+}
+
+@Composable
+internal fun WebPopupStackingDemo(initialVisible: Boolean = false) {
+    var first by remember { mutableStateOf(initialVisible) }
+    var second by remember { mutableStateOf(false) }
+    WebExampleBlock("多层堆叠") {
+        Button("展开第一个弹出层", onPress = { first = true })
+    }
+    Popup(
+        visible = first,
+        onClose = { first = false; second = false },
+        modifier = Modifier.fillMaxHeight(0.4f),
+        closeOnMaskClick = true,
+    ) {
+        Space(Modifier.padding(24.dp), vertical = true) {
+            Text("这是弹出层1")
+            Button("展开第二个弹出层", onPress = { second = true })
         }
     }
     Popup(
-        styled, onClose = { styled = false },
-        modifier = Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
-        showCloseButton = true, closeOnMaskClick = true,
+        visible = second,
+        onClose = { second = false },
+        modifier = Modifier.fillMaxHeight(0.2f),
+        closeOnMaskClick = true,
     ) {
-        Column(Modifier.height(180.dp).padding(24.dp)) { Text("Rounded popup") }
-    }
-    Popup(first, onClose = { first = false; second = false }, closeOnMaskClick = true) {
-        Column(Modifier.height(300.dp).padding(24.dp)) {
-            Text("First popup")
-            Button("Open second popup", onPress = { second = true })
-        }
-    }
-    Popup(second, onClose = { second = false }, closeOnMaskClick = true) {
-        Column(Modifier.height(170.dp).padding(24.dp)) { Text("Second popup") }
-    }
-    CenterPopup(center, onClose = { center = false }, closeOnMaskClick = true, showCloseButton = true) {
-        Column(Modifier.padding(24.dp)) { Text("Centered popup") }
+        Text("这是弹出层2", Modifier.padding(24.dp))
     }
 }
+
+private const val PopupParagraph = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
+    "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. " +
+    "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+private val LongPopupContent = List(10) { PopupParagraph }.joinToString("\n\n")
 
 @Composable
 internal fun WebSearchBarDemo() {

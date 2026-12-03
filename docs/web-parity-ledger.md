@@ -178,6 +178,8 @@ Button now presents the eight sections from both deployed examples. The loading 
 
 List now includes the five deployed examples with the original account rows, avatars, payment card, 1,000-row virtual list, and reorder gesture. The A015 toggled notifications, displayed the card and avatar rows, scrolled the fixed-height virtual list, and dragged Novalee after Sara. The web dividers for the first group were at 37, 88, 138 and 189px from the example top. On Android they were at approximately 37, 88, 139 and 191dp. Both Android apps built and desktop compiled. Paired text, images and drag motion remain open.
 
+Popup now includes the eight edge and style cases plus the separately launchable, initially open stack. Its panel uses the upstream edge spring coefficients. It also exposes a mask callback, optional mask and swipe dismissal, and an after-show callback. The A015 verified the four edge panels, mask dismissal, rounded and scrollable sheets, the inset right-side close control, and dismissal of the stacked layers in order. The browser measured the bottom and stacked panels at 40% and 20% of the viewport height. Android measured 960px and 480px on the 2,400px viewport, and its side panels measured 648px on the 1,080px viewport. The showcase uses fixed placeholder paragraphs so captures are repeatable. Both Android apps built and desktop compiled. Paired pixels and synchronized motion remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

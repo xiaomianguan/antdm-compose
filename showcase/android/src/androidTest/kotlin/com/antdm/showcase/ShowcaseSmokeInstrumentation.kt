@@ -141,28 +141,34 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("Ant Design Mobile")
             }
             withDemo("Popup") {
-                awaitText("Popup")
-                uiAutomation.waitForIdle(400, 4_000)
-                clickText("Bottom")
-                awaitText("Popup panel")
-                clickText("Close panel")
-                awaitMissing("Popup panel")
-                clickText("Right")
-                awaitText("Popup panel")
+                val paragraph = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
+                    "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. " +
+                    "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+                clickText("底部弹出")
+                awaitText(paragraph)
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                awaitMissing("Popup panel")
-                clickText("Open first popup")
-                clickText("Open second popup")
-                awaitText("Second popup")
+                awaitMissing(paragraph)
+                clickText("右侧弹出")
+                awaitText(paragraph)
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                awaitMissing("Second popup")
-                awaitText("First popup")
+                awaitMissing(paragraph)
+                clickText("显示关闭按钮")
+                awaitText(paragraph)
+                val close = visibleNodes().first { node ->
+                    node.actionList.any { it.label?.toString() == "Close popup" }
+                }
+                check(close.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                awaitMissing(paragraph)
+            }
+            withDemo("PopupStacking") {
+                awaitText("这是弹出层1")
+                clickText("展开第二个弹出层")
+                awaitText("这是弹出层2")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                awaitMissing("First popup")
-                clickText("Center popup")
-                awaitText("Centered popup")
+                awaitMissing("这是弹出层2")
+                awaitText("这是弹出层1")
                 check(uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                awaitMissing("Centered popup")
+                awaitMissing("这是弹出层1")
             }
             withDemo("ProgressBar") {
                 awaitText("35%")
