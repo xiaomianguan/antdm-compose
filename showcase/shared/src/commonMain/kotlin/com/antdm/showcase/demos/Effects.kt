@@ -47,19 +47,22 @@ fun PortalDemo() {
 @Composable
 fun SkeletonDemo() {
     SkeletonProvider {
-        Column {
-            List(renderHeader = "基础用法") {}
-            SkeletonTitle()
-            SkeletonParagraph()
-            List(renderHeader = "有动画的骨架屏") {}
-            SkeletonTitle(animated = true)
-            SkeletonParagraph(lineCount = 5, animated = true)
-            List(renderHeader = "自定义") {}
-            Skeleton(
-                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(0.7f).height(100.dp),
-                animated = true,
-                radius = 8.dp,
-            )
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            WebExampleBlock("基础用法") {
+                SkeletonTitle()
+                SkeletonParagraph(firstLineTop = 0.dp)
+            }
+            WebExampleBlock("有动画的骨架屏") {
+                SkeletonTitle(animated = true)
+                SkeletonParagraph(lineCount = 5, animated = true, firstLineTop = 0.dp)
+            }
+            WebExampleBlock("自定义") {
+                Skeleton(
+                    modifier = Modifier.fillMaxWidth(0.7f).height(100.dp),
+                    animated = true,
+                    radius = 8.dp,
+                )
+            }
         }
     }
 }

@@ -124,6 +124,8 @@ SideBar now renders the web selection highlight and adjacent corners. It support
 
 NoticeBar now includes all five semantic tones, wrapping, rectangular and rounded shapes, border modes and custom slots. The showcase includes all twelve notices in the five upstream groups. A015 verified the text and actions, dismissal, a two-line wrap, all five background colors, and marquee movement after the initial delay. The marquee uses density-scaled speed. Both Android apps built and desktop compiled. Paired pixel captures and synchronized motion remain open.
 
+Skeleton now uses the upstream 1.4-second moving gradient, title and line spacing, and all three showcase groups. A015 verified the static title and three paragraph bands and captured movement in the custom 70%-width skeleton. In the 1,016×405 static Firefox comparison, 81 pixels differed exactly and zero differed by more than four RGB levels. Both Android apps built and desktop compiled. Synchronized animation and full deployed-page pixels remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

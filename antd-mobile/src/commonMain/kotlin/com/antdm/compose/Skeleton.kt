@@ -17,14 +17,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.antdm.compose.theme.AntTheme
-import kotlin.math.abs
 
 private val LocalSkeletonProgress = staticCompositionLocalOf<State<Float>?> { null }
 
@@ -50,25 +47,24 @@ fun Skeleton(
     animated: Boolean = false,
     radius: Dp = 0.dp,
     color: Color = AntTheme.current.skeletonBackgroundColor,
-    shimmerColor: Color = Color(0x24818181),
-    shimmerWidth: Dp = 160.dp,
+    shimmerColor: Color = Color(129 / 255f, 129 / 255f, 129 / 255f, 0.24f),
+    shimmerWidth: Dp = Dp.Unspecified,
 ) {
     val progress = if (animated) LocalSkeletonProgress.current ?: skeletonProgress() else null
-    Canvas(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(radius)).graphicsLayer {
-            alpha = progress?.value?.let { 0.3f + 0.7f * abs(2 * it - 1) } ?: 1f
-        },
-    ) {
-        drawRect(color)
-        if (progress != null) {
-            val fraction = progress.value
-            val width = shimmerWidth.toPx()
-            drawRect(
-                color = shimmerColor,
-                topLeft = Offset((size.width + 2 * width) * fraction - width, 0f),
-                size = Size(width, size.height),
-                alpha = 1f - abs(2 * fraction - 1),
-            )
+    Canvas(modifier.fillMaxWidth().clip(RoundedCornerShape(radius))) {
+        if (progress == null) {
+            drawRect(color)
+        } else {
+            val width = if (shimmerWidth == Dp.Unspecified) 4f * size.width else shimmerWidth.toPx()
+            if (width <= 0f) {
+                drawRect(color)
+            } else {
+                val start = (size.width - width) * (1f - progress.value)
+                drawRect(Brush.horizontalGradient(
+                    0.25f to color, 0.37f to shimmerColor, 0.63f to color,
+                    startX = start, endX = start + width,
+                ))
+            }
         }
     }
 }
@@ -76,20 +72,25 @@ fun Skeleton(
 @Composable
 fun SkeletonTitle(modifier: Modifier = Modifier, animated: Boolean = false) {
     Skeleton(
-        modifier.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth(0.45f).height(32.dp),
+        modifier.padding(top = 16.dp, bottom = 16.dp).fillMaxWidth(0.45f).height(32.dp),
         animated = animated,
         radius = AntTheme.current.radiusXs,
     )
 }
 
 @Composable
-fun SkeletonParagraph(modifier: Modifier = Modifier, lineCount: Int = 3, animated: Boolean = false) {
+fun SkeletonParagraph(
+    modifier: Modifier = Modifier,
+    lineCount: Int = 3,
+    animated: Boolean = false,
+    firstLineTop: Dp = 12.dp,
+) {
     val count = lineCount.coerceAtLeast(1)
     Column(modifier.fillMaxWidth()) {
         repeat(count) { index ->
             val last = index == count - 1
             Skeleton(
-                Modifier.padding(top = 6.dp, bottom = if (last) 12.dp else 6.dp)
+                Modifier.padding(top = if (index == 0) firstLineTop else 12.dp, bottom = if (last) 12.dp else 0.dp)
                     .fillMaxWidth(if (last) 0.65f else 1f).height(18.dp),
                 animated = animated,
                 radius = AntTheme.current.radiusXs,
