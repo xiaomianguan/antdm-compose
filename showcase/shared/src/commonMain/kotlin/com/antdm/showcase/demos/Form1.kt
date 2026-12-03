@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -340,6 +342,88 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
+    val examples = listOf("基础", "监听", "订阅", "静默校验")
+    var current by remember { mutableStateOf(examples[0]) }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = current, block = true,
+            onChange = { current = it })
+        key(current) {
+            when (current) {
+                examples[0] -> AddressFormDemo()
+                examples[1] -> LoginFormExample(subscribe = false)
+                examples[2] -> LoginFormExample(subscribe = true)
+                else -> SilentValidationFormExample()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoginFormExample(subscribe: Boolean) {
+    val state = rememberFormState(mapOf("loginMethod" to "mobile", "account" to if (subscribe) "18812341234" else "123"))
+    val watchedMethod = if (subscribe) null else FormWatch(state, "loginMethod")
+    val watchedAccount = if (subscribe) null else FormWatch(state, "account")
+    val theme = AntTheme.current
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Form(state = state, renderHeader = "登录") {
+            FormItem(name = "loginMethod", label = "登录方式") { field ->
+                RadioGroup(value = field.value, onChange = field::change) {
+                    Space {
+                        Radio("手机号", value = "mobile")
+                        Radio("邮箱", value = "email")
+                    }
+                }
+            }
+            if (subscribe) FormSubscribe(setOf("loginMethod")) { LoginAccountField(it["loginMethod"]) }
+            else LoginAccountField(watchedMethod)
+        }
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            val summary: @Composable (Any?, Any?) -> Unit = { method, account ->
+                Text("你将使用 ${if (method == "email") "邮箱" else "手机号"} $account 登录",
+                    Modifier.padding(bottom = 24.dp), style = TextStyle(fontSize = 15.sp, color = theme.colorTextCaption))
+            }
+            if (subscribe) FormSubscribe(setOf("loginMethod", "account"), state) {
+                summary(it["loginMethod"], it["account"])
+            } else summary(watchedMethod, watchedAccount)
+            Button("提交", type = ButtonType.Primary, size = ButtonSize.Large, block = true, onPress = state::submit)
+        }
+    }
+}
+
+@Composable
+private fun LoginAccountField(method: Any?) {
+    val label = if (method == "email") "邮箱" else "手机号"
+    FormItem(name = "account", label = label) { field ->
+        Input(value = field.value as? String ?: "", onChangeText = field::change, placeholder = "请输入$label")
+    }
+}
+
+@Composable
+private fun SilentValidationFormExample() {
+    val state = rememberFormState()
+    val values = state.getFieldsValue()
+    var enabled by remember { mutableStateOf(false) }
+    LaunchedEffect(values) { enabled = state.validateFields(validateOnly = true).isValid }
+    Column {
+        Form(state = state, renderHeader = "静默校验") {
+            FormItem(name = "name", label = "姓名", validateOnChange = false,
+                rules = listOf(FormRule(required = true, message = "姓名不能为空"))) { field ->
+                Input(value = field.value as? String ?: "", onChangeText = field::change, placeholder = "请输入姓名")
+            }
+            FormItem(name = "email", label = "邮箱", validateOnChange = false, rules = listOf(
+                FormRule(required = true, message = "邮箱不能为空"),
+                FormRule(pattern = Regex("^[^@ ]+@[^@ ]+\\.[^@ ]+$"), message = "请输入正确的邮箱格式"),
+            )) { field ->
+                Input(value = field.value as? String ?: "", onChangeText = field::change, placeholder = "请输入邮箱")
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), disabled = !enabled, type = ButtonType.Primary,
+            size = ButtonSize.Large, block = true, onPress = state::submit)
+    }
+}
+
+@Composable
+private fun AddressFormDemo() {
     val initial = mapOf("doorNumber" to "", "username" to "", "phoneNumber" to "", "isDefault" to false)
     val state = rememberFormState(initial)
     val district = PickerData.Cascading(districtOptions())

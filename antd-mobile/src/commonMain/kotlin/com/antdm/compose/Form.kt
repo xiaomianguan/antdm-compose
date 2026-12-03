@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -123,13 +124,17 @@ class FormState(initialValues: Map<String, Any?> = emptyMap()) {
         return { if (submitCurrent === submit) submitCurrent = null }
     }
 
-    suspend fun validateFields(names: Collection<String>? = null): FormSubmission {
+    suspend fun validateFields(names: Collection<String>? = null): FormSubmission = validateFields(names, validateOnly = false)
+
+    /** Computes validation results without updating mounted fields' errors or loading indicators. */
+    suspend fun validateFields(names: Collection<String>? = null, validateOnly: Boolean): FormSubmission {
         val snapshot = getFieldsValue()
         val currentGeneration = generation
         val spec = fields.toMap()
         val checked = (names ?: spec.keys).mapNotNull { name ->
             val field = spec[name] ?: return@mapNotNull null
-            val result = validate(name, field, snapshot, currentGeneration)
+            val result = if (validateOnly) evaluate(name, field, snapshot)
+            else validate(name, field, snapshot, currentGeneration)
             name to result
         }.toMap()
         return FormSubmission(snapshot, checked.filterValues { it.errors.isNotEmpty() || it.warnings.isNotEmpty() }, generation != currentGeneration)
@@ -145,19 +150,23 @@ class FormState(initialValues: Map<String, Any?> = emptyMap()) {
         tickets[name] = ticket
         validating[name] = true
         try {
-            val errors = mutableListOf<String>()
-            val warnings = mutableListOf<String>()
-            for (rule in spec.rules) {
-                val message = rule.messageFor(values[name], values, spec) ?: continue
-                if (rule.warningOnly) warnings.add(message) else errors.add(message)
-            }
-            val result = FormFieldErrors(errors, warnings)
+            val result = evaluate(name, spec, values)
             if (tickets[name] == ticket && generation == currentGeneration) results[name] = result
             return result
         } finally {
             if (tickets[name] == ticket) validating.remove(name)
         }
     }
+}
+
+private suspend fun evaluate(name: String, spec: FieldSpec, values: Map<String, Any?>): FormFieldErrors {
+    val errors = mutableListOf<String>()
+    val warnings = mutableListOf<String>()
+    for (rule in spec.rules) {
+        val message = rule.messageFor(values[name], values, spec) ?: continue
+        if (rule.warningOnly) warnings.add(message) else errors.add(message)
+    }
+    return FormFieldErrors(errors, warnings)
 }
 
 private suspend fun FormRule.messageFor(value: Any?, values: Map<String, Any?>, field: FieldSpec): String? {
@@ -233,6 +242,26 @@ fun Form(
             List(modifier = modifier, renderHeader = renderHeader, renderFooter = renderFooter) { content() }
         }
     }
+}
+
+/** Reads a field as Compose state, without requiring the caller to be inside a Form item. */
+@Composable
+fun FormWatch(state: FormState, name: String): Any? {
+    val value by remember(state, name) { derivedStateOf { state.getFieldValue(name) } }
+    return value
+}
+
+/** Renders a subtree from selected form fields. */
+@Composable
+fun FormSubscribe(
+    names: Set<String>,
+    state: FormState? = LocalForm.current?.state,
+    content: @Composable (Map<String, Any?>) -> Unit,
+) {
+    val values by remember(state, names) {
+        derivedStateOf { names.associateWith { state?.getFieldValue(it) } }
+    }
+    content(values)
 }
 
 @Stable
