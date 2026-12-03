@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
 
 @Composable
@@ -69,60 +70,41 @@ fun SliderDemo() {
     }
 }
 
-private const val LongNotice = "Notice: I can be a React component, multiple React components, or just some text."
 
 @Composable
 fun NoticeBarDemo() {
-    var play by remember { mutableStateOf(true) }
-    var autoFill by remember { mutableStateOf(false) }
-    var direction by remember { mutableStateOf(MarqueeDirection.Left) }
-    var fps by remember { mutableStateOf(40f) }
-    val directions = PickerData.Independent(listOf(MarqueeDirection.entries.map { PickerOption(it.name, it) }))
-    Column(Modifier.padding(bottom = 40.dp).verticalScroll(rememberScrollState())) {
-        List(renderHeader = "自定义颜色") {
-            WhiteSpace()
-            NoticeBar("默认")
-            WhiteSpace()
-            NoticeBar("错误", color = Color.White, backgroundColor = Color(0xFFF4333C))
-            WhiteSpace()
-            NoticeBar("信息", color = Color(0xFF108EE9), backgroundColor = Color(0xFFD0E4FF))
-            WhiteSpace()
-        }
-        List(renderHeader = "可关闭") {
-            NoticeBar("这条通知可以关闭", mode = NoticeBarMode.Closable)
-        }
-        List(renderHeader = "超长滚动") {
-            WhiteSpace()
-            NoticeBar(LongNotice, marquee = MarqueeOptions(loop = 0))
-            WhiteSpace()
-            NoticeBar("autoFill&spacing", marquee = MarqueeOptions(loop = 0, autoFill = true, trailingMillis = 0, spacing = 10.dp))
-        }
-        List(renderHeader = "自定义") {
-            WhiteSpace()
-            NoticeBar("mode=\"link\"", mode = NoticeBarMode.Link, onPress = { println("onPress") })
-            WhiteSpace()
-            NoticeBar("自定义图标", mode = NoticeBarMode.Closable, icon = { Icon("compass", color = Color(0xFFF4333C)) },
-                action = { Icon("close-circle", color = Color(0xFFF4333C)) })
-            WhiteSpace()
-            NoticeBar("自定义右侧功能区 Closable demo for `action`.", mode = NoticeBarMode.Closable,
-                marquee = MarqueeOptions(loop = 0, autoFill = true),
-                action = { Text("不再提示", style = TextStyle(color = Color(0xFFA1A1A1))) })
-            WhiteSpace()
-        }
-        List(renderHeader = "方向/播放/暂停控制") {
-            WhiteSpace()
-            NoticeBar(LongNotice, marquee = MarqueeOptions(play = play, autoFill = autoFill, direction = direction, fps = fps, loop = 0))
-            WhiteSpace()
-            ListItem(extra = { Switch(checked = play, onChange = { play = it }) }) { Text("Play") }
-            ListItem(extra = { Switch(checked = autoFill, onChange = { autoFill = it }) }) { Text("AutoFill") }
-            Picker(directions, value = listOf(direction), onChange = { direction = it.values.first() }) { extra, open ->
-                ListItem("Direction", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
-            }
-            ListItem {
-                Column {
-                    Brief("速度fps: ${fps.toInt()}")
-                    Slider(defaultValue = 40f, ticks = true, step = 10f, popover = true, onAfterChange = { fps = it })
+    val transparent = Color.Transparent
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("通告栏语义", background = transparent, contentPadding = 0.dp) {
+            Space(vertical = true, block = true) {
+                listOf("默认", "成功", "警告", "错误", "信息").zip(NoticeBarTone.entries).forEach { (text, tone) ->
+                    NoticeBar(text, style = NoticeBarStyle(tone))
                 }
+            }
+        }
+        WebExampleBlock("可关闭", contentPadding = 0.dp) {
+            NoticeBar("这条通知可以关闭", mode = NoticeBarMode.Closable, style = NoticeBarStyle(NoticeBarTone.Alert))
+        }
+        WebExampleBlock("超长滚动", contentPadding = 0.dp) {
+            NoticeBar("Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim.",
+                style = NoticeBarStyle(NoticeBarTone.Alert))
+        }
+        WebExampleBlock("多行展示", contentPadding = 0.dp) {
+            NoticeBar("适用于当前页面内信息的通知，是一种较醒目的页面内通知方式",
+                style = NoticeBarStyle(NoticeBarTone.Alert, wrap = true))
+        }
+        WebExampleBlock("自定义", background = transparent, contentPadding = 0.dp) {
+            Space(vertical = true, block = true) {
+                NoticeBar("自定义图标",
+                    icon = { Icon(MobileIcon.CompassOutline, size = 18.sp, color = currentTextStyle().color) },
+                    action = { Icon(MobileIcon.CloseCircleOutline, size = 18.sp, color = currentTextStyle().color) })
+                NoticeBar("自定义右侧功能区", style = NoticeBarStyle(NoticeBarTone.Alert), action = {
+                    Space(horizontalGap = 12.dp) { Text("查看详情"); Text("关闭") }
+                })
+                NoticeBar("圆角+全边框", Modifier.padding(horizontal = 12.dp),
+                    style = NoticeBarStyle(NoticeBarTone.Info, NoticeBarShape.Neutral, NoticeBarBorder.All))
+                NoticeBar("圆形+无边框", Modifier.padding(horizontal = 12.dp),
+                    style = NoticeBarStyle(NoticeBarTone.Success, NoticeBarShape.Rounded, NoticeBarBorder.None))
             }
         }
     }

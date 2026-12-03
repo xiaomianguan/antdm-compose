@@ -122,6 +122,8 @@ JumboTabs now includes all four upstream fixtures, including header-only and dis
 
 SideBar now renders the web selection highlight and adjacent corners. It supports a custom corner radius, title content, inactive surface and anchored badges. The showcase presents all four reference groups. On A015, the disabled option stayed inactive, the 120dp rail measured 315px, the content panel changed on selection, and tapping and scrolling the linked content updated the active section in both directions. Both Android apps built and desktop compiled. Paired pixel comparison remains open.
 
+NoticeBar now includes all five semantic tones, wrapping, rectangular and rounded shapes, border modes and custom slots. The showcase includes all twelve notices in the five upstream groups. A015 verified the text and actions, dismissal, a two-line wrap, all five background colors, and marquee movement after the initial delay. The marquee uses density-scaled speed. Both Android apps built and desktop compiled. Paired pixel captures and synchronized motion remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
