@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onPlaced
@@ -418,22 +417,35 @@ internal fun WebEllipsisDemo() {
 internal const val DemoPhoto = "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?auto=format&fit=crop&w=800&q=60"
 
 @Composable internal fun WebImageDemo() {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Image(DemoPhoto, Modifier.fillMaxWidth().height(180.dp))
-        ListHeader("Content scaling")
-        Space(wrap = true) {
-            for (fit in listOf(ContentScale.FillBounds, ContentScale.Fit, ContentScale.Crop, ContentScale.Inside, ContentScale.None)) {
-                Image(DemoPhoto, Modifier.size(100.dp), contentScale = fit)
+    val source = "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&ixlib=rb-1.2.1&auto=format&fit=crop&w=1500&q=60"
+    val lazySource = "https://images.unsplash.com/photo-1620476214170-1d8080f65cdb?ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&ixlib=rb-1.2.1&auto=format&fit=crop&w=3150&q=80"
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Image(source, Modifier.fillMaxWidth().aspectRatio(1500f / 1053f))
+        }
+        WebExampleBlock("多种填充模式") {
+            Space(wrap = true) {
+                for (fit in listOf(ContentScale.FillBounds, ContentScale.Fit, ContentScale.Crop, ContentScale.Inside, ContentScale.None)) {
+                    Image(source, Modifier.size(100.dp), contentScale = fit)
+                }
             }
         }
-        ListHeader("Corners")
-        Space(wrap = true) {
-            for (radius in listOf(4, 8, 32)) {
-                Image(DemoPhoto, Modifier.size(64.dp).clip(RoundedCornerShape(radius.dp)), contentScale = ContentScale.Crop)
+        WebExampleBlock("自定义圆角") {
+            Space(wrap = true) {
+                for (radius in listOf(4, 8, 32)) {
+                    Image(source, Modifier.size(64.dp).clip(RoundedCornerShape(radius.dp)), contentScale = ContentScale.Crop)
+                }
             }
         }
-        ListHeader("Image error")
-        Image(null, Modifier.size(100.dp), error = ColorPainter(AntTheme.current.fillGrey))
+        WebExampleBlock("通过 CSS 变量统一设置图片大小") {
+            Space(wrap = true) { repeat(3) { Image(source, Modifier.size(90.dp, 60.dp)) } }
+        }
+        WebExampleBlock("加载失败") {
+            Image("https://ant-design-mobile.antgroup.com/404", Modifier.size(100.dp))
+        }
+        WebExampleBlock("懒加载") {
+            Image(lazySource, Modifier.fillMaxWidth().aspectRatio(1.5f), lazy = true, contentDescription = "懒加载照片")
+        }
     }
 }
 
