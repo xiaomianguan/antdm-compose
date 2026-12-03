@@ -711,6 +711,16 @@ private fun UploadExample(
     )
 }
 
+private val IndexedWords = listOf("lorem", "ipsum", "dolor", "amet", "magna", "consectetur", "adipiscing",
+    "vehicula", "ullamcorper", "sapien", "euismod", "vestibulum", "suspendisse", "aliquam", "ligula",
+    "volutpat", "pharetra", "viverra", "dignissim")
+
+private val IndexedSections = ('A'..'Z').mapIndexed { index, letter ->
+    letter to List(3 + (index * 5) % 7) { row ->
+        "${IndexedWords[(index * 3 + row) % IndexedWords.size]} ${IndexedWords[(index + row * 7 + 1) % IndexedWords.size]}"
+    }
+}
+
 @Composable
 internal fun WebIndexBarDemo() {
     val variants = listOf("基础", "指定索引", "搜索")
@@ -720,28 +730,27 @@ internal fun WebIndexBarDemo() {
         key(variant) {
             val state = rememberIndexBarState()
             var query by remember { mutableStateOf("") }
-            if (variant == "指定索引" || variant == "搜索") {
-                LaunchedEffect(state) { state.scrollTo("D") }
-            }
-            if (variant == "搜索") {
+            val searching = variant == "搜索"
+            if (variant != "基础") LaunchedEffect(state) { state.scrollTo("D") }
+            if (searching) {
                 SearchBar(
-                    modifier = Modifier.padding(horizontal = 12.dp),
                     placeholder = "请输入搜索关键词",
                     value = query,
                     showCancelButton = true,
                     onChange = { query = it },
                 )
             }
-            val letters = ('A'..'Z').filter { query.isBlank() || it.toString().startsWith(query.trim(), ignoreCase = true) }
-            IndexBar(
-                letters.map { letter ->
-                    IndexBarSection(letter.toString(), title = "标题$letter") {
-                        repeat(6) { ListItem("$letter · Contact ${it + 1}") }
+            val needle = query.trim()
+            val sections = remember(needle) {
+                IndexedSections.mapNotNull { (letter, values) ->
+                    val rows = if (needle.isBlank() || needle.equals(letter.toString(), ignoreCase = true)) values
+                    else values.filter { it.contains(needle, ignoreCase = true) }
+                    if (rows.isEmpty()) null else IndexBarSection(letter.toString(), title = "标题$letter") {
+                        rows.forEach { ListItem(it) }
                     }
-                },
-                modifier = Modifier.weight(1f),
-                state = state,
-            )
+                }
+            }
+            IndexBar(sections, modifier = Modifier.weight(1f), state = state)
         }
     }
 }

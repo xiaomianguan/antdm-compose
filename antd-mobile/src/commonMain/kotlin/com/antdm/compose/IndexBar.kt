@@ -25,8 +25,12 @@ import com.antdm.compose.theme.AntTheme
 data class IndexBarSection(
     val index: String,
     val title: String = index,
+    val brief: String = index.take(1),
     val content: @Composable ColumnScope.() -> Unit,
-)
+) {
+    constructor(index: String, title: String, content: @Composable ColumnScope.() -> Unit) :
+        this(index, title, index.take(1), content)
+}
 
 @Stable
 class IndexBarState internal constructor() {
@@ -61,10 +65,14 @@ fun IndexBar(
     val activeIndex = keys.getOrNull(current)
     LaunchedEffect(activeIndex) { activeIndex?.let(notify) }
     val request = state.request
-    LaunchedEffect(state, request) {
-        val key = request?.first ?: return@LaunchedEffect
-        val index = keys.indexOf(key)
-        if (index >= 0) list.scrollToItem(index * 2)
+    var handledRequest by remember(state) { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(state, request, keys) {
+        if (request == null || request == handledRequest) return@LaunchedEffect
+        val index = keys.indexOf(request.first)
+        if (index >= 0) {
+            list.scrollToItem(index * 2)
+            handledRequest = request
+        }
     }
     fun moveTo(index: Int) {
         if (index in sections.indices) list.requestScrollToItem(index * 2)
@@ -91,7 +99,7 @@ fun IndexBar(
         if (sections.isNotEmpty()) {
             val rowHeight = minOf(16.dp, maxHeight / sections.size)
             val direction = Modifier.pointerInput(keys, rowHeight) {
-                val step = rowHeight.toPx().coerceAtLeast(1f)
+                val step = rowHeight.roundToPx().coerceAtLeast(1)
                 fun dragTo(y: Float) {
                     val index = (y / step).toInt().coerceIn(keys.indices)
                     if (index != dragged) {
@@ -128,7 +136,7 @@ fun IndexBar(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                section.index,
+                                section.brief,
                                 Modifier.clearAndSetSemantics {},
                                 style = TextStyle(
                                     color = if (active) theme.colorTextBaseInverse else theme.colorTextCaption,
@@ -146,7 +154,7 @@ fun IndexBar(
                         .background(theme.colorIconBase, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(sections[index].index, style = TextStyle(fontSize = 25.sp, color = theme.colorTextBaseInverse))
+                    Text(sections[index].brief, style = TextStyle(fontSize = 25.sp, color = theme.colorTextBaseInverse))
                 }
             }
         }

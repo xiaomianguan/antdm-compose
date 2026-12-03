@@ -144,6 +144,8 @@ The post-Popover Android catalog rerun opened all 80 routes on A015. After updat
 
 Slider now includes all twelve reference examples across both demos. The track, thumb, ticks and labels use the upstream dimensions, with independent fill colors, a custom heart glyph and disabled styling. On A015, the default control reported its value, the step-20 drag reported 80, and the range fixture snapped to [0,60]. Both Android apps built and desktop compiled. Paired pixels and tooltip timing remain open.
 
+IndexBar now supports brief rail labels and retains a pending imperative request when its target section is temporarily absent. The showcase uses reproducible two-word rows with three to nine rows per section. The search example matches rail letters and row text, using deterministic filtering in place of the upstream fixture's randomly changing subset. On A015, the imperative example opened on D, tapping H selected it, the active blue rail cells measured 42px high, and clearing a no-results search restored the rail. Both Android apps built and desktop compiled. Paired page pixels remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
