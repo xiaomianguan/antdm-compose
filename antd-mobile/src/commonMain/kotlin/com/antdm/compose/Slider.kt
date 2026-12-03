@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,10 +27,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -41,8 +45,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import com.antdm.compose.theme.AntTheme
 import kotlin.math.abs
@@ -67,6 +73,7 @@ fun Slider(
     residentPopover: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
     renderPopover: (@Composable (Float) -> Unit)? = null,
+    fillColor: Color = AntTheme.current.brandPrimary,
     onChange: (Float) -> Unit = {},
     onAfterChange: (Float) -> Unit = {},
     onSlidingStart: (Float) -> Unit = {},
@@ -74,7 +81,7 @@ fun Slider(
 ) {
     SliderTrack(
         modifier, value?.let { min to it }, min to defaultValue, false, min, max, step, marks, ticks,
-        disabled, disabledStep, tapToSeek, popover, residentPopover, icon, renderPopover,
+        disabled, disabledStep, tapToSeek, popover, residentPopover, icon, renderPopover, fillColor,
         { onChange(it.second) }, { value, _ -> onAfterChange(value.second) },
         { value, _ -> onSlidingStart(value.second) }, { value, _ -> onSlidingComplete(value.second) },
     )
@@ -98,6 +105,7 @@ fun RangeSlider(
     residentPopover: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
     renderPopover: (@Composable (Float) -> Unit)? = null,
+    fillColor: Color = AntTheme.current.brandPrimary,
     onChange: (Pair<Float, Float>) -> Unit = {},
     onAfterChange: (Pair<Float, Float>, Int) -> Unit = { _, _ -> },
     onSlidingStart: (Pair<Float, Float>, Int) -> Unit = { _, _ -> },
@@ -105,7 +113,7 @@ fun RangeSlider(
 ) {
     SliderTrack(
         modifier, value, defaultValue, true, min, max, step, marks, ticks, disabled, disabledStep,
-        tapToSeek, popover, residentPopover, icon, renderPopover, onChange, onAfterChange,
+        tapToSeek, popover, residentPopover, icon, renderPopover, fillColor, onChange, onAfterChange,
         onSlidingStart, onSlidingComplete,
     )
 }
@@ -128,6 +136,7 @@ private fun SliderTrack(
     residentPopover: Boolean,
     icon: (@Composable () -> Unit)?,
     renderPopover: (@Composable (Float) -> Unit)?,
+    fillColor: Color,
     onChange: (Pair<Float, Float>) -> Unit,
     onAfterChange: (Pair<Float, Float>, Int) -> Unit,
     onSlidingStart: (Pair<Float, Float>, Int) -> Unit,
@@ -191,16 +200,17 @@ private fun SliderTrack(
         complete(next, publicIndex)
     }
 
+    val fill = if (disabled) lerp(fillColor, Color.White, 0.6f) else fillColor
     Column(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(19.dp)) {
             val thumbWidth = 32.dp
             val thumbPx = with(LocalDensity.current) { thumbWidth.toPx() }
             val boxPx = with(LocalDensity.current) { maxWidth.toPx() }
-            val trackPx = (boxPx - thumbPx).coerceAtLeast(1f)
-            val trackWidth = (maxWidth - thumbWidth).coerceAtLeast(0.dp)
-            fun localX(number: Float) = thumbPx / 2 + fraction(number) * trackPx
+            val trackPx = boxPx.coerceAtLeast(1f)
+            val trackWidth = maxWidth
+            fun localX(number: Float) = fraction(number) * trackPx
             fun raw(x: Float): Float {
-                val coefficient = ((x - thumbPx / 2) / trackPx).coerceIn(0f, 1f)
+                val coefficient = (x / trackPx).coerceIn(0f, 1f)
                 return min + (if (rtl) 1 - coefficient else coefficient) * span
             }
             fun closest(x: Float, pair: Pair<Float, Float>): Int =
@@ -253,10 +263,10 @@ private fun SliderTrack(
                         drawLine(color, Offset(from, y), Offset(to, y), 3.dp.toPx(), StrokeCap.Round)
                     }
                     segment(trackStart, trackEnd, theme.fillGrey)
-                    segment(localX(current.first), localX(current.second), theme.brandPrimary)
+                    segment(localX(current.first), localX(current.second), fill)
                     if (ticks) points.forEach { point ->
                         drawCircle(
-                            if (point >= current.first && point <= current.second) theme.brandPrimary else theme.fillGrey,
+                            if (point >= current.first && point <= current.second) fill else theme.fillGrey,
                             radius = 3.5.dp.toPx(), center = Offset(localX(point), y),
                         )
                     }
@@ -267,8 +277,8 @@ private fun SliderTrack(
                     Box(
                         Modifier.align(Alignment.CenterStart).offset {
                             val start = (trackWidth.toPx() * if (rtl) 1f - fraction(number) else fraction(number)).roundToInt()
-                            IntOffset(start, 0)
-                        }.size(thumbWidth).semantics {
+                            IntOffset(start - (thumbWidth / 2).roundToPx(), 0)
+                        }.requiredSize(thumbWidth).semantics {
                             progressBarRangeInfo = ProgressBarRangeInfo(number, min..max, if (disabledStep) 0 else (stepCount - 1).coerceAtLeast(0))
                             if (disabled) disabled()
                             else setProgress { next ->
@@ -280,7 +290,7 @@ private fun SliderTrack(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (icon != null) icon() else SliderThumb()
+                        SliderThumb(fillColor, disabled, icon)
                         if ((popover || renderPopover != null) && (residentPopover || sliding == index)) {
                             val shift = with(LocalDensity.current) { 34.dp.roundToPx() }
                             Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -shift)) {
@@ -295,18 +305,18 @@ private fun SliderTrack(
             }
         }
         if (marks.isNotEmpty()) {
-            Layout(content = {
+            Layout(modifier = Modifier.padding(top = 10.dp), content = {
                 points.forEach { point ->
-                    Text(marks[point].orEmpty(), style = TextStyle(color = theme.colorTextParagraph, fontSize = theme.fontSizeCaptionSm))
+                    Text(marks[point].orEmpty(), Modifier.alpha(if (disabled) 0.4f else 1f),
+                        style = TextStyle(color = theme.colorTextBase, fontSize = 11.sp))
                 }
             }) { children, constraints ->
                 val width = constraints.maxWidth
-                val inset = 16.dp.toPx()
-                val track = (width - 2 * inset).coerceAtLeast(0f)
+                val track = width.toFloat()
                 val boxes = children.map { it.measure(constraints.copy(minWidth = 0)) }
                 layout(width, boxes.maxOfOrNull { it.height } ?: 0) {
                     boxes.forEachIndexed { index, box ->
-                        val center = inset + track * fraction(points[index])
+                        val center = track * fraction(points[index])
                         box.place((center - box.width / 2).roundToInt(), 0)
                     }
                 }
@@ -316,15 +326,25 @@ private fun SliderTrack(
 }
 
 @Composable
-private fun SliderThumb() {
-    val color = AntTheme.current.brandPrimary
-    Row(
-        Modifier.size(32.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape),
-        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+private fun SliderThumb(color: Color, disabled: Boolean, icon: (@Composable () -> Unit)?) {
+    Box(
+        Modifier.size(28.dp).dropShadow(
+            CircleShape,
+            Shadow(radius = 2.5.dp, color = Color.Black.copy(alpha = if (disabled) 0.06f else 0.12f),
+                offset = DpOffset(0.dp, 2.dp)),
+        ).background(Color.White, CircleShape),
+        contentAlignment = Alignment.Center,
     ) {
-        listOf(10.dp, 13.dp, 10.dp).forEach { height ->
-            Box(Modifier.width(2.dp).height(height).background(color, CircleShape))
+        Box(Modifier.alpha(if (disabled) 0.4f else 1f), contentAlignment = Alignment.Center) {
+            if (icon != null) ProvideAntTextStyle(TextStyle(color = color)) { icon() }
+            else Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(8.dp, 12.dp, 8.dp).forEach { height ->
+                    Box(Modifier.width(2.dp).height(height).background(color, CircleShape))
+                }
+            }
         }
     }
 }

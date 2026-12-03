@@ -18,58 +18,39 @@ import com.antdm.compose.*
 
 @Composable
 fun SliderDemo() {
-    var disabledStep by remember { mutableStateOf(false) }
-    var tapToSeek by remember { mutableStateOf(true) }
-    val marks = mapOf(0f to "0", 40f to "40", 60f to "", 80f to "80", 100f to "100")
+    var afterValue by remember { mutableStateOf(10f) }
+    val marks = (0..100 step 20).associate { it.toFloat() to it.toString() }
     fun label(value: Float) = value.toString().removeSuffix(".0")
-    fun toast(value: String) {
-        Toast.show(ToastOptions("当前选中值为：$value", position = ToastPosition.Top, stackable = false))
-    }
+    fun toast(value: Float) { Toast.show("当前选中值为：${label(value)}") }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        List {
-            ListItem(extra = { Switch(checked = disabledStep, onChange = { disabledStep = it }) }) {
-                Column {
-                    Text("Disabled Step")
-                    Brief("是否禁用步距；禁用后`onChange`将返回带有小数点的值")
-                }
-            }
-            ListItem(extra = { Switch(checked = tapToSeek, onChange = { tapToSeek = it }) }) {
-                Column {
-                    Text("Tap To Seek")
-                    Brief("是否允许点击滑块轨道来设置slider值")
-                }
-            }
+        WebExampleBlock("基础用法") { Slider(onAfterChange = ::toast) }
+        WebExampleBlock("显示刻度并指定步距") { Slider(ticks = true, step = 10f) }
+        WebExampleBlock("传入刻度标记") { Slider(marks = marks, ticks = true) }
+        WebExampleBlock("最大/最小值") { Slider(step = 100f, min = 100f, max = 1000f, ticks = true, onAfterChange = ::toast) }
+        WebExampleBlock("默认值") { Slider(step = 20f, defaultValue = 40f) }
+        WebExampleBlock("在拖动时显示悬浮提示") { Slider(step = 20f, defaultValue = 60f, popover = true) }
+        WebExampleBlock("拖拽结束监听 (最终拖拽值${label(afterValue)})") {
+            Slider(step = 20f, onAfterChange = { afterValue = it })
         }
-        List(renderHeader = "基础用法") {
-            ListItem {
-                Slider(max = 1f, disabledStep = disabledStep, tapToSeek = tapToSeek,
-                    onChange = { toast(label(it)) }, onAfterChange = { toast(label(it)) })
-            }
+        WebExampleBlock("双滑块") {
+            RangeSlider(marks = marks, ticks = true, onAfterChange = { (low, high), _ ->
+                Toast.show("当前选中值为：[${label(low)},${label(high)}]")
+            })
         }
-        List(renderHeader = "显示刻度(ticks)并指定步距(step)") {
-            ListItem { Slider(defaultValue = 40f, ticks = true, step = 10f, disabledStep = disabledStep, tapToSeek = tapToSeek) }
+        WebExampleBlock("禁用状态") { Slider(marks = marks, ticks = true, disabled = true, value = 40f) }
+        WebExampleBlock("自定义样式（通过 style）") {
+            Slider(fillColor = Color(0xFF00B578), defaultValue = 40f, onAfterChange = ::toast)
         }
-        List(renderHeader = "传入刻度标记(marks)") {
-            ListItem { Slider(marks = marks, ticks = true, disabledStep = disabledStep, tapToSeek = tapToSeek) }
+        WebExampleBlock("自定义样式（通过 className）") {
+            Slider(fillColor = Color(0xFFFF8F1F), defaultValue = 40f, onAfterChange = ::toast)
         }
-        List(renderHeader = "最大(max)/最小值(min)") {
-            ListItem {
-                Slider(min = 100f, max = 1000f, step = 100f, ticks = true, disabledStep = disabledStep,
-                    tapToSeek = tapToSeek, onAfterChange = { toast(label(it)) })
-            }
-        }
-        List(renderHeader = "双滑块(range)") {
-            ListItem {
-                RangeSlider(defaultValue = 60f to 40f, marks = marks, ticks = true, disabledStep = disabledStep,
-                    tapToSeek = tapToSeek, onAfterChange = { pair, _ -> toast("[${label(pair.first)},${label(pair.second)}]") })
-            }
-        }
-        List(renderHeader = "在拖动时显示悬浮提示") {
-            ListItem { Slider(popover = true, disabledStep = disabledStep, tapToSeek = tapToSeek) }
+        WebExampleBlock("自定义滑块图标") {
+            Slider(defaultValue = 40f, onAfterChange = ::toast, icon = {
+                Icon(MobileIcon.HeartOutline, size = 16.sp, color = currentTextStyle().color)
+            })
         }
     }
 }
-
 
 @Composable
 fun NoticeBarDemo() {

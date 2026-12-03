@@ -142,6 +142,8 @@ ResultPage now includes all five reference fixtures and supports a curved header
 
 The post-Popover Android catalog rerun opened all 80 routes on A015. After updating the interaction assertion to use the current Popover menu, the full targeted interaction suite passed with ResultPage installed. The sample passed all five tabs, pinned Home navigation and focus-only search Cancel. The sample recorded 15 accessibility-measured tab switches with a 76ms median and a 179ms maximum. Rendered frames had a 37ms median over the captured window, with a 7ms median for layout and draw. These measurements cover the sample smoke path.
 
+Slider now includes all twelve reference examples across both demos. The track, thumb, ticks and labels use the upstream dimensions, with independent fill colors, a custom heart glyph and disabled styling. On A015, the default control reported its value, the step-20 drag reported 80, and the range fixture snapped to [0,60]. Both Android apps built and desktop compiled. Paired pixels and tooltip timing remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
