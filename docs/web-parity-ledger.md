@@ -126,6 +126,8 @@ NoticeBar now includes all five semantic tones, wrapping, rectangular and rounde
 
 Skeleton now uses the upstream 1.4-second moving gradient, title and line spacing, and all three showcase groups. A015 verified the static title and three paragraph bands and captured movement in the custom 70%-width skeleton. In the 1,016×405 static Firefox comparison, 81 pixels differed exactly and zero differed by more than four RGB levels. Both Android apps built and desktop compiled. Synchronized animation and full deployed-page pixels remain open.
 
+Rate now uses the upstream star artwork, 24dp default size, half-step gesture rounding and 300ms color transitions. The showcase includes all eight ratings in the five upstream groups, including the smile, letter and custom pink character. On A015, swiping, half-step selection, read-only behavior, and both clear settings passed. Both Android apps built and desktop compiled. Isolated default and read-only comparisons still differ, and complete deployed-page and synchronized motion checks remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

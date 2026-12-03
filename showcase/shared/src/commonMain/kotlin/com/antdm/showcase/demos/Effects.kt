@@ -70,45 +70,23 @@ fun SkeletonDemo() {
 @Composable
 fun RateDemo() {
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基础用法") {
-            ListItem {
-                Rate(onChange = { rating ->
-                    Toast.show(ToastOptions(content = "当前评分为：${rating.toString().removeSuffix(".0")}", position = ToastPosition.Top))
-                })
+        WebExampleBlock("基础用法") {
+            Rate(onChange = { Toast.show(it.toString().removeSuffix(".0")) })
+        }
+        WebExampleBlock("半星") { Rate(defaultValue = 2.5f, allowHalf = true) }
+        WebExampleBlock("只读") { Rate(value = 4f, readOnly = true) }
+        WebExampleBlock("清除") {
+            Space(vertical = true) {
+                Space(align = SpaceAlign.Center) { Rate(defaultValue = 3f, allowClear = true); Text("可清除") }
+                Space(align = SpaceAlign.Center) { Rate(defaultValue = 3f, allowClear = false); Text("不可清除") }
             }
         }
-        WhiteSpace()
-        List(renderHeader = "滑动") { ListItem { Rate(defaultValue = 1f, allowSwiping = true) } }
-        List(renderHeader = "半星") { ListItem { Rate(defaultValue = 2.5f, allowHalf = true) } }
-        WhiteSpace()
-        List(renderHeader = "只读") { ListItem { Rate(defaultValue = 3f, readOnly = true) } }
-        WhiteSpace()
-        List(renderHeader = "动画") { ListItem { Rate(defaultValue = 3f, animation = RateAnimation()) } }
-        WhiteSpace()
-        List(renderHeader = "清除") {
-            ListItem {
-                Column {
-                    WhiteSpace()
-                    Flex { Rate(defaultValue = 3f, allowClear = true); Text("可清除") }
-                    WhiteSpace()
-                    Flex { Rate(defaultValue = 3f); Text("不可清除") }
-                    WhiteSpace()
-                }
+        WebExampleBlock("自定义字符和样式") {
+            Space(vertical = true) {
+                Rate(defaultValue = 2f, allowHalf = true, character = { Icon(MobileIcon.SmileOutline, color = it) })
+                Rate(defaultValue = 1.5f, allowHalf = true, character = { Text("A") })
+                Rate(defaultValue = 3.5f, allowHalf = true, iconSize = 32.dp, color = Color(0xFFFF7F7F), character = { Text("好") })
             }
         }
-        WhiteSpace()
-        List(renderHeader = "自定义") {
-            ListItem {
-                Column {
-                    WhiteSpace()
-                    Rate(iconName = "home", filledIcon = false, color = Color(0xFF008000), emptyColor = Color.Blue,
-                        allowHalf = true, allowSwiping = true)
-                    WhiteSpace()
-                    Rate(iconName = "apple", color = Color.Red)
-                    WhiteSpace()
-                }
-            }
-        }
-        WhiteSpace()
     }
 }

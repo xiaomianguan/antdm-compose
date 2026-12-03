@@ -1,12 +1,16 @@
 package com.antdm.compose
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -24,17 +28,23 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -56,22 +66,22 @@ fun Rate(
     defaultValue: Float = 0f,
     count: Int = 5,
     readOnly: Boolean = LocalAntDisabled.current,
-    allowClear: Boolean = false,
+    allowClear: Boolean = true,
     allowHalf: Boolean = false,
-    allowSwiping: Boolean = false,
+    allowSwiping: Boolean = true,
     iconName: String = "star",
     filledIcon: Boolean = true,
-    iconSize: Dp = AntTheme.current.rateIconSize,
+    iconSize: Dp = 24.dp,
     color: Color = AntTheme.current.colorRateFull,
-    emptyColor: Color = AntTheme.current.colorRateEmpty,
+    emptyColor: Color = AntTheme.current.borderColorBase,
     animation: RateAnimation? = null,
     iconModifier: Modifier = Modifier,
     onRatingStart: (Float) -> Unit = {},
     onRatingEnd: (Float) -> Unit = {},
+    character: (@Composable (Color) -> Unit)? = null,
     onChange: (Float) -> Unit = {},
 ) {
     if (count <= 0) return
-    val theme = AntTheme.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var inner by remember { mutableFloatStateOf(defaultValue) }
     val rating = (value ?: inner).coerceIn(0f, count.toFloat())
@@ -99,54 +109,56 @@ fun Rate(
     fun ratingAt(position: Offset, width: Int): Float {
         if (width <= 0) return latestRating
         val x = if (rtl) width - position.x else position.x
-        val halfRating = ((x / width) * count * 2 + 0.2f).roundToInt() / 2f
-        val step = if (allowHalf) halfRating else ceil(halfRating)
+        val amount = x / width * count
+        val step = if (allowHalf) ceil(amount * 2) / 2 else ceil(amount)
         return step.coerceIn(0f, count.toFloat())
     }
 
-    val gestures = if (readOnly) Modifier else Modifier
-        .pointerInput(count, rtl, allowHalf, allowClear, allowSwiping) {
-            detectTapGestures(onPress = {
-                if (!allowSwiping && hasAnimation) {
-                    activeGesture = true
-                    interacting = true
-                    val released = tryAwaitRelease()
-                    if (!released) releaseCount++
-                    activeGesture = false
+    val gestures = if (readOnly) Modifier else Modifier.pointerInput(count, rtl, allowHalf, allowClear, allowSwiping) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var dragged: Float? = null
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (pointer.isConsumed) break
+                    val distance = pointer.position - down.position
+                    if (!pointer.pressed) {
+                        if (dragged == null && distance.getDistance() <= viewConfiguration.touchSlop) {
+                            val tapped = ratingAt(pointer.position, size.width)
+                            reportStart(tapped)
+                            val next = if (allowClear && tapped == latestRating) 0f else tapped
+                            change(next)
+                            interacting = hasAnimation
+                            releaseCount++
+                            reportEnd(next)
+                            pointer.consume()
+                        }
+                        break
+                    }
+                    if (dragged == null && abs(distance.y) > viewConfiguration.touchSlop && abs(distance.y) > abs(distance.x)) break
+                    if (allowSwiping && (dragged != null || abs(distance.x) > viewConfiguration.touchSlop)) {
+                        val next = ratingAt(pointer.position, size.width)
+                        if (dragged == null) {
+                            reportStart(next)
+                            interacting = hasAnimation
+                            activeGesture = hasAnimation
+                        }
+                        if (next != dragged) change(next)
+                        dragged = next
+                        pointer.consume()
+                    }
                 }
-            }) { position ->
-                val tapped = ratingAt(position, size.width)
-                reportStart(tapped)
-                val next = if (allowClear && tapped == latestRating) 0f else tapped
-                change(next)
-                interacting = hasAnimation
-                releaseCount++
-                reportEnd(next)
+            } finally {
+                dragged?.let {
+                    activeGesture = false
+                    releaseCount++
+                    reportEnd(it)
+                }
             }
         }
-        .then(if (allowSwiping && !readOnly) {
-            Modifier.pointerInput(count, rtl, allowHalf) {
-                var dragged = -1f
-                detectHorizontalDragGestures(
-                    onDragStart = { position ->
-                        dragged = ratingAt(position, size.width)
-                        reportStart(dragged)
-                        interacting = hasAnimation
-                        activeGesture = hasAnimation
-                        change(dragged)
-                    },
-                    onHorizontalDrag = { pointer, _ ->
-                        val next = ratingAt(pointer.position, size.width)
-                        if (next != dragged) {
-                            dragged = next
-                            change(next)
-                        }
-                    },
-                    onDragEnd = { activeGesture = false; releaseCount++; reportEnd(dragged) },
-                    onDragCancel = { activeGesture = false; releaseCount++; reportEnd(dragged) },
-                )
-            }
-        } else Modifier)
+    }
 
     Row(modifier.then(gestures).clearAndSetSemantics {
         progressBarRangeInfo = ProgressBarRangeInfo(rating, 0f..count.toFloat(), count * (if (allowHalf) 2 else 1) - 1)
@@ -173,7 +185,9 @@ fun Rate(
                 fraction = (rating - index).coerceIn(0f, 1f),
                 animation = animation,
                 animate = interacting && rating - index >= 0.5f,
-                modifier = iconModifier.padding(horizontal = theme.hSpacingMd),
+                modifier = iconModifier.padding(iconSize / 8),
+                character = character,
+                allowHalf = allowHalf,
             )
         }
     }
@@ -190,6 +204,8 @@ private fun RateGlyph(
     animation: RateAnimation?,
     animate: Boolean,
     modifier: Modifier,
+    character: (@Composable (Color) -> Unit)?,
+    allowHalf: Boolean,
 ) {
     val scale = remember { Animatable(1f) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -203,26 +219,55 @@ private fun RateGlyph(
             )
         }
     }
+    val colorEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
+    val fullColor by animateColorAsState(
+        if (fraction >= 1f) color else emptyColor, tween(300, easing = colorEasing), label = "Rate full color",
+    )
+    val halfColor by animateColorAsState(
+        if (fraction >= 0.5f) color else emptyColor, tween(300, easing = colorEasing), label = "Rate half color",
+    )
     Box(
-        modifier.size(size).graphicsLayer {
+        modifier.height(size).graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
         },
         contentAlignment = Alignment.Center,
     ) {
         @Composable
-        fun glyph(tint: Color, glyphModifier: Modifier = Modifier) {
-            if (fill) IconFill(name, glyphModifier, size.value.sp, tint)
-            else IconOutline(name, glyphModifier, size.value.sp, tint)
+        fun glyph(tint: Color) {
+            when {
+                character != null -> ProvideAntTextStyle(
+                    TextStyle(
+                        color = tint,
+                        fontSize = size.value.sp,
+                        lineHeight = size.value.sp,
+                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                    ),
+                ) { character(tint) }
+                name == "star" && fill -> RateStar(size, tint)
+                fill -> IconFill(name, size = size.value.sp, color = tint)
+                else -> IconOutline(name, size = size.value.sp, color = tint)
+            }
         }
-        glyph(emptyColor)
-        if (fraction > 0f) {
-            glyph(color, Modifier.drawWithContent {
-                val edge = this.size.width * fraction
-                if (rtl) clipRect(left = this.size.width - edge) { this@drawWithContent.drawContent() }
-                else clipRect(right = edge) { this@drawWithContent.drawContent() }
-            })
+        glyph(fullColor)
+        if (allowHalf) {
+            Box(Modifier.matchParentSize().drawWithContent {
+                if (rtl) clipRect(left = this.size.width / 2) { this@drawWithContent.drawContent() }
+                else clipRect(right = this.size.width / 2) { this@drawWithContent.drawContent() }
+            }, contentAlignment = Alignment.Center) {
+                glyph(halfColor)
+            }
         }
+    }
+}
+
+@Composable
+private fun RateStar(dimension: Dp, tint: Color) {
+    val path = remember {
+        PathParser().parsePathString("m21 34-10.52 5.53a2 2 0 0 1-2.902-2.108l2.01-11.714-8.511-8.296a2 2 0 0 1 1.108-3.411l11.762-1.71 5.26-10.657a2 2 0 0 1 3.586 0l5.26 10.658L39.815 14a2 2 0 0 1 1.108 3.411l-8.51 8.296 2.009 11.714a2 2 0 0 1-2.902 2.109L21 34Z").toPath()
+    }
+    Canvas(Modifier.size(dimension * 1.05f, dimension)) {
+        scale(size.width / 42f, size.height / 40f, pivot = Offset.Zero) { drawPath(path, tint) }
     }
 }
 
