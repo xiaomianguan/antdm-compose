@@ -808,14 +808,53 @@ internal fun WebIndexBarDemo() {
 }
 
 @Composable internal fun WebResultPageDemo() {
-    ResultPage(
-        "Payment complete",
-        description = "A receipt is available in your account.",
-        details = listOf(ResultDetail("Recipient", "Alex"), ResultDetail("Amount", "€100.00")),
-        primaryAction = FooterLink("Done") { Toast.show("Done") },
-        secondaryAction = FooterLink("Receipt") { Toast.show("Receipt") },
-    ) {
-        List { ListItem("Payment details", extra = "Card") }
+    val examples = listOf("基础", "详情", "卡片", "按钮", "自定义")
+    var mode by remember { mutableIntStateOf(0) }
+    val description = "内容详情可折行，建议不超过两行建议不超过两行建议不超过两行"
+    Column(Modifier.fillMaxSize()) {
+        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = examples[mode], block = true,
+            onChange = { mode = examples.indexOf(it) })
+        key(mode) {
+            when (mode) {
+                0 -> ResultPage("操作成功", description = description)
+                1 -> ResultPage("操作成功", description = description, details = listOf(
+                    ResultDetail("收款方", "张三", bold = true),
+                    ResultDetail("付款方式", "账户余额"),
+                    ResultDetail("转账金额", "¥100.00"),
+                    ResultDetail("转账金额", "¥100.00"),
+                    ResultDetail("转账金额", "¥100.00"),
+                ))
+                2 -> ResultPage("操作成功", description = description) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ResultPageCard(Modifier.height(64.dp)) { Text("搭配 ResultPage.Card 使用", Modifier.padding(8.dp)) }
+                        Card(modifier = Modifier.height(128.dp)) { Text("搭配 Card 使用") }
+                    }
+                }
+                3 -> ResultPage("操作成功", description = description,
+                    secondaryAction = FooterLink("辅助操作") { Toast.show("点击了辅助按钮") },
+                    primaryAction = FooterLink("主要操作") { Toast.show("点击了主要按钮") })
+                else -> ResultPage(
+                    title = "支付成功", status = ResultStatus.Waiting,
+                    details = listOf(ResultDetail("肯德基（嘉里中心店）", "¥ 36.50", bold = true), ResultDetail("付款方式", "账户余额")),
+                    secondaryAction = FooterLink("辅助操作"), primaryAction = FooterLink("主要操作"),
+                    style = ResultPageStyle(
+                        icon = { Icon(MobileIcon.AlipayCircleFill, size = 32.sp, color = Color.White) },
+                        title = { Text("支付成功", style = TextStyle(fontSize = 15.sp)) },
+                        description = {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text("¥", Modifier.padding(end = 4.dp), style = TextStyle(fontSize = 32.sp, color = Color.White, lineHeight = 45.sp))
+                                Text("36.50", style = TextStyle(fontSize = 48.sp, color = Color.White, lineHeight = 67.sp))
+                            }
+                        },
+                    ),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ResultPageCard(Modifier.height(64.dp))
+                        repeat(5) { ResultPageCard(Modifier.height(128.dp)) }
+                    }
+                }
+            }
+        }
     }
 }
 

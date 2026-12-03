@@ -1,15 +1,31 @@
 package com.antdm.compose
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -102,9 +118,16 @@ fun ErrorBlock(
     }
 }
 
-data class ResultDetail(val label: String, val value: String)
+data class ResultDetail(val label: String, val value: String, val bold: Boolean = false)
 
-/** Full-page result with a colored header, optional receipt details and actions. */
+data class ResultPageStyle(
+    val headerColor: Color? = null,
+    val icon: (@Composable () -> Unit)? = null,
+    val title: (@Composable () -> Unit)? = null,
+    val description: (@Composable () -> Unit)? = null,
+)
+
+/** Full-page result with an optional receipt, content and fixed actions. */
 @Composable
 fun ResultPage(
     title: String,
@@ -115,40 +138,114 @@ fun ResultPage(
     primaryAction: FooterLink? = null,
     secondaryAction: FooterLink? = null,
     content: (@Composable () -> Unit)? = null,
+) = ResultPage(title, modifier, status, description, details, primaryAction, secondaryAction, ResultPageStyle(), content)
+
+@Composable
+fun ResultPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    status: ResultStatus = ResultStatus.Success,
+    description: String? = null,
+    details: kotlin.collections.List<ResultDetail> = emptyList(),
+    primaryAction: FooterLink? = null,
+    secondaryAction: FooterLink? = null,
+    style: ResultPageStyle,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val theme = AntTheme.current
     val uriHandler = LocalUriHandler.current
-    val (icon, tint) = when (status) {
-        ResultStatus.Success -> MobileIcon.CheckCircleFill to theme.brandPrimary
-        ResultStatus.Waiting -> MobileIcon.ClockCircleFill to theme.brandSuccess
-        ResultStatus.Info -> MobileIcon.InformationCircleFill to theme.brandPrimary
-        ResultStatus.Warning -> MobileIcon.ExclamationCircleFill to theme.brandWarning
-        ResultStatus.Error -> MobileIcon.CloseCircleFill to theme.brandError
+    var expanded by remember { mutableStateOf(false) }
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val tint = style.headerColor ?: theme.brandPrimary
+    val defaultIcon = when (status) {
+        ResultStatus.Success -> MobileIcon.CheckCircleFill
+        ResultStatus.Waiting -> MobileIcon.ClockCircleFill
+        ResultStatus.Info -> MobileIcon.InformationCircleFill
+        ResultStatus.Warning -> MobileIcon.ExclamationCircleFill
+        ResultStatus.Error -> MobileIcon.CloseCircleFill
     }
-    Column(modifier.fillMaxSize().background(theme.fillBody).verticalScroll(rememberScrollState())) {
+    val lineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    Column(modifier.fillMaxSize().background(theme.fillGrey)) {
         Column(
-            Modifier.fillMaxWidth().background(tint).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 36.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).drawBehind {
+                if (headerHeight > 0) clipRect {
+                    val radius = size.width * 2.2f
+                    val bottom = headerHeight + 54.dp.toPx() + size.width * 0.01f
+                    drawCircle(tint, radius, Offset(size.width / 2f, bottom - radius))
+                }
+            },
         ) {
-            Icon(icon, size = 32.sp, color = Color.White)
-            Text(title, Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 18.sp, color = Color.White, textAlign = TextAlign.Center))
-            description?.let {
-                Text(it, Modifier.padding(top = 8.dp), style = TextStyle(fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center))
-            }
-            if (details.isNotEmpty()) Spacer(Modifier.height(24.dp))
-            details.forEach {
-                Row(Modifier.fillMaxWidth().padding(bottom = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(it.label, style = TextStyle(color = Color.White))
-                    Text(it.value, style = TextStyle(color = Color.White))
+            Column(
+                Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }
+                    .padding(start = 20.dp, end = 20.dp, top = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.padding(bottom = 8.dp).size(36.dp), contentAlignment = Alignment.Center) {
+                    if (style.icon != null) style.icon.invoke()
+                    else (LocalAntIcons.current.result[status])?.invoke() ?: Icon(defaultIcon, size = 32.sp, color = Color.White)
+                }
+                ProvideAntTextStyle(
+                    TextStyle(fontSize = 18.sp, color = Color.White, textAlign = TextAlign.Center,
+                        lineHeight = 25.2.sp, lineHeightStyle = lineHeight),
+                ) {
+                    if (style.title != null) style.title.invoke() else Text(title)
+                }
+                if (style.description != null || !description.isNullOrEmpty()) {
+                    Box(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
+                        ProvideAntTextStyle(
+                            TextStyle(fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f),
+                                textAlign = TextAlign.Center, lineHeight = 19.6.sp, lineHeightStyle = lineHeight),
+                        ) {
+                            if (style.description != null) style.description.invoke() else Text(description.orEmpty())
+                        }
+                    }
+                }
+                val visibleDetails = if (expanded) details else details.take(3)
+                visibleDetails.forEach {
+                    val detailStyle = TextStyle(fontSize = 14.sp, color = Color.White,
+                        fontWeight = if (it.bold) FontWeight.SemiBold else FontWeight.Normal)
+                    Row(Modifier.fillMaxWidth().padding(bottom = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(it.label, style = detailStyle)
+                        Text(it.value, style = detailStyle)
+                    }
+                }
+                if (details.size > 3) {
+                    Box(
+                        Modifier.fillMaxWidth().semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                            .clickable(role = Role.Button, onClickLabel = if (expanded) "Collapse details" else "Expand details") { expanded = !expanded },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(if (expanded) MobileIcon.UpOutline else MobileIcon.DownOutline,
+                            Modifier.padding(bottom = 5.dp), size = 14.sp, color = Color.White.copy(alpha = 0.6f))
+                    }
                 }
             }
+            if (content != null) Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
+                content()
+            }
+            Spacer(Modifier.height(54.dp))
         }
-        if (content != null || primaryAction != null || secondaryAction != null) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                content?.invoke()
-                primaryAction?.let { Button(it.text, block = true, type = ButtonType.Primary, onPress = { it.onClick?.invoke() ?: it.href?.let(uriHandler::openUri) }) }
-                secondaryAction?.let { Button(it.text, block = true, onPress = { it.onClick?.invoke() ?: it.href?.let(uriHandler::openUri) }) }
+        if (primaryAction != null || secondaryAction != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                if (secondaryAction == null || primaryAction == null) Spacer(Modifier.weight(0.5f))
+                secondaryAction?.let {
+                    Button(it.text, modifier = Modifier.weight(1f), size = ButtonSize.Large,
+                        onPress = { it.onClick?.invoke() ?: it.href?.let(uriHandler::openUri) })
+                }
+                primaryAction?.let {
+                    Button(it.text, modifier = Modifier.weight(1f), type = ButtonType.Primary, size = ButtonSize.Large,
+                        onPress = { it.onClick?.invoke() ?: it.href?.let(uriHandler::openUri) })
+                }
+                if (primaryAction == null || secondaryAction == null) Spacer(Modifier.weight(0.5f))
             }
         }
     }
+}
+
+@Composable
+fun ResultPageCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    Box(modifier.fillMaxWidth().background(AntTheme.current.fillBase, RoundedCornerShape(8.dp)), content = content)
 }

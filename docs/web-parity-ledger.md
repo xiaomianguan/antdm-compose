@@ -138,6 +138,8 @@ PullToRefresh now exposes a configurable head height, completion delay, disabled
 
 Popover now presents the four upstream demo groups, including the timed twelve-placement preview, light and dark menus, iconless actions, a two-row scroll limit, checkbox interaction, and closable image bubbles. On A015, choosing an action produced the expected toast and the capped menu scrolled to its last item. A screenshot scan showed one closable bubble disappearing while the other kept its dark surface. Both Android apps built and desktop compiled. Paired visuals and full placement verification remain open.
 
+ResultPage now includes all five reference fixtures and supports a curved header, bold details, expansion after the first three rows, custom icon and text slots, cards, and fixed footer actions. On A015, the details expanded, both action callbacks showed their toasts, and footer bounds stayed fixed while the custom cards scrolled. The blue header ended at y=949px in the center and y=887px at both edges. Both Android apps built and desktop compiled. Paired page pixels remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
