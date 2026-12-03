@@ -170,6 +170,8 @@ Modal now includes both deployed demo groups, a scrollable body, the warning hea
 
 Picker now includes the six deployed popup sections and four inline sections, including suspending prompt, custom styling, asynchronous data and mouse-wheel input. On A015, the external trigger, rendered value, prompt result and cancellation, custom labels, lazy data and the interaction smoke suite passed. An offscreen Desktop check sent the same three wheel events with opt-in off and on. Off preserved the selected value and scrolled the page by 144px. On advanced from item 1 to item 4 and did not scroll the page. A live browser measured a 300px sheet, 46px header and 34px row. The Android scan measured approximately 300dp plus the bottom system inset, a 46dp header and a 34dp row. Both Android apps built and desktop compiled. Paired text pixels and synchronized motion remain open.
 
+The sample keeps its prewarmed tabs composed and measures hidden tabs once instead of on each layout. The Android smoke timing now resolves the tab control before starting the timer and skips scrolling subtrees when looking for the new navbar heading. With that method, A015 measured 77ms median and 115ms maximum before the layout change, and 76ms median and 136ms maximum afterward. The smoke suite passed both times, including sticky header and search behavior. These runs separate control lookup from the switch timing and do not establish a speedup.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

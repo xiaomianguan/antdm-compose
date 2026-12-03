@@ -125,10 +125,11 @@ fun AntSampleApp() {
     }
 }
 
-/** Measures one additional page per frame while placing only the selected page. */
+/** Warms one additional page per frame and places only the active page. */
 @Composable
 private fun SamplePages(active: SamplePage, content: @Composable (SamplePage) -> Unit) {
     val prepared = remember { mutableStateListOf(active) }
+    val measured = remember { mutableSetOf<SamplePage>() }
     SideEffect { if (active !in prepared) prepared.add(active) }
     LaunchedEffect(Unit) {
         for (page in SamplePage.entries) {
@@ -152,8 +153,9 @@ private fun SamplePages(active: SamplePage, content: @Composable (SamplePage) ->
     ) { measurables, constraints ->
         val selectedIndex = composed.indexOf(active)
         val selected = measurables[selectedIndex].measure(constraints)
+        measured.add(active)
         measurables.forEachIndexed { index, page ->
-            if (index != selectedIndex) page.measure(constraints)
+            if (measured.add(composed[index])) page.measure(constraints)
         }
         layout(selected.width, selected.height) {
             selected.placeRelative(0, 0)

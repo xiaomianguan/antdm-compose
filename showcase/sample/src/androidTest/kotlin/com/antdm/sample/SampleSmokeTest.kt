@@ -58,8 +58,9 @@ class SampleSmokeTest : Instrumentation() {
                 frameListenerRegistered = true
                 repeat(3) {
                     for ((tab, content) in destinations) {
+                        val target = clickable(tab)
                         val started = SystemClock.uptimeMillis()
-                        click(tab)
+                        check(target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                         await(tab, heading = true)
                         if (content != null) await(content)
                         tabTimes.add(tab to (SystemClock.uptimeMillis() - started))
@@ -174,19 +175,18 @@ class SampleSmokeTest : Instrumentation() {
     }
 
     private fun click(text: String) {
-        var node: AccessibilityNodeInfo? = await(text)
-        while (node != null) {
-            if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
-            node = node.parent
-        }
-        error("No clickable node for '$text'")
+        check(clickable(text).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Click failed for '$text'" }
     }
+
+    private fun clickable(text: String): AccessibilityNodeInfo =
+        generateSequence(await(text)) { it.parent }.firstOrNull { it.isClickable }
+            ?: error("No clickable node for '$text'")
 
     private fun await(text: String, heading: Boolean = false, matches: (AccessibilityNodeInfo) -> Boolean = { true }): AccessibilityNodeInfo {
         val deadline = SystemClock.uptimeMillis() + 5_000
         while (SystemClock.uptimeMillis() < deadline) {
             uiAutomation.rootInActiveWindow?.let { root ->
-                descendants(root).firstOrNull {
+                descendants(root, descendScrollable = !heading).firstOrNull {
                     it.isVisibleToUser && it.text?.toString() == text && (!heading || it.isHeading) && matches(it)
                 }?.let { return it }
             }
@@ -198,10 +198,15 @@ class SampleSmokeTest : Instrumentation() {
         error("Timed out waiting for '$text'. Visible text: $visible")
     }
 
-    private fun descendants(node: AccessibilityNodeInfo): Sequence<AccessibilityNodeInfo> = sequence {
+    private fun descendants(
+        node: AccessibilityNodeInfo,
+        descendScrollable: Boolean = true,
+    ): Sequence<AccessibilityNodeInfo> = sequence {
         yield(node)
-        for (index in 0 until node.childCount) {
-            node.getChild(index)?.let { yieldAll(descendants(it)) }
+        if (descendScrollable || !node.isScrollable) {
+            for (index in 0 until node.childCount) {
+                node.getChild(index)?.let { yieldAll(descendants(it, descendScrollable)) }
+            }
         }
     }
 }
