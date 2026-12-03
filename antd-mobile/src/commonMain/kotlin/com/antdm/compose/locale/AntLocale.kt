@@ -47,7 +47,7 @@ data class ListViewLocale(
 
 /** Form strings; [validateMessages] keys are rc-field-form message paths such as `string.min`. */
 @Immutable
-data class FormLocale(val optional: String, val validateMessages: Map<String, String>)
+data class FormLocale(val optional: String, val validateMessages: Map<String, String>, val required: String = "(required)")
 
 /** Port of the `Locale` interface from `locale-provider/index.tsx`. */
 @Immutable

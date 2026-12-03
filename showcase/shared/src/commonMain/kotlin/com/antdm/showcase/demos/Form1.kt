@@ -346,11 +346,13 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
-    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组")
+    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义")
     var current by remember { mutableStateOf(examples[0]) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = current,
-            onChange = { current = it })
+        examples.chunked(5).forEach { row ->
+            Segmented(row.map { SegmentedOption(it) }, Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                value = current, block = true, onChange = { current = it })
+        }
         key(current) {
             when (current) {
                 examples[0] -> AddressFormDemo()
@@ -358,7 +360,10 @@ fun FormDemo() {
                 examples[2] -> LoginFormExample(subscribe = true)
                 examples[3] -> SilentValidationFormExample()
                 examples[4] -> NormalizedFormExample()
-                else -> ContactArrayFormExample()
+                examples[5] -> ContactArrayFormExample()
+                examples[6] -> RequiredMarksFormExample()
+                examples[7] -> GroupedCardFormExample()
+                else -> CustomFieldFormExample()
             }
         }
     }
@@ -505,6 +510,83 @@ private fun ContactArrayFormExample() {
         }
         Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
             block = true, onPress = { submitted = true; state.submit() })
+    }
+}
+
+@Composable
+private fun RequiredMarksFormExample() {
+    val labels = listOf("星号" to RequiredMark.Required, "文字-必填" to RequiredMark.TextRequired,
+        "文字-选填" to RequiredMark.Optional, "不展示必填标识" to RequiredMark.Hidden)
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("三种必选填方式", Modifier.padding(16.dp), style = TextStyle(fontSize = 15.sp, color = Color(0xFF697B8C)))
+        labels.forEach { (title, mark) ->
+            Form(renderHeader = title, requiredMark = mark) {
+                FormItem(name = "name", label = "姓名", rules = listOf(FormRule(required = true))) {
+                    Input(placeholder = "请输入姓名", onChangeText = it::change)
+                }
+                FormItem(name = "address", label = "地址", help = "详情地址") {
+                    Input(placeholder = "请输入地址", onChangeText = it::change)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupedCardFormExample() {
+    val theme = AntTheme.current
+    Column(Modifier.verticalScroll(rememberScrollState()).background(theme.fillBody)) {
+        listOf(
+            "卡片模式及分组" to listOf("手机号", "短信验证码"),
+            "" to listOf("姓名", "邮箱地址", "所在城市"),
+        ).forEach { (title, labels) ->
+            Form(renderHeader = title.ifEmpty { null }, mode = ListMode.Card) {
+                labels.forEach { label ->
+                    FormItem(name = label, label = label) { Input(placeholder = "请输入", onChangeText = it::change) }
+                }
+            }
+            WhiteSpace()
+        }
+        Form(renderHeader = "带辅助操作", mode = ListMode.Card) {
+            FormItem(name = "code", label = "短信验证码", extra = {
+                Text("发送验证码", style = TextStyle(color = theme.brandPrimary))
+            }) { Input(placeholder = "请输入", onChangeText = it::change) }
+        }
+    }
+}
+
+private data class MobileFieldValue(val prefix: String = "86", val number: String = "")
+
+@Composable
+private fun CustomFieldFormExample() {
+    val state = rememberFormState(mapOf("mobile" to MobileFieldValue()))
+    val prefixes = remember { PickerData.Independent(listOf(listOf("86", "01", "02", "03").map { PickerOption(it, it) })) }
+    val mobileRule = remember { FormRule(validator = { value, _ ->
+        if ((value as? MobileFieldValue)?.number.isNullOrBlank()) "手机号不能为空!" else null
+    }) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Form(state = state, layout = FormLayout.Vertical, renderHeader = "自定义表单控件") {
+            FormItem(name = "name", label = "姓名", rules = listOf(FormRule(required = true, message = "姓名不能为空!"))) {
+                Input(value = it.value as? String ?: "", onChangeText = it::change, placeholder = "请输入姓名")
+            }
+            FormItem(name = "mobile", label = "手机号", required = true, rules = listOf(mobileRule)) { field ->
+                val mobile = field.value as? MobileFieldValue ?: MobileFieldValue()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Picker(prefixes, value = listOf(mobile.prefix), onOk = { choice ->
+                        choice.values.firstOrNull()?.let { field.change(mobile.copy(prefix = it)) }
+                    }) { _, open ->
+                        Row(Modifier.clickable(onClick = open).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("+${mobile.prefix}")
+                            Icon(MobileIcon.DownOutline, Modifier.padding(start = 4.dp), size = 14.sp)
+                        }
+                    }
+                    Input(modifier = Modifier.weight(1f), value = mobile.number, type = InputType.Phone,
+                        onChangeText = { field.change(mobile.copy(number = it)) }, placeholder = "请输入手机号")
+                }
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = state::submit)
     }
 }
 

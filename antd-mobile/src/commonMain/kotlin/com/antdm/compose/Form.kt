@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class FormLayout { Horizontal, Vertical }
-enum class RequiredMark { Required, Optional, Hidden }
+enum class RequiredMark { Required, Optional, Hidden, TextRequired }
 
 data class FormRule(
     val required: Boolean = false,
@@ -347,7 +347,7 @@ fun FormItem(
         if (label != null) {
             Row(Modifier.widthIn(min = theme.prefixWidth).padding(end = theme.hSpacingMd), verticalAlignment = Alignment.CenterVertically) {
                 val labelStyle = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeHeading)
-                if (required && mark != RequiredMark.Hidden) Text("*", style = labelStyle.copy(color = theme.brandError))
+                if (required && mark == RequiredMark.Required) Text("*", style = labelStyle.copy(color = theme.brandError))
                 Text(label, style = labelStyle)
                 if (labelHelp != null) {
                     Tooltip(labelHelp, mode = TooltipMode.Dark) { toggle ->
@@ -357,7 +357,13 @@ fun FormItem(
                         }
                     }
                 }
-                if (!required && mark == RequiredMark.Optional) Text(locale.optional, style = labelStyle.copy(color = theme.colorTextCaption))
+                val marker = when {
+                    required && mark == RequiredMark.TextRequired -> locale.required
+                    !required && mark == RequiredMark.Optional -> locale.optional
+                    else -> null
+                }
+                if (marker != null) Text(marker, Modifier.padding(start = 4.dp),
+                    style = labelStyle.copy(color = theme.colorTextCaption))
             }
         }
     }

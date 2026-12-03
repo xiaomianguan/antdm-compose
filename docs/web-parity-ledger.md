@@ -150,6 +150,8 @@ Form now supports selected-field watching and subscription, plus validation that
 
 Form also includes the normalization and contact-array fixtures. On A015, the date and picker controls preserved scalar form values, choosing the other gender changed the submitted payload, and the contacts example showed required validation and retained the added contact after removing the first row. Both Android apps built and desktop compiled. Paired visuals remain open.
 
+Form also includes the four required-mark treatments, card grouping and the composed phone-field fixture. On A015, the marker group showed one asterisk and the localized required and optional text. The card groups and auxiliary label rendered, and the composed phone field showed the required-value error and opened its prefix picker. Both Android apps built and desktop compiled. Paired visuals remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

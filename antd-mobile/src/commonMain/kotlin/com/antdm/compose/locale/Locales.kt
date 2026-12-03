@@ -67,6 +67,7 @@ val zhCN: AntLocale = AntLocale(
     listView = ListViewLocale(done = "已加载完", loading = "加载中...", refreshableTitlePull = "下拉刷新", refreshableTitleRelease = "释放加载", refreshableTitleRefreshing = "加载中...", noData = "暂无数据"),
     form = FormLocale(
         optional = "（可选）",
+        required = "（必填）",
         validateMessages = mapOf(
             "default" to "字段验证错误\${label}",
             "required" to "请输入\${label}",
@@ -121,6 +122,7 @@ val ruRU: AntLocale = AntLocale(
     listView = ListViewLocale(done = "Loaded", loading = "Loading", refreshableTitlePull = "Pull down refresh", refreshableTitleRelease = "Release loading", refreshableTitleRefreshing = "Loading...", noData = "No data yet"),
     form = FormLocale(
         optional = "(необязательно)",
+        required = "(Обязательное)",
         validateMessages = mapOf(
             "default" to "Ошибка проверки поля \${label}",
             "required" to "Пожалуйста, введите \${label}",
@@ -175,6 +177,7 @@ val esES: AntLocale = AntLocale(
     listView = ListViewLocale(done = "Finalizado", loading = "Cargando", refreshableTitlePull = "Desliza para actualizar", refreshableTitleRelease = "Suelta para actualizar", refreshableTitleRefreshing = "Cargando...", noData = "Aún no hay datos"),
     form = FormLocale(
         optional = "(opcional)",
+        required = "(Requerido)",
         validateMessages = mapOf(
             "default" to "Error de validación del campo \${label}",
             "required" to "Por favor ingresar \${label}",
@@ -229,6 +232,7 @@ val ptBR: AntLocale = AntLocale(
     listView = ListViewLocale(done = "Carregado", loading = "Carregando", refreshableTitlePull = "Arraste para baixo para atualizar", refreshableTitleRelease = "Iniciado carregamento", refreshableTitleRefreshing = "Carregando...", noData = "Sem dados"),
     form = FormLocale(
         optional = "(opcional)",
+        required = "(Obrigatório)",
         validateMessages = mapOf(
             "default" to "Erro \${label} na validação de campo",
             "required" to "Por favor, insira \${label}",
@@ -279,6 +283,7 @@ val svSE: AntLocale = AntLocale(
     listView = ListViewLocale(done = "Loaded", loading = "Loading", refreshableTitlePull = "Pull down refresh", refreshableTitleRelease = "Release loading", refreshableTitleRefreshing = "Loading...", noData = "No data yet"),
     form = FormLocale(
         optional = "(valfritt)",
+        required = "(obligatoriskt)",
         validateMessages = mapOf(
             "default" to "Fältvalideringsfel för \${label}",
             "required" to "Vänligen fyll i \${label}",
@@ -333,6 +338,7 @@ val faIR: AntLocale = AntLocale(
     listView = ListViewLocale(done = "بار گذاری تکمیل شد", loading = "در حال بار گذاری", refreshableTitlePull = "برای بار گذاری اسکرول کنید", refreshableTitleRelease = "لغو بارگذاری", refreshableTitleRefreshing = "در حال بار گذاری ...", noData = "داده ای موجود نیست"),
     form = FormLocale(
         optional = "(اختیاری)",
+        required = "(اجباری)",
         validateMessages = mapOf(
             "default" to "خطا در \${label}",
             "required" to "فیلد \${label} اجباریست",
@@ -387,6 +393,7 @@ val koKR: AntLocale = AntLocale(
     listView = ListViewLocale(done = "완료", loading = "로딩중", refreshableTitlePull = "당겨서 새로고침", refreshableTitleRelease = "놓아서 새로고침", refreshableTitleRefreshing = "로딩중...", noData = "데이터 없음"),
     form = FormLocale(
         optional = "(선택사항)",
+        required = "(필수)",
         validateMessages = mapOf(
             "default" to "필드 유효성 검사 오류 \${label}",
             "required" to "\${label} 입력해 주세요",
