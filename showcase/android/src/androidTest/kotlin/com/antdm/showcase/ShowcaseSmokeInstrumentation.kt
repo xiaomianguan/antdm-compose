@@ -202,9 +202,14 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("Categories - 0")
             }
             withDemo("Picker") {
-                clickText("省市选择")
-                awaitText("安徽省")
+                clickText("选择")
+                awaitText("周一")
                 clickText("确定")
+                awaitMissing("确定")
+                clickText("弹出 Picker")
+                awaitText("上午")
+                clickText("确定")
+                awaitText("你选择了 Mon,am")
                 awaitMissing("确定")
             }
             withDemo("DatePicker") {

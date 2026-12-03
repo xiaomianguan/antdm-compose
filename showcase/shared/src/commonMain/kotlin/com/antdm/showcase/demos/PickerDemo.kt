@@ -1,9 +1,7 @@
 package com.antdm.showcase.demos
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +26,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.isoDayNumber
 import com.antdm.showcase.resources.Res
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -44,58 +43,84 @@ private val weekdays = PickerData.Independent(
 
 @Composable
 fun PickerViewDemo() {
-    var selected by remember { mutableStateOf<kotlin.collections.List<String>?>(null) }
+    var selected by remember { mutableStateOf(kotlin.collections.listOf("Mon", "am")) }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基础用法") { PickerView(weekdays) }
-        List(renderHeader = "自定义高度") { PickerView(weekdays, Modifier.height(450.dp), itemHeight = 55.dp) }
-        List(renderHeader = "受控模式") { PickerView(weekdays, value = selected, onChange = { selected = it.values }) }
+        WebExampleBlock("基础用法", contentPadding = 0.dp) { PickerView(weekdays) }
+        WebExampleBlock("自定义高度", contentPadding = 0.dp) {
+            PickerView(weekdays, Modifier.height(500.dp), itemHeight = 28.dp)
+        }
+        WebExampleBlock("受控模式", contentPadding = 0.dp) {
+            PickerView(weekdays, value = selected, onChange = { selected = it.values })
+        }
+        WebExampleBlock("通过鼠标滚轮进行选择", contentPadding = 0.dp) { PickerView(weekdays, mouseWheel = true) }
     }
 }
 
 @Composable
 fun PickerDemo() {
-    val data = PickerData.Cascading(districtOptions())
-    val empty = PickerData.Cascading<String>(emptyList())
-    var selected by remember { mutableStateOf(emptyList<String>()) }
-    var custom by remember { mutableStateOf(emptyList<String>()) }
-    var visible by remember { mutableStateOf(false) }
-    var labels by remember { mutableStateOf(" 未选择") }
-    var loadAsync by remember { mutableStateOf(false) }
-    val asyncData by produceState(empty, data, loadAsync) {
-        if (loadAsync) {
-            delay(500)
-            value = data
+    val scope = rememberCoroutineScope()
+    var basicValue by remember { mutableStateOf(kotlin.collections.listOf("M")) }
+    var basicVisible by remember { mutableStateOf(false) }
+    var customVisible by remember { mutableStateOf(false) }
+    var lazyVisible by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf(false) }
+    val lazyData by produceState<PickerData<String>>(PickerData.Independent(emptyList()), requested) {
+        if (requested) {
+            delay(2_000)
+            value = weekdays
         }
     }
-    Column {
-        List(renderHeader = "List Children") {
-            Picker(data, cols = 3, value = selected, onChange = { selected = it.values }) { extra, open ->
-                ListItem("省市选择", extra = extra, onPress = open, arrow = ListArrow.Horizontal)
-            }
-            Picker(asyncData, cols = 2, value = selected, onChange = { selected = it.values }) { extra, open ->
-                ListItem("省市选择(异步加载)", extra = extra, arrow = ListArrow.Horizontal, onPress = {
-                    loadAsync = true
-                    open()
-                })
-            }
-            Picker(data, cols = 2, value = custom, title = "选择地区", onChange = { custom = it.values }) { extra, open ->
-                Row(
-                    Modifier.fillMaxWidth().height(36.dp).clickable(onClick = open).padding(horizontal = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Customized children", Modifier.weight(1f))
-                    Text(extra, style = TextStyle(color = Color(0xFF888888)))
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Button("选择", onPress = { basicVisible = true })
+            Picker(
+                weekdays, value = basicValue, visible = basicVisible,
+                onVisibleChange = { basicVisible = it }, onChange = { basicValue = it.values },
+            )
+        }
+        WebExampleBlock("渲染所选值") {
+            Picker(weekdays, extra = "未选择", format = { it.joinToString(" - ") }) { extra, open ->
+                Space(align = SpaceAlign.Center) {
+                    Button("选择", onPress = open)
+                    Text(extra)
                 }
             }
         }
-        List(renderHeader = "visible 控制显示/隐藏") {
-            Row(Modifier.padding(start = 16.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button("选择", type = ButtonType.Primary, onPress = { visible = true })
-                Text(labels)
+        WebExampleBlock("使用 actions 来控制显示/隐藏") {
+            Space(vertical = true, block = true) {
+                Picker(weekdays, defaultValue = listOf("M")) { _, open -> Button("选择", onPress = open) }
+                Text("在 children 渲染函数中，你可以使用第二个参数 actions 来非常方便的控制 Picker 的显示或隐藏")
             }
-            Picker(data, cols = 3, visible = visible, onVisibleChange = { visible = it }, onOk = { selection ->
-                labels = selection.items.joinToString(",") { it.label }
+        }
+        WebExampleBlock("指令式调用") {
+            Button("弹出 Picker", onPress = {
+                scope.launch {
+                    val selection = Picker.prompt(weekdays)
+                    Toast.show("你选择了 ${selection?.values?.joinToString(",") ?: "null"}")
+                }
             })
+        }
+        WebExampleBlock("自定义样式") {
+            Space(vertical = true, block = true) {
+                Button("选择", onPress = { customVisible = true })
+                Text("你可以通过 CSS 变量对 Picker 的字号等进行自定义，CascadePicker 和 DatePicker 也同样支持自定义样式。")
+            }
+            val typography = TextStyle(fontSize = 13.sp)
+            Picker(
+                weekdays, defaultValue = listOf("Wed", "pm"), visible = customVisible,
+                titleStyle = typography, actionStyle = typography, itemStyle = typography, itemHeight = 30.dp,
+                onVisibleChange = { customVisible = it },
+            )
+        }
+        WebExampleBlock("懒加载数据") {
+            Space(vertical = true, block = true) {
+                Button("懒加载数据", onPress = { requested = true; lazyVisible = true })
+                Text("你可以在 Picker 显示时发起异步请求获取数据，默认提供了转圈加载中的加载效果，CascadePicker 和 DatePicker 同样支持，你也可以传入 loadingContent 自定义 loading 样式。")
+            }
+            Picker(
+                lazyData, visible = lazyVisible, loading = lazyData != weekdays,
+                onVisibleChange = { lazyVisible = it },
+            )
         }
     }
 }

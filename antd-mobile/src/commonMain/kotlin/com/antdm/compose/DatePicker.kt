@@ -56,6 +56,7 @@ fun DatePickerView(
     tillNow: Boolean = false,
     tillNowSelected: Boolean? = null,
     onTillNowChange: (Boolean) -> Unit = {},
+    mouseWheel: Boolean = false,
     onChange: (LocalDateTime) -> Unit = {},
 ) {
     val model = rememberDateModel(precision, minDate, maxDate, labels, filter, tillNow)
@@ -70,6 +71,7 @@ fun DatePickerView(
         itemHeight = itemHeight,
         itemStyle = itemStyle,
         renderLabel = model.renderer(renderLabel),
+        mouseWheel = mouseWheel,
     ) { selection ->
         model.selectionDate(selection.values)?.let { next ->
             val selected = selection.values.first() == TillNowValue
@@ -107,6 +109,7 @@ fun DatePicker(
     tillNow: Boolean = false,
     tillNowSelected: Boolean? = null,
     onTillNowChange: (Boolean) -> Unit = {},
+    mouseWheel: Boolean = false,
     trigger: (@Composable (extra: String, open: () -> Unit) -> Unit)? = null,
 ) {
     val locale = AntLocale.current.datePicker
@@ -127,6 +130,7 @@ fun DatePicker(
         itemHeight = itemHeight,
         wheelModifier = wheelModifier,
         renderLabel = model.renderer(renderLabel),
+        mouseWheel = mouseWheel,
         onVisibleChange = onVisibleChange,
         onPickerChange = { picked -> model.selectionDate(picked.values)?.let(onPickerChange) },
         onChange = { picked ->

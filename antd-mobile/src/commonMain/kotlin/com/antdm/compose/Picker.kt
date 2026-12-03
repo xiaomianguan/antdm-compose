@@ -2,6 +2,7 @@ package com.antdm.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +28,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -36,10 +48,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.antdm.compose.internal.hairlineWidth
+import androidx.compose.ui.unit.sp
 import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.locale.AntLocale
 import com.antdm.compose.theme.AntTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 data class PickerOption<T>(
@@ -123,13 +137,14 @@ fun <T> PickerView(
     loadingContent: (@Composable () -> Unit)? = null,
     renderLabel: (@Composable (PickerOption<T>, Int, Int) -> Unit)? = null,
     renderMask: (@Composable (Boolean) -> Unit)? = null,
+    mouseWheel: Boolean = false,
     onChange: (PickerSelection<T>) -> Unit = {},
 ) {
     var inner by remember { mutableStateOf(defaultValue) }
     val actual = data.resolve(value ?: inner, cols)
     PickerWheels(
         actual, modifier, itemHeight, itemStyle, activeItemStyle, numberOfLines,
-        loading, loadingContent, renderLabel, renderMask,
+        loading, loadingContent, renderLabel, renderMask, mouseWheel,
     ) { index, selected ->
         val nextValues = actual.values.toMutableList().apply { this[index] = selected }
         val next = data.resolve(nextValues, cols)
@@ -162,6 +177,13 @@ fun <T> Picker(
     onOk: (PickerSelection<T>) -> Unit = {},
     onDismiss: () -> Unit = {},
     onClose: () -> Unit = {},
+    closeOnMaskClick: Boolean = true,
+    titleStyle: TextStyle = TextStyle.Default,
+    actionStyle: TextStyle = TextStyle.Default,
+    itemStyle: TextStyle = TextStyle.Default,
+    loadingContent: (@Composable () -> Unit)? = null,
+    onAnimationEnd: (Boolean) -> Unit = {},
+    mouseWheel: Boolean = false,
     trigger: (@Composable (extra: String, open: () -> Unit) -> Unit)? = null,
 ) {
     val theme = AntTheme.current
@@ -197,48 +219,93 @@ fun <T> Picker(
     }
     Modal(
         visible = isVisible,
-        onClose = { setVisible(false) },
+        onClose = ::dismiss,
+        modifier = Modifier.clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)),
         popup = true,
-        maskClosable = true,
+        maskClosable = closeOnMaskClick,
         modalType = modalType,
         animation = ModalAnimation.SlideUp,
+        onAnimationEnd = onAnimationEnd,
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().height(theme.pickerHeaderHeight)
-                    .sideBorders(theme.borderColorThin, bottom = hairlineWidth()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val actionStyle = TextStyle(color = theme.brandPrimary, fontSize = theme.fontSizeHeading)
-                Box(
-                    Modifier.weight(1f).height(theme.pickerHeaderHeight)
-                        .clickable(role = Role.Button, onClick = ::dismiss),
-                    contentAlignment = Alignment.Center,
-                ) { Text(dismissText ?: locale.dismissText, style = actionStyle) }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    title?.let { Text(it, style = TextStyle(color = theme.colorTextCaption, fontSize = theme.fontSizeHeading)) }
-                }
-                Box(
-                    Modifier.weight(1f).height(theme.pickerHeaderHeight).clickable(
-                        enabled = loading != true && selection.items.isNotEmpty(),
-                        role = Role.Button,
+            Column(Modifier.fillMaxWidth().height(300.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().sideBorders(theme.borderColorThin, bottom = 1.dp)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val baseActionSize = if (actionStyle.fontSize.isSp) actionStyle.fontSize else 15.sp
+                    val actionTextStyle = TextStyle(
+                        color = theme.brandPrimary, fontSize = baseActionSize, lineHeight = baseActionSize * 1.4f,
+                    ).merge(actionStyle)
+                    PickerHeaderButton(dismissText ?: locale.dismissText, actionTextStyle, true, ::dismiss)
+                    Box(Modifier.weight(1f).padding(4.dp), contentAlignment = Alignment.Center) {
+                        title?.let { Text(it, style = TextStyle(color = theme.colorTextBase, fontSize = 15.sp).merge(titleStyle)) }
+                    }
+                    PickerHeaderButton(
+                        okText ?: locale.okText,
+                        actionTextStyle,
+                        loading != true && selection.items.isNotEmpty(),
                     ) {
                         if (value == null) internalValue = selection.values
                         onOk(selection)
                         onChange(selection)
                         setVisible(false)
-                    },
-                    contentAlignment = Alignment.Center,
-                ) { Text(okText ?: locale.okText, style = actionStyle) }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    PickerWheels(
+                        selection, wheelModifier.fillMaxSize(), itemHeight, itemStyle, TextStyle.Default,
+                        1, loading, loadingContent, renderLabel, null, mouseWheel,
+                    ) { index, item ->
+                        val next = data.resolve(selection.values.toMutableList().apply { this[index] = item }, cols)
+                        working = next.values
+                        onPickerChange(next)
+                    }
+                }
             }
-            PickerWheels(
-                selection, wheelModifier, itemHeight, TextStyle.Default, TextStyle.Default,
-                1, loading, null, renderLabel, null,
-            ) { index, item ->
-                val next = data.resolve(selection.values.toMutableList().apply { this[index] = item }, cols)
-                working = next.values
-                onPickerChange(next)
-            }
+            SafeArea(SafeAreaPosition.Bottom)
+        }
+    }
+}
+
+@Composable
+private fun PickerHeaderButton(text: String, style: TextStyle, enabled: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        Modifier.alpha(if (enabled) 1f else 0.4f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(8.dp),
+        style = style,
+    )
+}
+
+object Picker {
+    /** Open a wheel picker and return the confirmed selection, or null on dismissal. */
+    suspend fun <T> prompt(
+        data: PickerData<T>,
+        defaultValue: kotlin.collections.List<T> = emptyList(),
+        title: String? = null,
+    ): PickerSelection<T>? {
+        val result = CompletableDeferred<PickerSelection<T>?>()
+        val key = Portal.add {
+            var visible by remember { mutableStateOf(true) }
+            var selected by remember { mutableStateOf<PickerSelection<T>?>(null) }
+            Picker(
+                data = data,
+                defaultValue = defaultValue,
+                visible = visible,
+                title = title,
+                modalType = ModalType.View,
+                onVisibleChange = { visible = it },
+                onOk = { selected = it },
+                onAnimationEnd = { if (!it) result.complete(selected) },
+            )
+        }
+        return try {
+            result.await()
+        } finally {
+            Portal.remove(key)
         }
     }
 }
@@ -255,16 +322,17 @@ private fun <T> PickerWheels(
     loadingContent: (@Composable () -> Unit)?,
     renderLabel: (@Composable (PickerOption<T>, Int, Int) -> Unit)?,
     renderMask: (@Composable (Boolean) -> Unit)?,
+    mouseWheel: Boolean,
     onSelect: (Int, T) -> Unit,
 ) {
     val theme = AntTheme.current
-    val line = hairlineWidth()
+    val line = 1.dp
     val haptics = LocalAntHaptics.current
     val height = itemHeight.coerceAtLeast(1.dp)
     BoxWithConstraints(modifier.fillMaxWidth().height(240.dp).background(theme.fillBase)) {
         if (loading ?: selection.columns.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (loadingContent != null) loadingContent() else ActivityIndicator()
+                if (loadingContent != null) loadingContent() else SpinLoading()
             }
         } else {
             val padding = ((maxHeight - height) / 2).coerceAtLeast(0.dp)
@@ -276,7 +344,7 @@ private fun <T> PickerWheels(
                     }
                     PickerWheel(
                         items, selection.items[columnIndex], height, padding, Modifier.weight(1f),
-                        itemStyle, activeItemStyle, numberOfLines,
+                        itemStyle, activeItemStyle, numberOfLines, mouseWheel,
                         renderLabel?.let { renderer -> { item, index -> renderer(item, index, columnIndex) } },
                     ) { chosen ->
                         onSelect(columnIndex, chosen)
@@ -313,6 +381,7 @@ private fun <T> PickerWheel(
     itemStyle: TextStyle,
     activeStyle: TextStyle,
     numberOfLines: Int,
+    mouseWheel: Boolean,
     renderLabel: (@Composable (PickerOption<T>, Int) -> Unit)?,
     onSelect: (T) -> Unit,
 ) {
@@ -333,9 +402,41 @@ private fun <T> PickerWheel(
             if (item != null && item.value != latestSelected) latestOnSelect(item.value)
         }
     }
+    val dispatcher = remember { NestedScrollDispatcher() }
+    val connection = remember { object : NestedScrollConnection {} }
     VerticalPager(
         state = pager,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().nestedScroll(connection, dispatcher)
+            .pointerInput(mouseWheel, pager, dispatcher) {
+                val scrollStep = 48.dp.toPx()
+                var wheelTarget = pager.currentPage
+                var wheelDelta = 0f
+                var wheelJob: Job? = null
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type != PointerEventType.Scroll) continue
+                        val delta = event.changes.firstOrNull { !it.isConsumed }?.scrollDelta ?: continue
+                        if (delta.y == 0f) continue
+                        event.changes.forEach { it.consume() }
+                        if (mouseWheel) {
+                            wheelDelta += delta.y
+                            val steps = wheelDelta.toInt()
+                            if (steps == 0) continue
+                            wheelDelta -= steps
+                            if (wheelJob?.isActive != true) wheelTarget = pager.currentPage
+                            wheelTarget = (wheelTarget + steps).coerceIn(0, pager.pageCount - 1)
+                            wheelJob?.cancel()
+                            wheelJob = scope.launch { pager.animateScrollToPage(wheelTarget) }
+                        } else {
+                            // Relay the wheel gesture to the page instead of changing the selected value.
+                            val offset = Offset(0f, -delta.y * scrollStep)
+                            val used = dispatcher.dispatchPreScroll(offset, NestedScrollSource.UserInput)
+                            dispatcher.dispatchPostScroll(Offset.Zero, offset - used, NestedScrollSource.UserInput)
+                        }
+                    }
+                }
+            },
         pageSize = PageSize.Fixed(itemHeight),
         contentPadding = PaddingValues(vertical = verticalPadding),
     ) { page ->

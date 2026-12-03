@@ -168,6 +168,8 @@ The DatePicker popup showcase now includes all seven sections from its deployed 
 
 Modal now includes both deployed demo groups, a scrollable body, the warning header and photo, stacked actions, and suspending alert and confirmation results. The A015 verified alert acknowledgement, the close icon, async failure keeping the modal open, both confirmation results, and declarative close. The live browser basic alert measured 280 × 122 CSS pixels with a 256 × 49 action. The Android capture measured 280 × 123dp with an approximately 256 × 49dp action. The remaining height difference, glyph rendering and other states still need paired checks. The long-text example uses fixed placeholder paragraphs so captures are repeatable. Both Android apps built and desktop compiled.
 
+Picker now includes the six deployed popup sections and four inline sections, including suspending prompt, custom styling, asynchronous data and mouse-wheel input. On A015, the external trigger, rendered value, prompt result and cancellation, custom labels, lazy data and the interaction smoke suite passed. An offscreen Desktop check sent the same three wheel events with opt-in off and on. Off preserved the selected value and scrolled the page by 144px. On advanced from item 1 to item 4 and did not scroll the page. A live browser measured a 300px sheet, 46px header and 34px row. The Android scan measured approximately 300dp plus the bottom system inset, a 46dp header and a 34dp row. Both Android apps built and desktop compiled. Paired text pixels and synchronized motion remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

@@ -17,10 +17,14 @@ fun <T> CascadePickerView(
     minimumColumns: Int = 1,
     itemHeight: Dp = AntTheme.current.pickerItemHeight,
     itemStyle: TextStyle = TextStyle.Default,
+    mouseWheel: Boolean = false,
     onChange: (PickerSelection<T>) -> Unit = {},
 ) {
     val data = remember(options, minimumColumns) { PickerData.Cascading(options, true, minimumColumns) }
-    PickerView(data, modifier, value, defaultValue, itemHeight = itemHeight, itemStyle = itemStyle, onChange = onChange)
+    PickerView(
+        data, modifier, value, defaultValue, itemHeight = itemHeight, itemStyle = itemStyle,
+        mouseWheel = mouseWheel, onChange = onChange,
+    )
 }
 
 /** Cascading wheels presented in a sheet. [onSelect] reports the live path before confirmation. */
@@ -38,6 +42,7 @@ fun <T> CascadePicker(
     onConfirm: (PickerSelection<T>) -> Unit = {},
     onSelect: (PickerSelection<T>) -> Unit = {},
     onClose: () -> Unit = {},
+    mouseWheel: Boolean = false,
     trigger: (@Composable (label: String, open: () -> Unit) -> Unit)? = null,
 ) {
     val data = remember(options, minimumColumns) { PickerData.Cascading(options, true, minimumColumns) }
@@ -53,6 +58,7 @@ fun <T> CascadePicker(
         onOk = onConfirm,
         onPickerChange = onSelect,
         onClose = onClose,
+        mouseWheel = mouseWheel,
         trigger = trigger,
     )
 }
