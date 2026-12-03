@@ -74,7 +74,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitText("NavBar")
                 uiAutomation.waitForIdle(400, 4_000)
                 val centerX = targetContext.resources.displayMetrics.widthPixels / 2
-                val titles = visibleNodes().filter { it.text?.toString() == "Title" }
+                val titles = visibleNodes().filter { it.text?.toString() == "标题" }
                 check(titles.size >= 5) { "Expected to see the NavBar variants" }
                 for (title in titles) {
                     val bounds = Rect().also(title::getBoundsInScreen)
@@ -83,6 +83,9 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                     }
                 }
                 check(visibleNodes().none { it.text?.toString() == "?" }) { "Missing NavBar icon" }
+                awaitText("自定义高度及边框")
+                clickText("返回")
+                awaitText("点击了返回区域")
             }
             withDemo("Button") {
                 clickText("Load asynchronously")

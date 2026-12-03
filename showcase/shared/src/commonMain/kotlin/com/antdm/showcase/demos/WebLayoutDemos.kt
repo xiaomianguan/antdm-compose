@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,7 +183,10 @@ internal fun WebExampleBlock(
     Text(
         title,
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
-        style = TextStyle(fontSize = 14.sp, color = Color(0xFF697B8C)),
+        style = TextStyle(
+            fontSize = 14.sp, lineHeight = 20.sp, color = Color(0xFF697B8C),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        ),
     )
     Column(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).background(background).padding(contentPadding),

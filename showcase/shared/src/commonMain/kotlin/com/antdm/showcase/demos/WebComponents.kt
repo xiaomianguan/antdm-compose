@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
@@ -203,34 +204,42 @@ private fun WebListReorder() {
 
 @Composable
 internal fun WebNavBarDemo() {
-    val theme = AntTheme.current
-    val back = { Toast.show("Back"); Unit }
+    val back = { Toast.show("点击了返回区域", duration = 1.0); Unit }
     Column(
-        Modifier.fillMaxSize().background(theme.fillBody).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
     ) {
-        ListHeader("Basic")
-        NavBar("Title", onBack = back)
-        ListHeader("Back label")
-        NavBar("Title", onBack = back, backLabel = "Back")
-        ListHeader("Back label only")
-        NavBar("Title", onBack = back, backLabel = "Back", showBackIcon = false)
-        ListHeader("Custom back icon")
-        NavBar("Title", onBack = back, backLabel = "Back", backIcon = { Icon(MobileIcon.CloseOutline) })
-        ListHeader("Custom left area")
-        NavBar("Title", onBack = back, backLabel = "Back", left = { Text("Close") })
-        ListHeader("Custom right area")
-        NavBar("Title", onBack = back, right = {
-            Space(horizontalGap = 16.dp) {
-                Icon(MobileIcon.SearchOutline)
-                Icon(MobileIcon.MoreOutline)
-            }
-        })
-        ListHeader("Custom height and border")
-        NavBar("Title", onBack = back, height = 36.dp, borderBottom = 1.dp)
-        ListHeader("Long title")
-        NavBar("A long title that runs past the available space on narrow screens", onBack = back)
-        ListHeader("Subtitle in title content")
-        NavBar("Title", subtitle = "Subtitle", onBack = back)
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back)
+        }
+        WebExampleBlock("返回按钮显示文字", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, backLabel = "返回")
+        }
+        WebExampleBlock("返回按钮不显示图标", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, backLabel = "返回", showBackIcon = false)
+        }
+        WebExampleBlock("自定义返回按钮图标", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, backLabel = "返回", backIcon = { Icon(MobileIcon.CloseOutline) })
+        }
+        WebExampleBlock("自定义左侧区域", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, backLabel = "返回", left = { Text("关闭") })
+        }
+        WebExampleBlock("自定义右侧区域", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, right = {
+                Space(Modifier.offset(y = (-0.5).dp), horizontalGap = 16.dp) {
+                    Icon(MobileIcon.SearchOutline)
+                    Icon(MobileIcon.MoreOutline)
+                }
+            })
+        }
+        WebExampleBlock("自定义高度及边框", contentPadding = 0.dp) {
+            NavBar("标题", onBack = back, height = 36.dp, borderBottom = 1.dp)
+        }
+        WebExampleBlock("标题超长", contentPadding = 0.dp) {
+            NavBar("这是一条很长很长很长很长很长很长的标题", onBack = back)
+        }
+        WebExampleBlock("显示副标题", contentPadding = 0.dp) {
+            NavBar("标题", subtitle = "副标题", onBack = back)
+        }
     }
 }
 

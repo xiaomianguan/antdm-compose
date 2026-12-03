@@ -172,6 +172,8 @@ Picker now includes the six deployed popup sections and four inline sections, in
 
 The sample keeps its prewarmed tabs composed and measures hidden tabs once instead of on each layout. The Android smoke timing now resolves the tab control before starting the timer and skips scrolling subtrees when looking for the new navbar heading. With that method, A015 measured 77ms median and 115ms maximum before the layout change, and 76ms median and 136ms maximum afterward. The smoke suite passed both times, including sticky header and search behavior. These runs separate control lookup from the switch timing and do not establish a speedup.
 
+NavBar now shows all nine examples with the original labels, title, back confirmation, and subtitle typography. All four sampled glyph paths match the live SVG path data byte for byte. The A015 smoke suite verified title centering and the back callback. The first six standard panel heights measured 45dp and the browser measured 45px. At a 63 × 63 crop size, the back, close, search and more glyphs differed by more than 16 grayscale levels at 80, 141, 180 and 46 pixels respectively. The raster comparison still fails even though the path data matches. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

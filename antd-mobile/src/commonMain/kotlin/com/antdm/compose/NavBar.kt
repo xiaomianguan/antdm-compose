@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -46,6 +48,7 @@ fun NavBar(
     borderColor: Color = AntTheme.current.borderColorBase,
 ) {
     val theme = AntTheme.current
+    val lineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     val sideStyle = TextStyle(color = theme.colorTextBase, fontSize = 15.sp)
     Layout(
         modifier = modifier.fillMaxWidth().background(backgroundColor)
@@ -65,7 +68,7 @@ fun NavBar(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (showBackIcon) {
-                                Box(Modifier.padding(end = 4.dp)) {
+                                Box(Modifier.padding(end = 4.dp).offset(y = (-0.5).dp)) {
                                     (backIcon ?: LocalAntIcons.current.navBarBack)?.invoke() ?: Icon(MobileIcon.LeftOutline)
                                 }
                             }
@@ -81,11 +84,21 @@ fun NavBar(
             ) {
                 Text(
                     title, Modifier.semantics { heading() },
-                    style = TextStyle(color = theme.colorTextBase, fontSize = 18.sp, textAlign = TextAlign.Center),
+                    style = TextStyle(
+                        color = theme.colorTextBase, fontSize = 18.sp, lineHeight = 26.sp,
+                        lineHeightStyle = lineHeight, textAlign = TextAlign.Center,
+                    ),
                     maxLines = 1,
                 )
                 subtitle?.let {
-                    Text(it, style = TextStyle(color = theme.colorTextCaption, fontSize = theme.fontSizeCaptionSm), maxLines = 1)
+                    Text(
+                        it,
+                        style = TextStyle(
+                            color = theme.colorTextBase, fontSize = 12.sp, lineHeight = 17.sp,
+                            lineHeightStyle = lineHeight,
+                        ),
+                        maxLines = 1,
+                    )
                 }
             }
             Box(Modifier.clipToBounds(), contentAlignment = Alignment.CenterEnd) {
