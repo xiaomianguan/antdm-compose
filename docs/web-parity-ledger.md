@@ -132,6 +132,8 @@ Image now includes all six upstream groups, all five fit modes, loading and erro
 
 ImageViewer now has controlled and imperative entry points, tap dismissal, a timed close handle, index-aware footer content and a per-page media slot. The showcase presents all six upstream entry points. A015 verified single and multiple previews, swipe indices, both imperative paths, updating footer labels and Android inline video playback. Both Android apps built and desktop compiled. Desktop and iOS open the clip externally. Zoom and motion need paired verification, and the Android video controls still lack the web seek UI.
 
+ImageUploader now presents all nine upstream fixtures and drives them with a platform file or photo picker. It includes a real size check, multi-select, a three-image cap, an asynchronous mock upload, failed and pending tile artwork, confirmation before deletion, custom cells and a manual picker trigger. On A015, the picker returned the test files, the oversized file was rejected, two selected files completed together, a failing upload reached its error state, and both deletion actions worked. Both Android apps built and desktop compiled. The iOS picker and paired visual states remain unverified.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

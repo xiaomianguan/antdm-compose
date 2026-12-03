@@ -621,30 +621,94 @@ private val ViewerPhotos = listOf(
 internal expect fun ImageViewerVideo(uri: String)
 
 @Composable internal fun WebImageUploaderDemo() {
-    var images by remember { mutableStateOf(emptyList<ImageUploadItem>()) }
-    var nextId by remember { mutableIntStateOf(0) }
-    var preview by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    Column(Modifier.padding(12.dp)) {
-        Text("Add a sample image to preview the upload states")
-        Spacer(Modifier.height(12.dp))
-        ImageUploader(
-            items = images,
-            onAdd = {
-                val id = nextId++.toString()
-                val photo = if (nextId % 2 == 0) DemoPhoto else SecondPhoto
-                images += ImageUploadItem(id, photo, ImageUploadStatus.Uploading)
-                scope.launch {
-                    delay(450)
-                    images = images.map { if (it.key == id) it.copy(status = ImageUploadStatus.Complete) else it }
-                }
-            },
-            maxCount = 4,
-            onRemove = { item -> images = images.filterNot { it.key == item.key } },
-            onPreview = { preview = it.uri },
-        )
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") { UploadExample() }
+        WebExampleBlock("上传状态") {
+            UploadExample(fail = true, note = "尝试上传几张图片，可以看到上传中和失败的效果")
+        }
+        WebExampleBlock("限制上传大小") {
+            UploadExample(sizeLimit = 1024 * 1024L, note = "当用户选择的文件超过 1M 时，跳过上传并提示用户")
+        }
+        WebExampleBlock("限制图片数量") {
+            UploadExample(maxCount = 3, note = "限制用户最多上传 3 张图片，当达到最大数量时隐藏掉上传按钮")
+        }
+        WebExampleBlock("删除图片确认") {
+            UploadExample(confirmDelete = true, note = "当用户删除图片时，进行确认，确认后可删除图片")
+        }
+        WebExampleBlock("自定义大小") { UploadExample(size = 90.dp) }
+        WebExampleBlock("自定义列数") { UploadExample(columns = 5) }
+        WebExampleBlock("自定义上传按钮") { UploadExample(customButton = true) }
+        WebExampleBlock("手动调起相册") { UploadExample(manual = true) }
     }
-    ImageViewer(preview != null, listOfNotNull(preview), onClose = { preview = null })
+}
+
+internal data class ShowcasePhoto(val uri: String, val size: Long?)
+
+@Composable
+internal expect fun rememberShowcasePhotoPicker(multiple: Boolean, onPicked: (List<ShowcasePhoto>) -> Unit): () -> Unit
+
+@Composable
+private fun UploadExample(
+    fail: Boolean = false,
+    sizeLimit: Long? = null,
+    maxCount: Int = Int.MAX_VALUE,
+    confirmDelete: Boolean = false,
+    size: androidx.compose.ui.unit.Dp = 80.dp,
+    columns: Int? = null,
+    customButton: Boolean = false,
+    manual: Boolean = false,
+    note: String? = null,
+) {
+    val source = "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?auto=format&fit=crop&w=300&q=60"
+    var items by remember { mutableStateOf(List(if (columns == null) 1 else 2) { ImageUploadItem("initial-$it", source) }) }
+    var nextId by remember { mutableIntStateOf(0) }
+    var pendingDeletion by remember { mutableStateOf<ImageUploadItem?>(null) }
+    val scope = rememberCoroutineScope()
+    val theme = AntTheme.current
+    val pick = rememberShowcasePhotoPicker(maxCount != Int.MAX_VALUE) { photos ->
+        val allowed = photos.filter { sizeLimit == null || (it.size ?: 0) <= sizeLimit }
+        if (allowed.size < photos.size) Toast.show("请选择小于 1M 的图片")
+        val remaining = (maxCount - items.size).coerceAtLeast(0)
+        if (allowed.size > remaining) Toast.show("最多选择 $maxCount 张图片，你多选了 ${allowed.size - remaining} 张")
+        val uploads = allowed.take(remaining).map { ImageUploadItem("upload-${nextId++}", it.uri, ImageUploadStatus.Uploading) }
+        items += uploads
+        if (uploads.isNotEmpty()) scope.launch {
+            val ids = uploads.map(ImageUploadItem::key).toSet()
+            delay(3000)
+            items = items.map {
+                if (it.key !in ids) it else it.copy(status = if (fail) ImageUploadStatus.Failed else ImageUploadStatus.Complete)
+            }
+        }
+    }
+    Space(vertical = true, block = true) {
+        ImageUploader(
+            items, onAdd = pick, maxCount = maxCount, tileSize = size,
+            onRemove = { item -> if (confirmDelete) pendingDeletion = item else items = items.filterNot { it.key == item.key } },
+            onPreview = { item -> item.uri?.let { showImageViewer(listOf(it)) } },
+            style = ImageUploaderStyle(columns = columns),
+            addContent = if (customButton) ({
+                Box(Modifier.size(80.dp).background(theme.fillGrey, RoundedCornerShape(40.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(MobileIcon.PictureOutline, size = 32.sp, color = theme.colorTextCaption)
+                }
+            }) else null,
+        )
+        if (manual) Button("手动调起相册", onPress = pick)
+        if (note != null) Text(note, style = TextStyle(color = theme.colorTextCaption))
+    }
+    Dialog(
+        visible = pendingDeletion != null,
+        onClose = { pendingDeletion = null },
+        content = { Text("是否确认删除") },
+        actions = listOf(
+            ModalAction("取消"),
+            ModalAction("确定") {
+                val key = pendingDeletion?.key
+                items = items.filterNot { it.key == key }
+                true
+            },
+        ),
+    )
 }
 
 @Composable

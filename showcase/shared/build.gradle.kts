@@ -19,6 +19,9 @@ kotlin {
     iosSimulatorArm64()
 
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+        }
         commonMain.dependencies {
             api(project(":antd-mobile"))
             implementation(libs.kotlinx.serialization.json)

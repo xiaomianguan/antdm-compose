@@ -1,6 +1,7 @@
 package com.antdm.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -44,44 +45,84 @@ fun ImageUploader(
     onRemove: ((ImageUploadItem) -> Unit)? = null,
     onPreview: ((ImageUploadItem) -> Unit)? = null,
     addContent: (@Composable () -> Unit)? = null,
+) = ImageUploader(items, onAdd, modifier, tileSize = tileSize, maxCount = maxCount, onRemove = onRemove, onPreview = onPreview, style = ImageUploaderStyle(), addContent = addContent)
+
+data class ImageUploaderStyle(
+    val columns: Int? = null,
+    val gap: Dp = 12.dp,
+    val showUpload: Boolean = true,
+    val loadingText: String = "上传中",
+    val failureText: String = "上传失败",
+)
+
+@Composable
+fun ImageUploader(
+    items: kotlin.collections.List<ImageUploadItem>,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+    tileSize: Dp = 80.dp,
+    maxCount: Int = Int.MAX_VALUE,
+    onRemove: ((ImageUploadItem) -> Unit)? = null,
+    onPreview: ((ImageUploadItem) -> Unit)? = null,
+    style: ImageUploaderStyle,
+    addContent: (@Composable () -> Unit)? = null,
 ) {
     val theme = AntTheme.current
     val shape = RoundedCornerShape(4.dp)
-    Space(modifier, wrap = true) {
-        items.forEach { item ->
-            key(item.key) {
-                Box(
-                    Modifier.size(tileSize).clip(shape).background(theme.fillGrey),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (item.uri != null) {
-                        Image(
-                            item.uri,
-                            Modifier.matchParentSize().then(if (onPreview != null) Modifier.clickable(role = Role.Button) { onPreview(item) } else Modifier),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                    if (item.status != ImageUploadStatus.Complete) {
-                        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
-                            if (item.status == ImageUploadStatus.Uploading) DotLoading(color = Color.White)
-                            else Text("Failed", style = androidx.compose.ui.text.TextStyle(color = Color.White))
+    BoxWithConstraints(modifier) {
+        val columns = style.columns?.takeIf { it > 0 }
+        val cell = if (columns != null && constraints.hasBoundedWidth) {
+            ((maxWidth - style.gap * (columns - 1)) / columns).coerceAtLeast(0.dp)
+        } else tileSize
+        Space(wrap = true, horizontalGap = style.gap, verticalGap = style.gap) {
+            items.forEach { item ->
+                key(item.key) {
+                    Box(
+                        Modifier.size(cell).clip(shape).background(theme.fillGrey),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (item.uri != null) {
+                            Image(
+                                item.uri,
+                                Modifier.matchParentSize().then(if (onPreview != null) Modifier.clickable(role = Role.Button) { onPreview(item) } else Modifier),
+                                contentScale = ContentScale.Crop,
+                            )
                         }
-                    }
-                    if (onRemove != null) {
-                        Icon(MobileIcon.CloseCircleFill, Modifier.align(Alignment.TopEnd)
-                            .clickable(role = Role.Button, onClickLabel = "Remove image") { onRemove(item) }.padding(3.dp),
-                            size = 18.sp, color = Color.White)
+                        if (item.status != ImageUploadStatus.Complete) {
+                            val loading = item.status == ImageUploadStatus.Uploading
+                            Column(
+                                Modifier.matchParentSize().background(Color(0xE0323233))
+                                    .then(if (loading) Modifier else Modifier.border(1.dp, Color.Red, shape)),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                if (loading) SpinLoading(color = Color.White, size = 20.dp)
+                                Text(if (loading) style.loadingText else style.failureText, Modifier.padding(4.dp),
+                                    style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 12.sp))
+                            }
+                        }
+                        if (onRemove != null) {
+                            Box(Modifier.align(Alignment.TopEnd).size(28.dp)
+                                .clickable(role = Role.Button, onClickLabel = "Remove image") { onRemove(item) }) {
+                                Box(Modifier.align(Alignment.TopEnd).size(14.dp)
+                                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(bottomStart = 12.dp)),
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(MobileIcon.CloseOutline, size = 8.sp, color = Color.White)
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
-        if (items.size < maxCount) {
-            Box(
-                Modifier.size(tileSize).clip(shape).background(theme.fillGrey)
-                    .clickable(role = Role.Button, onClickLabel = "Add image", onClick = onAdd),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (addContent != null) addContent() else Icon(MobileIcon.AddOutline, color = theme.colorTextCaption)
+            if (style.showUpload && items.size < maxCount) {
+                Box(
+                    Modifier.size(cell).clip(shape)
+                        .then(if (addContent == null) Modifier.background(theme.fillGrey) else Modifier)
+                        .clickable(role = Role.Button, onClickLabel = "Add image", onClick = onAdd),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (addContent != null) addContent() else Icon(MobileIcon.AddOutline, size = 32.sp, color = theme.colorTextCaption)
+                }
             }
         }
     }
