@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +18,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.antdm.compose.*
 import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDateTime
 
 /** components/input/demo/basic.tsx */
 @Composable
@@ -342,17 +346,19 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
-    val examples = listOf("基础", "监听", "订阅", "静默校验")
+    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组")
     var current by remember { mutableStateOf(examples[0]) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = current, block = true,
+        Segmented(examples.map { SegmentedOption(it) }, Modifier.padding(12.dp), value = current,
             onChange = { current = it })
         key(current) {
             when (current) {
                 examples[0] -> AddressFormDemo()
                 examples[1] -> LoginFormExample(subscribe = false)
                 examples[2] -> LoginFormExample(subscribe = true)
-                else -> SilentValidationFormExample()
+                examples[3] -> SilentValidationFormExample()
+                examples[4] -> NormalizedFormExample()
+                else -> ContactArrayFormExample()
             }
         }
     }
@@ -419,6 +425,86 @@ private fun SilentValidationFormExample() {
         }
         Button("提交", modifier = Modifier.padding(12.dp), disabled = !enabled, type = ButtonType.Primary,
             size = ButtonSize.Large, block = true, onPress = state::submit)
+    }
+}
+
+@Composable
+private fun NormalizedFormExample() {
+    val state = rememberFormState(mapOf("birthday" to "2021-01-01", "gender" to "男", "hobby" to "羽毛球"))
+    val hobbies = remember { PickerData.Independent(listOf(listOf(PickerOption("羽毛球", "羽毛球"), PickerOption("乒乓球", "乒乓球")))) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Form(state = state, onFinish = { values ->
+            val summary = values.entries.joinToString(",\n", prefix = "{\n", postfix = "\n}") { (key, value) ->
+                "  \"$key\": \"$value\""
+            }
+            showAlertDialog { Text(summary) }
+        }) {
+            FormItem(name = "birthday", label = "生日") { field ->
+                val date = (field.value as? String)?.let { LocalDateTime.parse("${it}T00:00") }
+                DatePicker(value = date, onOk = { field.change(it.date.toString()) }) { value, open ->
+                    Text(value, Modifier.fillMaxWidth().clickable(onClick = open))
+                }
+            }
+            FormItem(name = "gender", label = "性别") { field ->
+                val options = listOf(SelectorOption("男", "男"), SelectorOption("女", "女"))
+                Selector(options, value = listOfNotNull(field.value as? String), onChange = { field.change(it.firstOrNull()) })
+            }
+            FormItem(name = "hobby", label = "爱好") { field ->
+                Picker(hobbies, value = listOfNotNull(field.value as? String), onOk = { field.change(it.values.firstOrNull()) }) { value, open ->
+                    Text(value, Modifier.fillMaxWidth().clickable(onClick = open))
+                }
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = state::submit)
+    }
+}
+
+private data class ContactDraft(val id: Int, val name: String = "", val address: String = "")
+
+@Composable
+private fun ContactArrayFormExample() {
+    var nextId by remember { mutableIntStateOf(1) }
+    val rows = remember { mutableStateListOf(ContactDraft(0)) }
+    val state = rememberFormState(mapOf("contacts" to listOf(emptyMap<String, String>())))
+    var submitted by remember { mutableStateOf(false) }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Form(state = state, mode = ListMode.Card, onFinish = { println(it) }) {
+            FormItem(name = "name", label = "客户名称") { field ->
+                Input(value = field.value as? String ?: "", onChangeText = field::change, placeholder = "请输入客户名称")
+            }
+            FormItem(name = "contacts", noStyle = true, validateOnChange = false, rules = listOf(FormRule(
+                validator = { _, _ -> if (rows.any { it.name.isBlank() }) "姓名不能为空" else null },
+            ))) { field ->
+                fun syncContacts() = field.change(rows.map { mapOf("name" to it.name, "address" to it.address) })
+                rows.forEachIndexed { index, row ->
+                    key(row.id) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("联系人${index + 1}")
+                            Text("删除", Modifier.clickable { rows.removeAt(index); syncContacts() },
+                                style = TextStyle(color = AntTheme.current.brandPrimary))
+                        }
+                        FormItem(label = "姓名", required = true, help = if (submitted && row.name.isBlank()) "姓名不能为空" else null) {
+                            Input(value = row.name, placeholder = "请输入姓名", onChangeText = { name ->
+                                rows[index] = rows[index].copy(name = name)
+                                syncContacts()
+                            })
+                        }
+                        FormItem(label = "地址") {
+                            Input(value = row.address, placeholder = "请输入地址", onChangeText = { address ->
+                                rows[index] = rows[index].copy(address = address)
+                                syncContacts()
+                            })
+                        }
+                    }
+                }
+                ListItem(onPress = { rows.add(ContactDraft(nextId++, name = "张三")); syncContacts() }) {
+                    Space(align = SpaceAlign.Center) { Icon(MobileIcon.AddCircleOutline, size = 16.sp); Text("添加") }
+                }
+            }
+        }
+        Button("提交", modifier = Modifier.padding(12.dp), type = ButtonType.Primary, size = ButtonSize.Large,
+            block = true, onPress = { submitted = true; state.submit() })
     }
 }
 

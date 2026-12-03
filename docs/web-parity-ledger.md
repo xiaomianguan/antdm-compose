@@ -148,6 +148,8 @@ IndexBar now supports brief rail labels and retains a pending imperative request
 
 Form now supports selected-field watching and subscription, plus validation that returns errors without publishing field errors or loading indicators. The showcase adds the two login examples and silent validation. On A015, changing from mobile to email updated both summaries and retained the account value. The silent example kept Submit disabled for an invalid address, displayed no validation message, and enabled Submit after a valid address. Both Android apps built and desktop compiled. Paired visuals and the remaining Form examples are open.
 
+Form also includes the normalization and contact-array fixtures. On A015, the date and picker controls preserved scalar form values, choosing the other gender changed the submitted payload, and the contacts example showed required validation and retained the added contact after removing the first row. Both Android apps built and desktop compiled. Paired visuals remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

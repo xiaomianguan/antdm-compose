@@ -222,6 +222,7 @@ fun Form(
     disabled: Boolean? = null,
     onFinish: (Map<String, Any?>) -> Unit = {},
     onFinishFailed: (FormSubmission) -> Unit = {},
+    mode: ListMode = ListMode.Default,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -239,7 +240,7 @@ fun Form(
     }
     CompositionLocalProvider(LocalForm provides FormContext(state, layout, requiredMark)) {
         DisabledProvider(disabled) {
-            List(modifier = modifier, renderHeader = renderHeader, renderFooter = renderFooter) { content() }
+            List(modifier = modifier, renderHeader = renderHeader, renderFooter = renderFooter, mode = mode) { content() }
         }
     }
 }
