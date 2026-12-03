@@ -2,6 +2,7 @@ package com.antdm.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
@@ -15,11 +16,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
+import com.antdm.compose.internal.PlatformBack
 
 enum class ImageUploadStatus { Uploading, Complete, Failed }
 
@@ -92,44 +96,116 @@ fun ImageViewer(
     initialIndex: Int = 0,
     onIndexChange: ((Int) -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+) = ImageViewer(visible, images, onClose, initialIndex, onIndexChange, footer, ImageViewerOptions())
+
+@Composable
+fun ImageViewer(
+    visible: Boolean,
+    images: kotlin.collections.List<String>,
+    onClose: () -> Unit,
+    initialIndex: Int = 0,
+    onIndexChange: ((Int) -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
+    options: ImageViewerOptions,
 ) {
     if (images.isEmpty()) return
-    Popup(visible, onClose, modifier = Modifier.fillMaxSize(), maskColor = Color.Black) {
-        Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    PlatformBack(enabled = visible, onBack = onClose)
+    Mask(visible = visible, opacity = 0.75f, destroyOnClose = true, afterClose = options.afterClose) {
+        Box(Modifier.fillMaxSize()) {
+            val state = rememberCarouselState(initialIndex)
+            var pageIndex by remember { mutableIntStateOf(initialIndex) }
+            val index = pageIndex.coerceIn(images.indices)
+            val close by rememberUpdatedState(onClose)
             Carousel(
                 images.size,
                 Modifier.fillMaxSize(),
-                state = rememberCarouselState(initialIndex),
-                dots = images.size > 1,
-                dotColor = Color.White.copy(alpha = 0.4f),
-                dotActiveColor = Color.White,
-                afterChange = onIndexChange,
-            ) { index ->
-                var scale by remember(images[index]) { mutableFloatStateOf(1f) }
-                var offset by remember(images[index]) { mutableStateOf(Offset.Zero) }
-                val transform = rememberTransformableState { zoom, pan, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 4f)
-                    offset = if (scale == 1f) Offset.Zero else offset + pan
-                }
-                Box(Modifier.fillMaxSize().clipToBounds().transformable(transform, canPan = { scale > 1f })) {
-                    Image(
-                        images[index],
-                        Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
-                        },
-                        contentScale = ContentScale.Fit,
-                    )
+                state = state,
+                dots = false,
+                afterChange = { next ->
+                    if (next != pageIndex) {
+                        pageIndex = next
+                        onIndexChange?.invoke(next)
+                    }
+                },
+            ) { page ->
+                val media = options.renderMedia?.invoke(images[page], page)
+                if (media == null) {
+                    var zoom by remember(images[page]) { mutableFloatStateOf(1f) }
+                    var offset by remember(images[page]) { mutableStateOf(Offset.Zero) }
+                    var viewport by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+                    val transform = rememberTransformableState { _, scaleDelta, pan, _ ->
+                        zoom = (zoom * scaleDelta).coerceIn(1f, options.maxZoom.coerceAtLeast(1f))
+                        val xBound = viewport.width * (zoom - 1f) / 2f
+                        val yBound = viewport.height * (zoom - 1f) / 2f
+                        val next = offset + pan
+                        offset = Offset(next.x.coerceIn(-xBound, xBound), next.y.coerceIn(-yBound, yBound))
+                    }
+                    Box(Modifier.fillMaxSize().clipToBounds()
+                        .onSizeChanged { viewport = it }
+                        .pointerInput(Unit) { detectTapGestures { close() } }
+                        .transformable(transform, canPan = { zoom > 1f })) {
+                        Image(
+                            images[page],
+                            Modifier.fillMaxSize().graphicsLayer {
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = offset.x
+                                translationY = offset.y
+                            },
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    media()
                 }
             }
-            Icon(
-                MobileIcon.CloseOutline,
-                Modifier.align(Alignment.TopEnd).padding(8.dp).clickable(role = Role.Button, onClickLabel = "Close viewer", onClick = onClose).padding(8.dp),
-                color = Color.White,
+            if (images.size > 1) Text(
+                "${index + 1} / ${images.size}",
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp),
+                style = androidx.compose.ui.text.TextStyle(color = Color(0xFFEEEEEE), fontSize = 14.sp),
             )
-            if (footer != null) Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) { footer() }
+            if (footer != null || options.renderFooter != null) {
+                Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
+                    if (options.renderFooter != null) options.renderFooter.invoke(images[index], index)
+                    else footer?.invoke()
+                }
+            }
         }
     }
+}
+
+class ImageViewerOptions(
+    val maxZoom: Float = 3f,
+    val afterClose: (() -> Unit)? = null,
+    val renderFooter: (@Composable (uri: String, index: Int) -> Unit)? = null,
+    val renderMedia: ((uri: String, index: Int) -> (@Composable () -> Unit)?)? = null,
+)
+
+class ImageViewerHandle internal constructor(val close: () -> Unit)
+
+fun showImageViewer(
+    images: kotlin.collections.List<String>,
+    initialIndex: Int = 0,
+    options: ImageViewerOptions = ImageViewerOptions(),
+): ImageViewerHandle {
+    if (images.isEmpty()) return ImageViewerHandle {}
+    val visible = mutableStateOf(true)
+    var key = -1
+    val handle = ImageViewerHandle { visible.value = false }
+    key = Portal.add {
+        ImageViewer(visible.value, images, handle.close, initialIndex, options = ImageViewerOptions(
+            maxZoom = options.maxZoom,
+            renderFooter = options.renderFooter,
+            renderMedia = options.renderMedia,
+            afterClose = { Portal.remove(key) },
+        ))
+        DisposableEffect(Unit) { onDispose { options.afterClose?.invoke() } }
+        LaunchedEffect(visible.value) {
+            if (!visible.value) {
+                kotlinx.coroutines.delay(500)
+                Portal.remove(key)
+            }
+        }
+    }
+    return handle
 }

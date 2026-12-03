@@ -48,13 +48,23 @@ fun Mask(
     val displaying = visible || visibility.currentState || !visibility.isIdle
     var mountedOnce by remember { mutableStateOf(visible) }
     var reportedVisible by remember { mutableStateOf(false) }
+    var closePending by remember { mutableStateOf(visible) }
     val onShow by rememberUpdatedState(afterShow)
     val onClose by rememberUpdatedState(afterClose)
     LaunchedEffect(visible, visibility.isIdle) {
-        if (visible) mountedOnce = true
-        if (visibility.isIdle && reportedVisible != visible) {
-            reportedVisible = visible
-            if (visible) onShow?.invoke() else onClose?.invoke()
+        if (visible) {
+            mountedOnce = true
+            closePending = true
+        }
+        if (visibility.isIdle) {
+            if (visible && !reportedVisible) {
+                reportedVisible = true
+                onShow?.invoke()
+            } else if (!visible && closePending) {
+                closePending = false
+                reportedVisible = false
+                onClose?.invoke()
+            }
         }
     }
     if (!displaying && !forceRender && (destroyOnClose || !mountedOnce)) return

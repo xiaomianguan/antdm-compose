@@ -1,6 +1,9 @@
 package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -559,15 +562,63 @@ internal fun WebFloatingPanelDemo() {
 
 private const val SecondPhoto = "https://images.unsplash.com/photo-1620476214170-1d8080f65cdb?auto=format&w=800&q=80"
 
+private val ViewerPhotos = listOf(
+    "https://images.unsplash.com/photo-1620476214170-1d8080f65cdb?auto=format&fit=crop&w=3150&q=80",
+    "https://images.unsplash.com/photo-1601128533718-374ffcca299b?auto=format&fit=crop&w=3128&q=80",
+    "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?auto=format&fit=crop&w=3113&q=80",
+    "https://images.unsplash.com/photo-1624993590528-4ee743c9896e?auto=format&fit=crop&w=200&h=1000&q=80",
+)
+
 @Composable internal fun WebImageViewerDemo() {
-    var show by remember { mutableStateOf(false) }
-    var multiple by remember { mutableStateOf(false) }
-    Space(Modifier.padding(12.dp), vertical = true) {
-        Button("Preview one image", onPress = { multiple = false; show = true })
-        Button("Preview multiple images", onPress = { multiple = true; show = true })
+    var visible by remember { mutableStateOf<String?>(null) }
+    var closing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val video = "https://mdn.alipayobjects.com/huamei_iwk9zp/afts/file/A*uYT7SZwhJnUAAAAAAAAAAAAADgCCAQ"
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        WebExampleBlock("单张图片预览") { Button("显示图片", onPress = { visible = "single" }) }
+        WebExampleBlock("多张图片预览") { Button("显示图片", onPress = { visible = "multi" }) }
+        WebExampleBlock("指令式调用") { Button("显示图片", onPress = { showImageViewer(ViewerPhotos) }) }
+        WebExampleBlock("手动控制关闭") {
+            Button("显示图片并在3秒后关闭", onPress = {
+                val handler = showImageViewer(ViewerPhotos.take(1))
+                scope.launch { delay(3000); handler.close() }
+            })
+        }
+        WebExampleBlock("自定义底部额外内容") { Button("显示图片", onPress = { visible = "footer" }) }
+        WebExampleBlock("自定义预览内容") { Button("显示图片", onPress = { visible = "media" }) }
     }
-    ImageViewer(show, if (multiple) listOf(DemoPhoto, SecondPhoto) else listOf(DemoPhoto), onClose = { show = false })
+    val variant = visible
+    if (variant != null) key(variant) {
+        ImageViewer(
+            visible = !closing,
+            images = when (variant) {
+                "single" -> ViewerPhotos.take(1)
+                "media" -> listOf(video, ViewerPhotos.first())
+                else -> ViewerPhotos
+            },
+            initialIndex = if (variant == "multi" || variant == "footer") 1 else 0,
+            onClose = { closing = true },
+            options = ImageViewerOptions(
+                afterClose = { visible = null; closing = false },
+                renderFooter = if (variant == "footer") ({ _, index ->
+                    Text(
+                        "查看原图${index + 1}",
+                        Modifier.padding(16.dp).clip(RoundedCornerShape(100.dp))
+                            .background(Color(0x66999999)).clickable { println("Loading...") }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        style = TextStyle(color = Color.White, fontSize = 12.sp),
+                    )
+                }) else null,
+                renderMedia = if (variant == "media") ({ uri, index ->
+                    if (index == 0) ({ ImageViewerVideo(uri) }) else null
+                }) else null,
+            ),
+        )
+    }
 }
+
+@Composable
+internal expect fun ImageViewerVideo(uri: String)
 
 @Composable internal fun WebImageUploaderDemo() {
     var images by remember { mutableStateOf(emptyList<ImageUploadItem>()) }

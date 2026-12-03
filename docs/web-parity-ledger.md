@@ -130,6 +130,8 @@ Rate now uses the upstream star artwork, 24dp default size, half-step gesture ro
 
 Image now includes all six upstream groups, all five fit modes, loading and error artwork, and optional viewport-triggered loading. The offscreen test observed no load or error callback before scrolling, and exactly one successful callback after entry. On A015 both reference photos rendered and the broken image had the expected gray surface and icon. The reference JPEG and basic image crop differed at 81 of 724,408 pixels above the RGB tolerance of 16. The five fit crops also differed, from 600 pixels in natural-size mode to 12,128 in contain mode. Both Android apps built and desktop compiled. Complete deployed-page comparisons remain open.
 
+ImageViewer now has controlled and imperative entry points, tap dismissal, a timed close handle, index-aware footer content and a per-page media slot. The showcase presents all six upstream entry points. A015 verified single and multiple previews, swipe indices, both imperative paths, updating footer labels and Android inline video playback. Both Android apps built and desktop compiled. Desktop and iOS open the clip externally. Zoom and motion need paired verification, and the Android video controls still lack the web seek UI.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
