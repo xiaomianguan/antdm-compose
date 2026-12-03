@@ -44,12 +44,35 @@ enum class ListAlign { Top, Middle, Bottom }
 enum class ListMode { Default, Card }
 
 object ListStyles {
-    @Composable fun header(): TextStyle = AntTheme.current.let { TextStyle(fontSize = it.fontSizeSubhead, color = it.colorTextCaption) }
-    @Composable fun content(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextBase, fontSize = it.fontSizeHeading, lineHeight = it.fontSizeHeading * 1.5f, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)) }
-    @Composable fun extra(): TextStyle = AntTheme.current.let {
-        TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeSubhead, textAlign = TextAlign.End)
+    private val lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+    @Composable fun header(): TextStyle = AntTheme.current.let {
+        TextStyle(
+            fontSize = it.fontSizeSubhead, color = it.colorTextCaption,
+            lineHeight = it.fontSizeSubhead * 1.4f, lineHeightStyle = lineHeightStyle,
+        )
     }
-    @Composable fun brief(): TextStyle = AntTheme.current.let { TextStyle(color = it.colorTextCaption, fontSize = it.fontSizeBase) }
+
+    @Composable fun content(): TextStyle = AntTheme.current.let {
+        TextStyle(
+            color = it.colorTextBase, fontSize = it.fontSizeHeading,
+            lineHeight = it.fontSizeHeading * 1.5f, lineHeightStyle = lineHeightStyle,
+        )
+    }
+
+    @Composable fun extra(): TextStyle = AntTheme.current.let {
+        TextStyle(
+            color = it.colorTextCaption, fontSize = it.fontSizeSubhead, textAlign = TextAlign.End,
+            lineHeight = it.fontSizeSubhead * 1.5f, lineHeightStyle = lineHeightStyle,
+        )
+    }
+
+    @Composable fun brief(): TextStyle = AntTheme.current.let {
+        TextStyle(
+            color = it.colorTextCaption, fontSize = it.fontSizeBase,
+            lineHeight = it.fontSizeBase * 1.5f, lineHeightStyle = lineHeightStyle,
+        )
+    }
 }
 
 /**
@@ -120,19 +143,19 @@ fun List(
         val body = if (card) {
             Modifier.clip(RoundedCornerShape(theme.radiusMd)).overlayLinesAfter(theme.fillBase, border)
         } else {
-            Modifier.sideBorders(theme.borderColorBase, top = border)
-                .overlayLinesAfter(theme.borderColorBase, border)
+            Modifier.overlayLinesAfter(theme.borderColorBase, border, top = true)
+                .padding(bottom = border)
         }
         Column(Modifier.fillMaxWidth().then(body).background(theme.fillBase), content = content)
         footer?.invoke()
     }
 }
 
-/** RN's absolutely positioned `BodyBottomLine` is drawn above the children. */
-private fun Modifier.overlayLinesAfter(color: Color, width: Dp): Modifier = this.drawWithContent {
+private fun Modifier.overlayLinesAfter(color: Color, width: Dp, top: Boolean = false): Modifier = drawWithContent {
     drawContent()
-    val w = width.toPx()
-    drawRect(color, Offset(0f, size.height - w), Size(size.width, w))
+    val line = Size(size.width, width.toPx())
+    if (top) drawRect(color, Offset.Zero, line)
+    drawRect(color, Offset(0f, size.height - line.height), line)
 }
 
 /**
@@ -173,73 +196,77 @@ fun ListItem(
         modifier
             .fillMaxWidth()
             .background(if (pressed) theme.fillTap else backgroundColor ?: theme.fillBase)
-            .let { if (pressable) it.rnPressable(press, onLongPress = onLongPress, onPress = onPress!!) else it },
+            .let { if (pressable) it.rnPressable(press, onLongPress = onLongPress, onPress = onPress) else it },
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = theme.hSpacingLg)
-                .sideBorders(theme.borderColorBase, bottom = border)
-                .alpha(if (disabled) 0.4f else 1f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            when {
-                thumbUrl != null -> NetworkImage(
-                    thumbUrl,
-                    Modifier.padding(end = theme.hSpacingLg)
-                        .size(if (multipleLine) theme.iconSizeLg else theme.iconSizeMd),
-                )
-                thumb != null -> Box(Modifier.padding(end = 12.dp)) { thumb() }
-            }
-            val lineAlign = if (multipleLine) align else ListAlign.Middle
-            ListLine(
+        CompositionLocalProvider(LocalAntDisabled provides disabled) {
+            Row(
                 Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp, top = 12.dp, bottom = 12.dp),
-                align = lineAlign,
-                extraMaxFraction = theme.extraMaxWidth,
-                content = {
-                    CompositionLocalProvider(
-                        LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.content()),
-                        LocalAntTextMaxLines provides lines,
-                    ) {
-                        if (title == null && description == null) {
-                            content?.invoke()
-                        } else {
-                            Column {
-                                title?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
-                                content?.invoke()
-                                description?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
-                            }
-                        }
-                    }
-                },
-                extra = extra?.let { e ->
-                    {
-                        Box(Modifier.padding(start = 12.dp)) {
+                    .fillMaxWidth()
+                    .padding(start = theme.hSpacingLg)
+                    .sideBorders(theme.borderColorBase, top = border)
+                    .alpha(if (disabled) 0.4f else 1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    thumbUrl != null -> NetworkImage(
+                        thumbUrl,
+                        Modifier.padding(end = theme.hSpacingLg)
+                            .size(if (multipleLine) theme.iconSizeLg else theme.iconSizeMd),
+                    )
+                    thumb != null -> Box(Modifier.padding(end = 12.dp)) { thumb() }
+                }
+                val lineAlign = if (multipleLine) align else ListAlign.Middle
+                ListLine(
+                    Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp, top = if (multipleLine) 12.dp else 0.dp, bottom = if (multipleLine) 12.dp else 0.dp),
+                    align = lineAlign,
+                    extraMaxFraction = theme.extraMaxWidth,
+                    content = {
+                        Box(Modifier.padding(vertical = if (multipleLine) 0.dp else 12.dp)) {
                             CompositionLocalProvider(
-                                LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.extra()),
+                                LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.content()),
                                 LocalAntTextMaxLines provides lines,
-                            ) { e() }
-                        }
-                    }
-                },
-                arrow = arrowIcon?.let { icon ->
-                    { Box(Modifier.padding(start = 4.dp)) { icon() } }
-                } ?: arrow?.let { a ->
-                    {
-                        when (a) {
-                            ListArrow.Horizontal -> Box(Modifier.padding(start = 4.dp)) {
-                                LocalAntIcons.current.listArrow?.invoke()
-                                    ?: Icon(MobileIcon.RightOutline, size = 19.sp, color = theme.colorIconBase)
+                            ) {
+                                if (title == null && description == null) {
+                                    content?.invoke()
+                                } else {
+                                    Column {
+                                        title?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
+                                        content?.invoke()
+                                        description?.let { Text(it, style = ListStyles.brief(), maxLines = lines) }
+                                    }
+                                }
                             }
-                            ListArrow.Down -> Icon(MobileIcon.DownOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
-                            ListArrow.Up -> Icon(MobileIcon.UpOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
-                            ListArrow.Empty -> Box(Modifier.padding(start = theme.hSpacingMd, top = theme.vSpacingXs))
                         }
-                    }
-                },
-            )
+                    },
+                    extra = extra?.let { e ->
+                        {
+                            Box(Modifier.padding(start = 12.dp)) {
+                                CompositionLocalProvider(
+                                    LocalAntTextStyle provides LocalAntTextStyle.current.merge(ListStyles.extra()),
+                                    LocalAntTextMaxLines provides lines,
+                                ) { e() }
+                            }
+                        }
+                    },
+                    arrow = arrowIcon?.let { icon ->
+                        { Box(Modifier.padding(start = 4.dp)) { icon() } }
+                    } ?: arrow?.let { a ->
+                        {
+                            when (a) {
+                                ListArrow.Horizontal -> Box(Modifier.padding(start = 4.dp)) {
+                                    LocalAntIcons.current.listArrow?.invoke()
+                                        ?: Icon(MobileIcon.RightOutline, size = 19.sp, color = theme.colorIconBase)
+                                }
+                                ListArrow.Down -> Icon(MobileIcon.DownOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
+                                ListArrow.Up -> Icon(MobileIcon.UpOutline, Modifier.padding(start = 4.dp), size = 19.sp, color = theme.colorIconBase)
+                                ListArrow.Empty -> Box(Modifier.padding(start = theme.hSpacingMd, top = theme.vSpacingXs))
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 }

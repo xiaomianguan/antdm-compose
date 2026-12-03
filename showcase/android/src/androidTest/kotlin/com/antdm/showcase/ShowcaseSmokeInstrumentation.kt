@@ -98,6 +98,14 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("Auto Loading")
                 awaitText("Auto Loading")
             }
+            withDemo("List") {
+                awaitText("可点击列表")
+                awaitText("副标题信息A")
+                val toggle = visibleNodes().first { it.isCheckable && it.isChecked }
+                check(toggle.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                uiAutomation.waitForIdle(400, 4_000)
+                check(visibleNodes().any { it.isCheckable && !it.isChecked })
+            }
             withDemo("Badge") {
                 awaitText("更新啦")
                 awaitText("99+")

@@ -1,7 +1,7 @@
 package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.mutableFloatStateOf
@@ -10,12 +10,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -96,111 +100,137 @@ internal fun WebButtonDemo() {
 
 @Composable
 internal fun WebListDemo() {
-    var example by remember { mutableStateOf("Basic") }
-    Column(Modifier.fillMaxSize()) {
-        Segmented(
-            listOf("Basic", "Users", "Virtual list", "Reorder").map { SegmentedOption(it) },
-            modifier = Modifier.padding(12.dp),
-            value = example,
-            block = true,
-            onChange = { example = it },
-        )
-        when (example) {
-            "Users" -> WebListUsers(virtual = false)
-            "Virtual list" -> WebListUsers(virtual = true)
-            "Reorder" -> WebListReorder()
-            else -> WebListBasic()
+    val canvas = Color(0xFFFAFBFC)
+    Column(Modifier.fillMaxSize().background(canvas).verticalScroll(rememberScrollState())) {
+        List(renderHeader = "基础用法", backgroundColor = canvas) {
+            for (number in 1..3) ListItem(number.toString())
         }
-    }
-}
-
-@Composable
-private fun WebListBasic() {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "Default") {
-            ListItem("Profile", onPress = { Toast.show("Profile") })
-            ListItem("Notifications", extra = "On")
-            ListItem(title = "Storage", description = "Available offline", onPress = { Toast.show("Downloads") }) {
-                Text("Downloads")
+        List(renderHeader = "可点击列表", backgroundColor = canvas) {
+            ListItem("账单", thumb = { ListDemoIcon(MobileIcon.UnorderedListOutline) }, onPress = {})
+            ListItem("总资产", thumb = { ListDemoIcon(MobileIcon.PayCircleOutline) }, onPress = {})
+            ListItem("设置", thumb = { ListDemoIcon(MobileIcon.SetOutline) }, onPress = {})
+        }
+        List(renderHeader = "复杂列表", backgroundColor = canvas) {
+            var notifications by remember { mutableStateOf(true) }
+            ListItem(extra = { Switch(checked = notifications, onChange = { notifications = it }) }) { Text("新消息通知") }
+            ListItem("大字号模式", extra = "未开启", onPress = {})
+            ListItem(description = "管理已授权的产品和设备", onPress = {}) { Text("授权管理") }
+            ListItem(title = "副标题信息A", description = "副标题信息B", onPress = {}) { Text("这里是主信息") }
+        }
+        List(renderHeader = "禁用状态", backgroundColor = canvas) {
+            ListItem("账单", disabled = true, thumb = { ListDemoIcon(MobileIcon.UnorderedListOutline) }, onPress = {})
+            ListItem("总资产", disabled = true, thumb = { ListDemoIcon(MobileIcon.PayCircleOutline) })
+        }
+        List(renderHeader = "自定义箭头", backgroundColor = canvas) {
+            ListItem(
+                thumb = { ListDemoIcon(MobileIcon.UnorderedListOutline) },
+                description = "不显示箭头", arrow = null, onPress = {},
+            ) { Text("账单") }
+            ListItem(
+                thumb = { ListDemoIcon(MobileIcon.PayCircleOutline) },
+                description = "自定义箭头", onPress = {},
+                arrowIcon = { Icon(MobileIcon.ArrowsAltOutline, size = 19.sp, color = AntTheme.current.colorIconBase) },
+            ) { Text("总资产") }
+        }
+        List(renderHeader = "用户列表", backgroundColor = canvas) {
+            WebListUsers.forEach { WebListUserRow(it) }
+        }
+        List(renderHeader = "卡片列表", backgroundColor = canvas, mode = ListMode.Card) {
+            ListItem("扣款方式", extra = "按照支付设置的顺序扣款", onPress = {})
+            ListItem("月限额", extra = "200元", onPress = {})
+            ListItem("帮助中心", onPress = {})
+            ListItem("关闭服务", onPress = {})
+        }
+        List(renderHeader = "结合 react-virtualized 实现长列表", backgroundColor = canvas) {
+            val user = WebListUsers.first()
+            LazyColumn(Modifier.height(480.dp)) {
+                items(1_000) { index ->
+                    Box(Modifier.height(60.dp)) {
+                        WebListUserRow(
+                            user,
+                            Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
+                            name = "${user.name} $index",
+                        )
+                    }
+                }
             }
-            ListItem(arrow = null, extra = { Switch() }) { Text("Auto update") }
-            ListItem(disabled = true, onPress = {}) { Text("Unavailable") }
-            ListItem(onPress = { Toast.show("Details") }, arrowIcon = {
-                Icon(MobileIcon.MoreOutline, size = 19.sp, color = AntTheme.current.colorIconBase)
-            }) { Text("Custom arrow") }
-            ListItem(onPress = { Toast.show("No arrow") }, arrow = null) { Text("Hidden arrow") }
         }
-        List(renderHeader = "Card", mode = ListMode.Card) {
-            ListItem("Documents", thumb = { Icon("file") })
-            ListItem("Photos", thumb = { Icon("picture") }, onPress = { Toast.show("Photos") })
+        List(renderHeader = "结合 react-beautiful-dnd 实现拖拽排序", backgroundColor = canvas) {
+            WebListReorder()
         }
     }
 }
 
 @Composable
-private fun WebListUsers(virtual: Boolean) {
-    val count = if (virtual) 200 else 5
-    val avatar = "https://images.unsplash.com/photo-1548532928-b34e3be62fc6?crop=faces&fit=crop&w=144&h=144"
-    @Composable fun user(id: Int) {
-        ListItem(
-            modifier = Modifier.height(72.dp),
-            description = "Available for messages",
-            thumb = { Avatar(avatar) },
-        ) { Text("User $id") }
-    }
-    if (virtual) {
-        LazyColumn {
-            items(count, key = { it }) { index -> user(index + 1) }
-        }
-    } else {
-        List(renderHeader = "Users") { repeat(count) { user(it + 1) } }
-    }
+private fun ListDemoIcon(icon: MobileIcon) {
+    Icon(icon, size = 17.sp)
+}
+
+private data class WebListUser(val name: String, val description: String, val avatar: String)
+
+private val WebListUsers = listOf(
+    WebListUser("Novalee Spicer", "Deserunt dolor ea eaque eos", ShowcasePortraits[0]),
+    WebListUser("Sara Koivisto", "Animi eius expedita, explicabo", ShowcasePortraits[1]),
+    WebListUser("Marco Gregg", "Ab animi cumque eveniet ex harum nam odio omnis", ShowcasePortraits[2]),
+    WebListUser("Edith Koenig", "Commodi earum exercitationem id numquam vitae", ShowcasePortraits[3]),
+)
+
+@Composable
+private fun WebListUserRow(user: WebListUser, modifier: Modifier = Modifier, name: String = user.name) {
+    ListItem(
+        modifier = modifier,
+        description = user.description,
+        thumb = {
+            Image(
+                user.avatar, Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)),
+                contentScale = ContentScale.Crop,
+            )
+        },
+    ) { Text(name) }
 }
 
 @Composable
 private fun WebListReorder() {
-    var entries by remember { mutableStateOf((1..8).toList()) }
-    var dragged by remember { mutableStateOf<Int?>(null) }
+    var entries by remember { mutableStateOf(WebListUsers) }
+    var dragged by remember { mutableStateOf<WebListUser?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
-    LazyColumn {
-        items(entries, key = { it }) { id ->
-            ListItem(
-                modifier = Modifier.height(52.dp).zIndex(if (dragged == id) 1f else 0f)
-                    .graphicsLayer { translationY = if (dragged == id) offset else 0f },
-                extra = {
-                    Icon(
-                        MobileIcon.UnorderedListOutline,
-                        modifier = Modifier.pointerInput(id) {
-                            val row = 52.dp.toPx()
-                            fun finish() { dragged = null; offset = 0f }
-                            detectVerticalDragGestures(
-                                onDragStart = { dragged = id },
-                                onDragEnd = { finish() },
-                                onDragCancel = { finish() },
-                            ) { change, distance ->
-                                change.consume()
-                                offset += distance
-                                val index = entries.indexOf(id)
-                                if (index >= 0) {
-                                    val steps = (offset / row).toInt()
-                                    val destination = (index + steps).coerceIn(entries.indices)
-                                    if (destination != index) {
-                                        entries = entries.toMutableList().apply {
-                                            removeAt(index)
-                                            add(destination, id)
-                                        }
-                                        offset -= (destination - index) * row
-                                    }
-                                    if (destination == 0) offset = offset.coerceAtLeast(0f)
-                                    if (destination == entries.lastIndex) offset = offset.coerceAtMost(0f)
-                                }
+    val rowHeight = 71.dp
+    LazyColumn(Modifier.height(rowHeight * WebListUsers.size)) {
+        items(entries, key = { it.name }) { user ->
+            val placement = if (dragged == user) Modifier else Modifier.animateItem()
+            WebListUserRow(
+                user,
+                placement.height(rowHeight).zIndex(if (dragged == user) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (dragged == user) offset else 0f
+                        alpha = if (dragged == user) 0.8f else 1f
+                    }
+                    .pointerInput(user) {
+                        val row = rowHeight.toPx()
+                        var initialOrder = entries
+                        fun finish() { dragged = null; offset = 0f }
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                initialOrder = entries
+                                dragged = user
+                            },
+                            onDragEnd = { finish() },
+                            onDragCancel = { entries = initialOrder; finish() },
+                        ) { change, distance ->
+                            change.consume()
+                            offset += distance.y
+                            val from = entries.indexOf(user)
+                            val steps = kotlin.math.round(offset / row).toInt()
+                            val to = (from + steps).coerceIn(entries.indices)
+                            if (to != from) {
+                                entries = entries.toMutableList().apply { add(to, removeAt(from)) }
+                                offset -= (to - from) * row
                             }
-                        }.padding(4.dp),
-                        size = 18.sp,
-                        color = AntTheme.current.colorTextCaption,
-                    )
-                },
-            ) { Text("User $id") }
+                            if (to == 0) offset = offset.coerceAtLeast(0f)
+                            if (to == entries.lastIndex) offset = offset.coerceAtMost(0f)
+                        }
+                    },
+            )
         }
     }
 }

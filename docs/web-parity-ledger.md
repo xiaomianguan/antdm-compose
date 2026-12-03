@@ -176,6 +176,8 @@ NavBar now shows all nine examples with the original labels, title, back confirm
 
 Button now presents the eight sections from both deployed examples. The loading row retains the normal line height with or without a label, and disabled opacity transitions over 150ms. On A015, the native Default alert and async loading cycle passed, as did the interaction smoke suite. The live browser measured a 39.8px solid button and 49.2px block button. Solid fill scans on Android measured 40.0dp and 49.9dp, and the static loading fill was consistent with 40% opacity. Text raster and frame-by-frame motion comparisons remain open. Both Android apps built and desktop compiled.
 
+List now includes the five deployed examples with the original account rows, avatars, payment card, 1,000-row virtual list, and reorder gesture. The A015 toggled notifications, displayed the card and avatar rows, scrolled the fixed-height virtual list, and dragged Novalee after Sara. The web dividers for the first group were at 37, 88, 138 and 189px from the example top. On Android they were at approximately 37, 88, 139 and 191dp. Both Android apps built and desktop compiled. Paired text, images and drag motion remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
