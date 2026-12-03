@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,6 +128,21 @@ fun DrawerDemo() {
         Column(Modifier.padding(top = 114.dp).padding(8.dp)) {
             Button("Open drawer", onPress = state::openDrawer)
             WhiteSpace()
+        }
+    }
+}
+
+@Composable
+internal fun WebCenterPopupDemo() {
+    var visible by remember { mutableStateOf(true) }
+    Column {
+        WebExampleBlock("中心弹出的弹层") {
+            Button("打开", onPress = { visible = true })
+        }
+    }
+    CenterPopup(visible, onClose = { visible = false }, closeOnMaskClick = true) {
+        Box(Modifier.width(280.dp).padding(36.dp), contentAlignment = Alignment.Center) {
+            Text("Hello")
         }
     }
 }

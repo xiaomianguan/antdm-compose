@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 
 /** Demo screens keyed by their catalog or deep-link title. */
 internal val registry: Map<String, @Composable () -> Unit> = mapOf(
+    "CenterPopup" to { WebCenterPopupDemo() },
     "CapsuleTabs" to { WebCapsuleTabsDemo() },
     "JumboTabs" to { WebJumboTabsDemo() },
     "SideBar" to { WebSideBarDemo() },

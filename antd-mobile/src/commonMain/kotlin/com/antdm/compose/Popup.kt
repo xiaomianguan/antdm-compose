@@ -3,6 +3,7 @@ package com.antdm.compose
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,13 +106,21 @@ private fun PopupOverlay(
         PopupPosition.Top -> Alignment.TopCenter to Modifier.fillMaxWidth()
         PopupPosition.Left -> AbsoluteAlignment.CenterLeft to Modifier.fillMaxHeight()
         PopupPosition.Right -> AbsoluteAlignment.CenterRight to Modifier.fillMaxHeight()
-        null -> Alignment.Center to Modifier.widthIn(min = 280.dp, max = 480.dp).clip(RoundedCornerShape(8.dp))
+        null -> Alignment.Center to Modifier
     }
 
     Portal {
         PlatformBack(enabled = visible, onBack = onClose)
-        Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(maskVisibility, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val centerExtent = Modifier.widthIn(min = 280.dp, max = (maxWidth * 0.75f).coerceAtLeast(280.dp))
+                .clip(RoundedCornerShape(8.dp))
+            val centerMotion = spring<Float>(dampingRatio = 0.80687153f, stiffness = 166.66667f, visibilityThreshold = 0.01f)
+            val maskMotion = spring<Float>(dampingRatio = 0.9486833f, stiffness = 250f, visibilityThreshold = 0.01f)
+            AnimatedVisibility(
+                maskVisibility,
+                enter = fadeIn(if (position == null) maskMotion else tween(200)),
+                exit = fadeOut(if (position == null) maskMotion else tween(200)),
+            ) {
                 val dismiss = rememberUpdatedState(onClose)
                 Box(
                     Modifier.fillMaxSize().background(maskColor).pointerInput(closeOnMaskClick, visible) {
@@ -124,18 +134,18 @@ private fun PopupOverlay(
                 visibleState = visibility,
                 modifier = Modifier.align(alignment),
                 enter = when {
-                    position == null -> scaleIn(tween(200), initialScale = 0.8f) + fadeIn(tween(200))
+                    position == null -> scaleIn(centerMotion, initialScale = 0.8f) + fadeIn(centerMotion)
                     horizontal -> slideInHorizontally(tween(200)) { it * sign }
                     else -> slideInVertically(tween(200)) { it * sign }
                 },
                 exit = when {
-                    position == null -> scaleOut(tween(200), targetScale = 0.8f) + fadeOut(tween(200))
+                    position == null -> scaleOut(centerMotion, targetScale = 0.8f) + fadeOut(centerMotion)
                     horizontal -> slideOutHorizontally(tween(200)) { it * sign }
                     else -> slideOutVertically(tween(200)) { it * sign }
                 },
             ) {
                 Box(
-                    extent.then(modifier).background(surface)
+                    (if (position == null) centerExtent else extent).then(modifier).background(surface)
                         .pointerInput(Unit) { detectTapGestures {} },
                 ) {
                     content()

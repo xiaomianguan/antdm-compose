@@ -158,6 +158,8 @@ Form also includes the mixed horizontal and vertical layouts, both with their do
 
 CascadePicker and CascadePickerView now have dedicated APIs and catalog entries. Their wheels preserve the maximum branch depth, including empty trailing columns. The showcase includes two sheet examples and four inline examples, including async branches and the 136dp custom height. On A015, the wheel reached a four-level branch, confirmed the selected path, and replaced async options after switching from A to B. Both Android apps built and desktop compiled. Paired page pixels remain open.
 
+CenterPopup now has its own initially open example, viewport-relative width, and separate panel and mask springs. On A015, the panel measured 280dp and tapping inside kept it open. Mask tap and Back dismissed it, and the button reopened it. Both Android apps built and desktop compiled. Paired captures and motion measurement remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
