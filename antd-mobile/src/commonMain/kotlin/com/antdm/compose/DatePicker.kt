@@ -21,9 +21,10 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-enum class DatePrecision { Year, Month, Day, Hour, Minute, Second, Week, WeekDay }
+enum class DatePrecision { Year, Month, Day, Hour, Minute, Second, Week, WeekDay, Quarter }
 
 private val DateFields = listOf(DatePrecision.Year, DatePrecision.Month, DatePrecision.Day, DatePrecision.Hour, DatePrecision.Minute, DatePrecision.Second)
+private val QuarterFields = listOf(DatePrecision.Year, DatePrecision.Quarter)
 private val WeekFields = listOf(DatePrecision.Year, DatePrecision.Week, DatePrecision.WeekDay)
 private val DefaultMinimum = LocalDateTime(2000, 1, 1, 0, 0)
 private val DefaultMaximum = LocalDateTime(2030, 1, 1, 0, 0)
@@ -146,7 +147,12 @@ private class DateWheelModel(
     }
 
     private val usesWeeks = precision == DatePrecision.Week || precision == DatePrecision.WeekDay
-    val fields = (if (usesWeeks) WeekFields else DateFields).takeWhile { it != precision } + precision
+    private val usesQuarters = precision == DatePrecision.Quarter
+    val fields = when {
+        usesWeeks -> WeekFields.takeWhile { it != precision } + precision
+        usesQuarters -> QuarterFields
+        else -> DateFields.takeWhile { it != precision } + precision
+    }
     private val minValues = values(minimum)
     private val maxValues = values(maximum)
 
@@ -156,6 +162,7 @@ private class DateWheelModel(
         val natural = when (field) {
             DatePrecision.Year -> minValues[0]..maxValues[0]
             DatePrecision.Month -> 1..12
+            DatePrecision.Quarter -> 1..4
             DatePrecision.Day -> 1..daysInMonth(prefix[0], prefix[1])
             DatePrecision.Week -> 1..(weekStart(prefix[0] + 1).toEpochDays() - weekStart(prefix[0]).toEpochDays()).toInt() / 7
             DatePrecision.WeekDay -> 1..7
@@ -177,6 +184,8 @@ private class DateWheelModel(
             val weekYear = clamped.date.plus(4 - weekday, DateTimeUnit.DAY).year
             val weekNumber = ((clamped.date.toEpochDays() - weekStart(weekYear).toEpochDays()) / 7 + 1).toInt()
             listOf(weekYear, weekNumber, weekday)
+        } else if (usesQuarters) {
+            listOf(clamped.year, clamped.month.ordinal / 3 + 1)
         } else {
             listOf(clamped.year, clamped.month.ordinal + 1, clamped.day, clamped.hour, clamped.minute, clamped.second)
         }
@@ -191,6 +200,10 @@ private class DateWheelModel(
             return LocalDateTime(weekStart(year).plus((week - 1) * 7 + day - 1, DateTimeUnit.DAY), LocalTime(0, 0))
                 .coerceIn(minimum, maximum)
         }
+        if (usesQuarters) {
+            val month = (values.getOrElse(1) { 1 } - 1) * 3 + 1
+            return LocalDateTime(year, month, 1, 0, 0).coerceIn(minimum, maximum)
+        }
         return LocalDateTime(
             year, values.getOrElse(1) { 1 }, values.getOrElse(2) { 1 },
             values.getOrElse(3) { 0 }, values.getOrElse(4) { 0 }, values.getOrElse(5) { 0 },
@@ -204,7 +217,7 @@ private class DateWheelModel(
         DatePrecision.Hour -> "${number.toString().padStart(2, '0')}${labels.hour}"
         DatePrecision.Minute -> "${number.toString().padStart(2, '0')}${labels.minute}"
         DatePrecision.Second -> "${number.toString().padStart(2, '0')}${labels.second}"
-        DatePrecision.Week -> "$number"
+        DatePrecision.Quarter, DatePrecision.Week -> "$number"
         DatePrecision.WeekDay -> "$number"
     }
 }

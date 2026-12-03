@@ -134,29 +134,84 @@ fun DatePickerDemo() {
 fun DatePickerViewDemo() {
     val now = remember { currentLocalDateTime() }
     var value by remember { mutableStateOf(now) }
+    val renderDateLabel: @Composable (DatePrecision, Int) -> Unit = { field, number ->
+        Text(dateLabel(field, number))
+    }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        Text("基础用法", Modifier.padding(16.dp))
-        DatePickerView()
-        Text("受控模式", Modifier.padding(16.dp))
-        DatePickerView(value = value, onChange = { value = it })
-        Text("自定义每列的渲染内容", Modifier.padding(16.dp))
-        DatePickerView(defaultValue = now, renderLabel = { field, number -> Text(dateLabel(field, number)) })
-        Text("周选择器", Modifier.padding(16.dp))
-        DatePickerView(defaultValue = now, precision = DatePrecision.WeekDay, renderLabel = { field, number ->
-            Text(dateLabel(field, number))
-        })
-        Text("过滤可供选择的时间", Modifier.padding(16.dp))
-        DatePickerView(defaultValue = now, precision = DatePrecision.Hour, renderLabel = { field, number ->
-            Text(dateLabel(field, number))
-        }, filter = { field, number, candidate ->
-            when (field) {
-                DatePrecision.Day -> candidate.date.dayOfWeek.isoDayNumber <= 5
-                DatePrecision.Hour -> number in 14..18
-                else -> true
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now)
+        }
+        WebExampleBlock("自定义高度", contentPadding = 0.dp) {
+            DatePickerView(Modifier.height(500.dp), defaultValue = now)
+        }
+        WebExampleBlock("受控模式", contentPadding = 0.dp) {
+            DatePickerView(value = value, onChange = { value = it })
+        }
+        WebExampleBlock("自定义每列的渲染内容", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, renderLabel = renderDateLabel)
+        }
+        WebExampleBlock("周选择器", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, precision = DatePrecision.WeekDay, renderLabel = renderDateLabel)
+        }
+        WebExampleBlock("季度选择器", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, precision = DatePrecision.Quarter, renderLabel = renderDateLabel)
+        }
+        WebExampleBlock("过滤可供选择的时间", contentPadding = 0.dp) {
+            DatePickerView(
+                defaultValue = now,
+                precision = DatePrecision.Hour,
+                renderLabel = renderDateLabel,
+                filter = { field, number, candidate ->
+                    when (field) {
+                        DatePrecision.Day -> candidate.date.dayOfWeek.isoDayNumber <= 5
+                        DatePrecision.Hour -> number in 14..18
+                        else -> true
+                    }
+                },
+            )
+        }
+        WebExampleBlock("过滤时间", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, precision = DatePrecision.Hour, filter = { field, number, candidate ->
+                when (field) {
+                    DatePrecision.Year -> number > now.year - 3
+                    DatePrecision.Month -> number % 2 == 0
+                    DatePrecision.Day -> number >= 5 && candidate.date.dayOfWeek.isoDayNumber <= 5
+                    DatePrecision.Hour -> number in 14..18
+                    else -> true
+                }
+            })
+        }
+        WebExampleBlock("周选择器过滤", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, precision = DatePrecision.WeekDay, filter = { field, number, _ ->
+                when (field) {
+                    DatePrecision.Year -> number > now.year - 3
+                    DatePrecision.Week -> number >= 10
+                    DatePrecision.WeekDay -> number in 2..5
+                    else -> true
+                }
+            })
+        }
+        WebExampleBlock("季度选择器过滤", contentPadding = 0.dp) {
+            DatePickerView(defaultValue = now, precision = DatePrecision.Quarter, filter = { field, number, _ ->
+                when (field) {
+                    DatePrecision.Year -> number > now.year - 3
+                    DatePrecision.Quarter -> number % 2 == 0
+                    else -> true
+                }
+            })
+        }
+        WebExampleBlock("过滤时间", contentPadding = 0.dp) {
+            Row {
+                DatePickerView(Modifier.weight(3f), defaultValue = now)
+                PickerView(dayPeriods, Modifier.weight(1f))
             }
-        })
+        }
     }
 }
+
+private val dayPeriods = PickerData.Independent(
+    listOf(listOf(PickerOption("上午", "am"), PickerOption("下午", "pm"))),
+)
 
 private fun dateLabel(field: DatePrecision, number: Int): String = when (field) {
     DatePrecision.Year -> "${number}年"
@@ -166,6 +221,7 @@ private fun dateLabel(field: DatePrecision, number: Int): String = when (field) 
     DatePrecision.Minute -> "${number}分"
     DatePrecision.Second -> "${number}秒"
     DatePrecision.Week -> "${number}周"
+    DatePrecision.Quarter -> "${number}季度"
     DatePrecision.WeekDay -> listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[number - 1]
 }
 

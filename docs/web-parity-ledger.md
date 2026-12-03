@@ -160,6 +160,8 @@ CascadePicker and CascadePickerView now have dedicated APIs and catalog entries.
 
 CenterPopup now has its own initially open example, viewport-relative width, and separate panel and mask springs. On A015, the panel measured 280dp and tapping inside kept it open. Mask tap and Back dismissed it, and the button reopened it. Both Android apps built and desktop compiled. Paired captures and motion measurement remain open.
 
+DatePickerView adds quarter wheels, the 500dp height fixture, the three filtered wheel fixtures, and the split date and AM/PM layout. On A015, the custom height example rendered, selecting a quarter moved the wheel, and both AM/PM options appeared. Both Android apps built and desktop compiled. Paired visuals and the Till Now option remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
