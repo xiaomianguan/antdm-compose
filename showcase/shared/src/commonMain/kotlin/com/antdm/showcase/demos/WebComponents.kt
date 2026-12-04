@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Modifier
@@ -283,35 +284,68 @@ internal fun WebNavBarDemo() {
 
 @Composable
 internal fun WebPageIndicatorDemo() {
-    Space(Modifier.padding(12.dp), vertical = true, verticalGap = 16.dp) {
-        PageIndicator(total = 4, current = 0)
-        PageIndicator(
-            total = 4, current = 0,
-            modifier = Modifier.background(Color(0xFFD4D4D4)).padding(8.dp),
-            dotColor = Color.White.copy(alpha = 0.5f), activeDotColor = Color.White,
-        )
-        PageIndicator(total = 4, current = 0, vertical = true)
-        PageIndicator(
-            total = 4, current = 0, dotColor = Color.Black.copy(alpha = 0.4f),
-            activeDotColor = Color(0xFFFFC0CB), dotSize = 10.dp, activeDotSize = 30.dp,
-            dotRadius = 5.dp, activeDotRadius = 15.dp, spacing = 8.dp,
-        )
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC))) {
+        WebExampleBlock("基础用法") {
+            PageIndicator(total = 4, current = 0)
+        }
+        WebExampleBlock("白色", background = Color(0xFFD4D4D4)) {
+            PageIndicator(total = 4, current = 0, dotColor = Color.White.copy(alpha = 0.5f), activeDotColor = Color.White)
+        }
+        WebExampleBlock("竖直方向") {
+            PageIndicator(total = 4, current = 0, vertical = true)
+        }
+        WebExampleBlock("自定义颜色和大小") {
+            PageIndicator(
+                total = 4, current = 0, dotColor = Color.Black.copy(alpha = 0.4f),
+                activeDotColor = Color(0xFFFFC0CB), dotSize = 10.dp, activeDotSize = 30.dp,
+                dotRadius = 5.dp, activeDotRadius = 15.dp, spacing = 8.dp,
+            )
+        }
     }
 }
 
 @Composable
 internal fun WebProgressBarDemo() {
-    var progress by remember { mutableStateOf(35f) }
-    Space(Modifier.padding(12.dp), vertical = true) {
-        ProgressBar(progress, showText = true)
-        ProgressBar(progress, rounded = false)
-        Button("Change progress", onPress = { progress = if (progress < 50f) 75f else 35f })
-        Button("Reset", onPress = { progress = 0f })
-        ProgressBar(50f, textWidth = 80.dp, text = { "3 of 6 steps" })
-        ProgressBar(50f, trackWidth = 4.dp)
-        ProgressBar(80f, trackWidth = 12.dp)
-        ProgressBar(50f, fillColor = AntTheme.current.brandSuccess)
-        ProgressBar(50f, trackColor = AntTheme.current.fillSelection)
+    val theme = AntTheme.current
+    var progress by remember { mutableStateOf(20f) }
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
+    ) {
+        WebExampleBlock("基础用法") {
+            Space(vertical = true, block = true) {
+                Space(block = true) {
+                    Button("进度+10", type = ButtonType.Primary, disabled = progress >= 100f, onPress = { progress += 10f })
+                    Button("重置", type = ButtonType.Primary, fill = ButtonFill.Outline, onPress = { progress = 0f })
+                }
+                ProgressBar(progress)
+            }
+        }
+        WebExampleBlock("显示进度文字") {
+            Space(vertical = true, block = true) {
+                ProgressBar(50f, showText = true)
+                ProgressBar(50f, textWidth = 80.dp, text = { "已完成 3/6 步" })
+            }
+        }
+        WebExampleBlock("指定线条宽度") {
+            Space(vertical = true, block = true) {
+                ProgressBar(50f, trackWidth = 4.dp)
+                ProgressBar(80f, trackWidth = 12.dp)
+            }
+        }
+        WebExampleBlock("直角的进度条") {
+            ProgressBar(50f, rounded = false)
+        }
+        WebExampleBlock("指定线条颜色") {
+            Space(vertical = true, block = true) {
+                ProgressBar(90f, fillColor = theme.brandSuccess)
+                ProgressBar(30f, fillColor = theme.brandWarning)
+                ProgressBar(60f, fillColor = theme.brandError)
+                ProgressBar(70f, fillBrush = Brush.horizontalGradient(listOf(theme.brandPrimary, theme.brandSuccess)))
+            }
+        }
+        WebExampleBlock("指定轨道颜色") {
+            ProgressBar(50f, trackColor = Color(0xFFCDE2FF))
+        }
     }
 }
 

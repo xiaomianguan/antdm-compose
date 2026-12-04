@@ -1,6 +1,7 @@
 package com.antdm.compose
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -87,17 +89,23 @@ fun ProgressBar(
     trackColor: Color = AntTheme.current.borderColorBase,
     fillColor: Color = AntTheme.current.brandPrimary,
     textWidth: Dp = 40.dp,
+    fillBrush: Brush? = null,
     text: ((Float) -> String)? = null,
 ) {
     val value = if (percent.isNaN()) 0f else percent.coerceIn(0f, 100f)
-    val ratio by animateFloatAsState(value / 100f, tween(300), label = "ProgressBar fill")
+    val ratio by animateFloatAsState(
+        value / 100f,
+        tween(300, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)),
+        label = "ProgressBar fill",
+    )
     val shape = if (rounded) RoundedCornerShape(trackWidth) else RectangleShape
     Row(
         modifier.fillMaxWidth().semantics { progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..100f) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f).height(trackWidth).clip(shape).background(trackColor)) {
-            Box(Modifier.fillMaxWidth(ratio).height(trackWidth).background(fillColor, shape))
+            val fill = if (fillBrush == null) Modifier.background(fillColor, shape) else Modifier.background(fillBrush, shape)
+            Box(Modifier.fillMaxWidth(ratio).height(trackWidth).then(fill))
         }
         if (showText || text != null) {
             val label = if (value % 1f == 0f) value.toInt().toString() else value.toString()

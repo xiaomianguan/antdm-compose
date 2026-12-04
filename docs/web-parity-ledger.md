@@ -180,6 +180,8 @@ List now includes the five deployed examples with the original account rows, ava
 
 Popup now includes the eight edge and style cases plus the separately launchable, initially open stack. Its panel uses the upstream edge spring coefficients. It also exposes a mask callback, optional mask and swipe dismissal, and an after-show callback. The A015 verified the four edge panels, mask dismissal, rounded and scrollable sheets, the inset right-side close control, and dismissal of the stacked layers in order. The browser measured the bottom and stacked panels at 40% and 20% of the viewport height. Android measured 960px and 480px on the 2,400px viewport, and its side panels measured 648px on the 1,080px viewport. The showcase uses fixed placeholder paragraphs so captures are repeatable. Both Android apps built and desktop compiled. Paired pixels and synchronized motion remain open.
 
+ProgressBar now includes both deployed examples, gradient fill and the web 300ms easing curve. The A015 measured 203, 305, 1,016 and 0 blue pixels on a 1,016px track at 20%, 30%, 100% and reset. The browser reached 27.4% at 140ms after the click, and the Android video reached 27.4% about 114ms after its first captured update. The recordings use different time origins. All four PageIndicator examples rendered, and Android scans measured the default active pill and vertical indicator at 34 × 8px and 8 × 34px. The interaction smoke suite passed. Complete paired raster comparisons remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

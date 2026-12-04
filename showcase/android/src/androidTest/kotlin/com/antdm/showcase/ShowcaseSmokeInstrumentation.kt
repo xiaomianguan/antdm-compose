@@ -171,9 +171,15 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("这是弹出层1")
             }
             withDemo("ProgressBar") {
-                awaitText("35%")
-                clickText("Change progress")
-                awaitText("75%")
+                awaitText("50%")
+                awaitText("已完成 3/6 步")
+                check(visibleNodes().any { it.rangeInfo?.current == 20f })
+                clickText("进度+10")
+                uiAutomation.waitForIdle(400, 4_000)
+                check(visibleNodes().any { it.rangeInfo?.current == 30f })
+                clickText("重置")
+                uiAutomation.waitForIdle(400, 4_000)
+                check(visibleNodes().any { it.rangeInfo?.current == 0f })
             }
             withDemo("Pagination") {
                 awaitText("1")
