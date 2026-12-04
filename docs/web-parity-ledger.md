@@ -218,6 +218,8 @@ Divider now applies the 16dp web margin and the font-relative vertical stroke by
 
 Input’s public text-length limit now applies during editing. A temporary A015 fixture capped a controlled field at five characters while typing. The Desktop check covered paste truncation, replacement in the middle of a value, surrogate pairs, an explicit zero limit, and numeric fields ignoring the text-length limit. Both temporary fixtures were removed before the final Android and Desktop builds.
 
+Checkbox now uses the reference section layout across all three deployed examples and gives the disabled fill precedence in the mixed state. Drawing the checked circle once improved its paired crop from 52 to 20 of 484 pixels above tolerance. Checkbox and Radio share the mark. On A015, the block and intrinsic touch widths, select and clear all, disabled state, custom icon, controlled group and both List touch targets passed. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

@@ -187,21 +187,21 @@ fun CheckboxDemo() {
     var selected by remember { mutableStateOf(setOf("Apple")) }
     var groupSelection by remember { mutableStateOf(emptySet<String>()) }
     val theme = AntTheme.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(Modifier.padding(horizontal = 12.dp)) {
-            ListHeader("基础用法")
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
             Space(vertical = true) {
                 Checkbox()
                 Checkbox("有描述的复选框")
             }
-            ListHeader("默认选中")
-            Checkbox("默认选中", defaultChecked = true)
-            ListHeader("占满整行宽度")
+        }
+        WebExampleBlock("默认选中") { Checkbox("默认选中", defaultChecked = true) }
+        WebExampleBlock("占满整行宽度") {
             Space(vertical = true, block = true) {
                 Checkbox("块级元素", block = true)
                 Checkbox("非块级元素")
             }
-            ListHeader("全选和半选")
+        }
+        WebExampleBlock("全选和半选") {
             Space(vertical = true) {
                 Checkbox(
                     "半选",
@@ -215,7 +215,8 @@ fun CheckboxDemo() {
                     }
                 }
             }
-            ListHeader("自定义图标")
+        }
+        WebExampleBlock("自定义图标") {
             Checkbox("自定义图标", icon = { checked, _ ->
                 Icon(
                     if (checked) MobileIcon.SmileFill else MobileIcon.SmileOutline,
@@ -223,25 +224,27 @@ fun CheckboxDemo() {
                     color = if (checked) theme.brandPrimary else theme.colorTextCaption,
                 )
             })
-            ListHeader("自定义大小")
+        }
+        WebExampleBlock("自定义大小") {
             Checkbox("小号的复选框", iconSize = 18.dp, fontSize = 14.sp, gap = 6.dp)
-            ListHeader("禁用状态")
-            Checkbox("禁用状态", defaultChecked = true, disabled = true)
-            ListHeader("复选框组")
+        }
+        WebExampleBlock("禁用状态") { Checkbox("禁用状态", defaultChecked = true, disabled = true) }
+        WebExampleBlock("复选框组") {
             CheckboxGroup(value = groupSelection, onChange = { groupSelection = it }) {
                 Space(vertical = true) {
                     for (fruit in translated) Item(fruit, fruit)
                 }
             }
-            ListHeader("复选框组禁用")
+        }
+        WebExampleBlock("复选框组禁用") {
             CheckboxGroup(defaultValue = translated.drop(1).toSet(), disabled = true) {
                 Space(vertical = true) {
                     for (fruit in translated) Item(fruit, fruit)
                 }
             }
         }
-        List(renderHeader = "配合 List 使用") {
-            for (fruit in fruits) CheckboxItem { Text(fruit) }
+        WebExampleBlock("配合 List 使用", contentPadding = 0.dp) {
+            List { for (fruit in fruits) CheckboxItem { Text(fruit) } }
         }
     }
 }

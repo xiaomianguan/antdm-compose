@@ -281,3 +281,15 @@ Text-free portions of the A015 and 411px browser captures were cropped at the ru
 | Dashed | 76 / 500 |
 
 The dash crop still differs after matching the 3:2 dash-to-gap ratio. Label text and vertical stroke crops remain open. [Divider example](https://ant-design-mobile.antgroup.com/~demos/divider-demo1)
+
+## Checkbox marks
+
+Three mark crops from the 411px browser and A015 were converted to sRGB and downsampled to 22 × 22 pixels with a box filter. Removing the duplicate paint around the filled circle kept the edge within tolerance. The remaining checked differences fall on the check glyph.
+
+| Mark | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Unchecked | 0 / 484 |
+| Checked | 20 / 484 |
+| Mixed | 28 / 484 |
+
+The other fixtures ran on the A015 and still need paired pixel measurements. [Checkbox examples](https://ant-design-mobile.antgroup.com/~demos/checkbox-demo1)

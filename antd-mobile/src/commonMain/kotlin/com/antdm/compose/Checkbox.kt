@@ -258,8 +258,8 @@ internal fun WebCheckboxMark(checked: Boolean, disabled: Boolean, indeterminate:
     val primary = color ?: theme.brandPrimary
     val border = if (checked && !disabled) primary else theme.colorIconBase
     val fill = when {
-        indeterminate -> theme.fillBase
         disabled -> theme.fillGrey
+        indeterminate -> theme.fillBase
         checked -> primary
         else -> Color.Transparent
     }
@@ -269,7 +269,9 @@ internal fun WebCheckboxMark(checked: Boolean, disabled: Boolean, indeterminate:
         else -> theme.colorTextBaseInverse
     }
     val check = remember { PathParser().parsePathString(WebCheckPath).toPath() }
-    Canvas(Modifier.size(size).background(fill, CircleShape).border(1.dp, border, CircleShape).padding(1.dp)) {
+    val circle = Modifier.size(size).background(fill, CircleShape)
+    val outline = if (fill == border) circle else circle.border(1.dp, border, CircleShape)
+    Canvas(outline.padding(1.dp)) {
         if (indeterminate) drawCircle(glyph, radius = this.size.minDimension * 11f / 40f)
         else if (checked) scale(this.size.width / 40f, this.size.height / 40f, Offset.Zero) { drawPath(check, glyph) }
     }
