@@ -209,3 +209,15 @@ The right-aligned placeholder ended at the same physical pixel in both crops. Th
 A015 and Firefox rendered the first three-tab header at 2.625×. The Firefox fixture used the upstream flex, spacing, text, and pill rules. In the 1,080×180 crop, 14,057 of 194,400 pixels differed by more than 16 levels in at least one RGB channel. The first active pill began at x=105px on both platforms. Its fully filled rows spanned y=96–144 on A015 and y=95–146 in Firefox, relative to the crop.
 
 On A015, selecting Cappuccino in the overflowing fixture moved its center from x=701px to x=540px in a 1,080px viewport. The full deployed example and synchronized browser scroll timing remain open.
+
+## Result status icons
+
+The live Result example and the A015 used the same six SVG paths. The browser's viewport declared a 52px icon for each state. For the first three states, the browser crop excludes the desktop scrollbar, and the 137px Android icon crop is downsampled to 52px with a box filter. Both images are converted to the same sRGB profile before comparing RGB values.
+
+| Icon | Pixels differing by more than 16 levels | Exact RGB differences |
+| --- | ---: | ---: |
+| Success | 114 / 2,704 | 1,806 |
+| Waiting | 93 / 2,704 | 1,818 |
+| Info | 92 / 2,704 | 1,813 |
+
+These three crops still differ after color normalization. The other icon rasters and full Result sections remain open. [Upstream Result example](https://ant-design-mobile.antgroup.com/~demos/result-demo1)
