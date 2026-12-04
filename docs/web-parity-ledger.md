@@ -228,6 +228,8 @@ NoticeBar now rounds each horizontal marquee traversal to whole seconds as the b
 
 NoticeBar now renders its trailing content alongside the close button and supports independent body and close actions. It exposes the web height, border, surface, icon and text styling controls. A temporary A015 fixture verified both actions, the custom close icon, the trailing slot and the configured surface and height. The restored showcase passed its dismissal check. Both Android apps built and Desktop compiled.
 
+Stepper now increments once on release. The browser stayed at 1 during a 1.9s press and advanced to 2 on click. On A015, the field stayed at 1 during a 2.4s hold, advanced to 2 on release, and advanced to 3 on the next tap. The integer, decimal, step-size, disabled, custom-size and arbitrary-precision checks also passed. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

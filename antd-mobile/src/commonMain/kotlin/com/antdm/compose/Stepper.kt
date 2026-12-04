@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,9 +29,6 @@ import com.antdm.compose.internal.MiniDecimal
 import com.antdm.compose.internal.rememberPressState
 import com.antdm.compose.internal.rnPressable
 import com.antdm.compose.theme.AntTheme
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Geometry and surface overrides for the stepper. */
 data class StepperStyles(
@@ -46,7 +42,7 @@ data class StepperStyles(
 )
 
 /**
- * Port of RN `Stepper` (number mode). [value] non-null → controlled.
+ * Ant Design Mobile numeric stepper. [value] non-null makes it controlled.
  * With [allowEmpty], clearing the input reports `null`.
  */
 @Composable
@@ -91,7 +87,7 @@ fun Stepper(
     styles = styles,
 )
 
-/** RN `Stepper stringMode`: arbitrary precision values carried as strings. */
+/** Stepper with arbitrary precision values carried as strings. */
 @Composable
 fun StringStepper(
     modifier: Modifier = Modifier,
@@ -197,29 +193,15 @@ private fun StepperCore(
         return MiniDecimal.parse(t)
     }
 
-    val scope = rememberCoroutineScope()
-    var repeatJob by remember { mutableStateOf<Job?>(null) }
-    fun longPress(plus: Boolean) {
-        repeatJob?.cancel()
-        repeatJob = scope.launch {
-            var time = 1000L
-            while (true) {
-                stepBy(plus)
-                delay(maxOf(time, 100L))
-                time -= 400
-            }
-        }
-    }
-
     @Composable
     fun StepButton(isDisabled: Boolean, plus: Boolean) {
-        val press = rememberPressState(onPressOut = { repeatJob?.cancel() })
+        val press = rememberPressState()
         Box(
             Modifier
                 .width(styles.buttonWidth)
                 .fillMaxHeight()
                 .background(if (press.pressed && !isDisabled) theme.fillTap else theme.fillGrey)
-                .rnPressable(press, enabled = !isDisabled, onLongPress = { longPress(plus) }) { stepBy(plus) },
+                .rnPressable(press, enabled = !isDisabled) { stepBy(plus) },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
