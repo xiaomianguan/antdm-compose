@@ -235,3 +235,15 @@ The 411px browser viewport and A015 captures were converted to a common sRGB pro
 | Empty, custom question icon | 310 / 2,304 |
 
 The zero-difference counts use the 16-level threshold. The heading and description text outside the selected crops still need full-page comparison. [Grid example](https://ant-design-mobile.antgroup.com/~demos/grid-demo1) · [Empty example](https://ant-design-mobile.antgroup.com/~demos/empty-demo1)
+
+## Radio marks
+
+The 411px browser capture and A015 capture were converted to sRGB. Three default marks were cropped at their rendered bounds and the Android marks were downsampled to 22 × 22 pixels with a box filter.
+
+| Mark | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Unchecked | 0 / 484 |
+| Checked | 52 / 484 |
+| Disabled unchecked | 0 / 484 |
+
+The checked mark still differs. Custom glyphs and full sections need paired pixel comparisons. [Basic Radio example](https://ant-design-mobile.antgroup.com/~demos/radio-demo1) · [Custom Radio example](https://ant-design-mobile.antgroup.com/~demos/radio-demo2)

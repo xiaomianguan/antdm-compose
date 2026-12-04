@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -237,56 +238,72 @@ fun CheckboxDemo() {
     }
 }
 
-/** components/radio/demo/basic.tsx */
 @Composable
 fun RadioDemo() {
-    var disabled by remember { mutableStateOf(false) }
-    var part1 by remember { mutableStateOf(1) }
-    var part2 by remember { mutableStateOf<Any?>(1) }
-    var part3 by remember { mutableStateOf<Any?>(1) }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基本用法") { ListItem(thumb = { Radio("Radio") }) }
-        List(
-            header = { ListHeader("不可用") },
-            footer = { Button("Toggle disabled", onPress = { disabled = !disabled }, type = ButtonType.Primary, modifier = Modifier.fillMaxWidth()) },
-        ) {
-            ListItem {
-                Flex {
-                    Radio("Disabled", defaultChecked = false, disabled = disabled)
-                    WingBlank()
-                    Radio("Disabled", disabled = disabled)
+    val theme = AntTheme.current
+    val clickArea = Modifier.background(Color(0xFFF5F5F5), RoundedCornerShape(2.dp))
+    val smile: @Composable (Boolean) -> Unit = { checked ->
+        Icon(
+            if (checked) MobileIcon.SmileFill else MobileIcon.SmileOutline,
+            size = 22.sp,
+            color = if (checked) theme.brandPrimary else theme.colorTextCaption,
+        )
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Space(vertical = true) {
+                Radio()
+                Radio("有描述的单选框")
+            }
+        }
+        WebExampleBlock("选项组") {
+            RadioGroup(defaultValue = 1) {
+                Space(vertical = true) {
+                    Radio("第一项", value = 1)
+                    Radio("第二项", value = 2)
+                    Radio("第三项", value = 3)
                 }
             }
         }
-        List(renderHeader = "RadioItem") {
-            RadioItem("Use Ant Design Component", checked = part1 == 1, onChange = { if (it) part1 = 1 })
-            RadioItem("Use Ant Design Component", checked = part1 == 2, onChange = { if (it) part1 = 2 })
+        WebExampleBlock("占满整行宽度") {
+            Space(vertical = true, block = true) {
+                RadioGroup(Modifier.fillMaxWidth()) {
+                    Space(vertical = true, block = true) {
+                        Radio("块级元素", modifier = clickArea, value = 1, block = true)
+                        Radio("非块级元素", modifier = clickArea, value = 2)
+                    }
+                }
+                Text(
+                    "单选框的块级元素会占满整行，而非块级元素不会。灰色的背景标识了元素所占据的空间和可点击的区域。",
+                    style = TextStyle(fontSize = 14.sp, lineHeight = 19.6.sp, color = theme.colorTextCaption),
+                )
+            }
         }
-        List(renderHeader = "单选组合 RadioGroup\n一组互斥的 Radio 配合使用") {
-            RadioGroup(value = part2, onChange = { part2 = it }) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                    Radio("A", value = 1); Radio("B", value = 2); Radio("C", value = 3); Radio("D", value = 4)
+        WebExampleBlock("禁用状态") {
+            RadioGroup(defaultValue = 2) {
+                Space(vertical = true) {
+                    Radio("第一项", value = 1, disabled = true)
+                    Radio("第二项", value = 2)
+                    Radio("第三项", value = 3)
                 }
             }
         }
-        List(renderHeader = "Radio.Group 垂直\n垂直的 Radio.Group，配合更多输入框选项") {
-            RadioGroup(value = part3, onChange = { part3 = it }) {
-                RadioItem("Option A", value = 1)
-                RadioItem("Option B", value = 2)
-                RadioItem("Option C", value = 3)
-                RadioItem("More...", value = 4, left = true)
+        WebExampleBlock("自定义大小") {
+            RadioGroup(defaultValue = 1) {
+                Space(vertical = true) {
+                    Radio("小", value = "small", iconSize = 18.dp, fontSize = 14.sp, gap = 6.dp)
+                    Radio("中", value = "middle", iconSize = 22.dp, fontSize = 16.sp)
+                    Radio("大", value = "large", iconSize = 28.dp, fontSize = 20.sp, gap = 10.dp)
+                }
             }
         }
-        List(renderHeader = "Radio.Group 组合 - 配置方式\n可通过配置 options 参数来渲染单选框。") {
-            var v1 by remember { mutableStateOf<Any?>("Apple") }
-            var v2 by remember { mutableStateOf<Any?>("Apple") }
-            var v3 by remember { mutableStateOf<Any?>("Apple") }
-            List(renderHeader = "PlainOptions") { RadioGroup(listOf("Apple", "Pear", "Orange"), value = v1, onChange = { v1 = it }) }
-            List(renderHeader = "Options") {
-                RadioGroup(value = v2, onChange = { v2 = it }, options = listOf(RadioOption("Apple", "Apple"), RadioOption("Pear", "Pear"), RadioOption("Orange", "Orange")))
-            }
-            List(renderHeader = "OptionsWithDisabled") {
-                RadioGroup(value = v3, onChange = { v3 = it }, options = listOf(RadioOption("Apple", "Apple"), RadioOption("Pear", "Pear"), RadioOption("Orange", "Orange", disabled = true)))
+        WebExampleBlock("自定义图标") {
+            var value by remember { mutableStateOf<Any?>(null) }
+            RadioGroup(value = value, controlled = true, onChange = { value = it }) {
+                Space(vertical = true) {
+                    Radio("单选框一", value = "radio1", icon = smile)
+                    Radio("单选框二", value = "radio2", icon = smile)
+                }
             }
         }
     }

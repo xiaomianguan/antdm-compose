@@ -1,6 +1,13 @@
 package com.antdm.compose
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,7 +15,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.antdm.compose.theme.AntTheme
 
 internal class RadioGroupContext(val value: Any?, val disabled: Boolean, val onChange: (Any?) -> Unit)
 
@@ -17,11 +33,7 @@ internal val LocalRadioGroup = staticCompositionLocalOf<RadioGroupContext?> { nu
 /** An option of [RadioGroup] (`options` prop). */
 data class RadioOption(val label: String, val value: Any?, val disabled: Boolean = false)
 
-/**
- * Port of RN `Radio`. Inside a [RadioGroup] the [value] decides the checked state; standalone
- * it behaves like upstream: uncontrolled radios can only become checked, and a `checked`
- * prop is read once as the initial state.
- */
+/** Single-choice control. Provide [value] to participate in an enclosing [RadioGroup]. */
 @Composable
 fun Radio(
     modifier: Modifier = Modifier,
@@ -30,28 +42,53 @@ fun Radio(
     defaultChecked: Boolean = false,
     disabled: Boolean? = null,
     onChange: ((Boolean) -> Unit)? = null,
+    block: Boolean = false,
+    iconSize: Dp = 22.dp,
+    fontSize: TextUnit = 17.sp,
+    gap: Dp = 8.dp,
+    icon: (@Composable (checked: Boolean) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     label: (@Composable () -> Unit)? = null,
 ) {
-    val group = LocalRadioGroup.current
-    val isDisabled = disabled ?: group?.disabled ?: LocalAntDisabled.current
-    var inner by remember { mutableStateOf(checked ?: defaultChecked) }
-    val isChecked = if (group != null) group.value == value else inner
-    CheckboxCore(
-        modifier, isChecked, isDisabled, false, MarkKind.Radio, null,
-        onPress = {
-            if (isDisabled) return@CheckboxCore
-            val next = !isChecked
-            if (!next) return@CheckboxCore
-            if (group != null) {
-                onChange?.invoke(true)
-                group.onChange(value)
-            } else if (checked == null) {
-                onChange?.invoke(true)
-                inner = true
+    val enclosingGroup = LocalRadioGroup.current
+    val group = enclosingGroup?.takeIf { value != null }
+    val isDisabled = (disabled ?: LocalAntDisabled.current) || group?.disabled == true
+    var inner by remember { mutableStateOf(defaultChecked) }
+    val isChecked = if (group != null) group.value == value else checked ?: inner
+    val theme = AntTheme.current
+    Row(
+        modifier.then(if (block) Modifier.fillMaxWidth() else Modifier)
+            .selectable(
+                selected = isChecked,
+                interactionSource = null,
+                indication = null,
+                enabled = !isDisabled,
+                role = Role.RadioButton,
+                onClick = {
+                    onClick?.invoke()
+                    if (!isChecked) {
+                        if (group != null) group.onChange(value)
+                        else if (checked == null) inner = true
+                        onChange?.invoke(true)
+                    }
+                },
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon == null) {
+            WebCheckboxMark(isChecked, isDisabled, indeterminate = false, color = null, size = iconSize)
+        } else {
+            Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) { icon(isChecked) }
+        }
+        if (label != null) {
+            Box(Modifier.padding(start = gap).alpha(if (isDisabled) 0.4f else 1f)) {
+                ProvideAntTextStyle(
+                    TextStyle(color = theme.colorTextBase, fontSize = fontSize, lineHeight = fontSize * 1.4f),
+                    content = label,
+                )
             }
-        },
-        label = label,
-    )
+        }
+    }
 }
 
 @Composable
@@ -63,7 +100,16 @@ fun Radio(
     defaultChecked: Boolean = false,
     disabled: Boolean? = null,
     onChange: ((Boolean) -> Unit)? = null,
-) = Radio(modifier, value, checked, defaultChecked, disabled, onChange) { Text(text) }
+    block: Boolean = false,
+    iconSize: Dp = 22.dp,
+    fontSize: TextUnit = 17.sp,
+    gap: Dp = 8.dp,
+    icon: (@Composable (checked: Boolean) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) = Radio(
+    modifier, value, checked, defaultChecked, disabled, onChange,
+    block, iconSize, fontSize, gap, icon, onClick,
+) { Text(text) }
 
 /**
  * RN `Radio.RadioItem`: a [ListItem] with the radio as extra (or thumb when [left]).
@@ -146,11 +192,11 @@ fun RadioGroup(
     }
     CompositionLocalProvider(LocalRadioGroup provides ctx) {
         if (!options.isNullOrEmpty()) {
-            Column(modifier) {
+            Column(modifier.selectableGroup()) {
                 options.forEach { o -> RadioItem(o.label, value = o.value, disabled = o.disabled || disabled) }
             }
         } else {
-            Column(modifier) { content() }
+            Column(modifier.selectableGroup()) { content() }
         }
     }
 }

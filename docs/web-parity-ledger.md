@@ -206,6 +206,8 @@ Badge now uses the reference example spacing and surfaces. All four groups rende
 
 Badge now renders numeric labels without an implicit cap, preserves zero, and supports composable label content. An offscreen Desktop check exercised those cases and the explicit overflow cap. All four showcase sections opened on the A015.
 
+Radio now uses the web checkmark and includes all six sections across the two reference examples. On A015, the regular and controlled groups changed selection, tapping the selected item kept it selected, the block row accepted a tap beyond its label, the intrinsic row ignored it, and the disabled option ignored taps. The paired mark crops are recorded in the pixel verification report.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
