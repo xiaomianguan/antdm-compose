@@ -40,26 +40,30 @@ fun BadgeDemo() {
             ),
         )
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        ListHeader("基础用法")
-        Space(horizontalGap = 24.dp) {
-            Badge(text = "5") { box() }
-            Badge(text = "新") { box() }
-            Badge(dot = true) { box() }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Space(horizontalGap = 24.dp) {
+                Badge(text = "5") { box() }
+                Badge(text = "新") { box() }
+                Badge(dot = true) { box() }
+            }
         }
-        ListHeader("带边框")
-        Badge(text = "更新啦", bordered = true) { box(dark = true) }
-        ListHeader("独立使用")
-        Space {
-            Badge(text = "99+")
-            Badge(text = "新消息!")
+        WebExampleBlock("带边框") {
+            Badge(text = "更新啦", bordered = true) { box(dark = true) }
         }
-        ListHeader("自定义颜色和偏移量")
-        Space(horizontalGap = 24.dp) {
-            Badge(dot = true, color = Color(0xFF108EE9), rightFraction = 1f, topFraction = 1f) { box() }
-            Badge(dot = true, color = Color(0xFF87D068), rightFraction = 1f) { box() }
-            Badge(dot = true) { box() }
-            Badge(dot = true, color = Color(0xFFFFA500), topFraction = 1f) { box() }
+        WebExampleBlock("独立使用") {
+            Space {
+                Badge(text = "99+")
+                Badge(text = "新消息!")
+            }
+        }
+        WebExampleBlock("自定义颜色和偏移量") {
+            Space(horizontalGap = 24.dp) {
+                Badge(dot = true, color = Color(0xFF108EE9), rightFraction = 1f, topFraction = 1f) { box() }
+                Badge(dot = true, color = Color(0xFF87D068), rightFraction = 1f) { box() }
+                Badge(dot = true) { box() }
+                Badge(dot = true, color = Color(0xFFFFA500), topFraction = 1f) { box() }
+            }
         }
     }
 }

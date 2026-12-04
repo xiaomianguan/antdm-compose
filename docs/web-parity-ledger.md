@@ -202,6 +202,8 @@ Collapse now uses the original labels across both examples and the reference spr
 
 Card now uses the documented gray surrounds and exposes the web header gap, padding and border options. Browser measurements gave 89px for the basic card, 45px for the header-only card and 43px for the body-only card. The A015 measured about 89dp, 46dp and 43dp, respectively, and verified the whole-card, header, body and footer-button callbacks. Both Android apps built and desktop compiled. Full paired pixels remain open.
 
+Badge now uses the reference example spacing and surfaces. All four groups rendered on A015. For aligned 10 × 10 browser and Android dot crops, the blue, green and orange offsets differed above tolerance at 4, 0 and 4 pixels, respectively. Bordered and text badge rasters remain open. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
