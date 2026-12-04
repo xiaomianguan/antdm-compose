@@ -190,6 +190,8 @@ Dialog now uses the deployed example headings and explanatory text. The declarat
 
 DatePicker quarter confirmation now retains the reference date’s position within the quarter. On the A015 on December 4, choosing the third quarter returned September 4. A single conversion supplies both confirmation callbacks, including when the selection is Till Now. Both Android apps built and desktop compiled.
 
+PickerView now reserves the position of empty independent columns, including gaps between active wheels. A desktop pointer test selected the third wheel after an empty second column and then selected an explicit null option in the first wheel. On A015, the regular trigger, prompt confirmation and cancellation, and lazy column loading passed. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

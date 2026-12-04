@@ -76,6 +76,7 @@ internal class DependentPickerData<T>(
     val options: (prefix: kotlin.collections.List<T>) -> kotlin.collections.List<PickerOption<T>>,
 ) : PickerData<T>
 
+/** Selected values omit empty columns. [columns] keeps their positions in the wheel layout. */
 data class PickerSelection<T>(
     val values: kotlin.collections.List<T>,
     val items: kotlin.collections.List<PickerOption<T>>,
@@ -83,16 +84,19 @@ data class PickerSelection<T>(
 )
 
 private fun <T> PickerData<T>.resolve(values: kotlin.collections.List<T>, cols: Int): PickerSelection<T> {
+    fun selected(column: kotlin.collections.List<PickerOption<T>>, index: Int): PickerOption<T> =
+        if (index in values.indices) column.firstOrNull { it.value == values[index] } ?: column.first()
+        else column.first()
+
     val columns = when (this) {
-        is PickerData.Independent -> columns.take(cols.coerceAtLeast(0)).takeWhile { it.isNotEmpty() }
+        is PickerData.Independent -> columns.take(cols.coerceAtLeast(0))
         is DependentPickerData -> buildList {
             val prefix = mutableListOf<T>()
             while (size < cols) {
                 val column = options(prefix)
                 if (column.isEmpty()) break
                 add(column)
-                val requested = values.getOrNull(prefix.size)
-                prefix.add((column.firstOrNull { it.value == requested } ?: column.first()).value)
+                prefix.add(selected(column, prefix.size).value)
             }
             if (preserveColumnCount && isNotEmpty()) {
                 repeat(cols - size) { add(emptyList()) }
@@ -101,10 +105,9 @@ private fun <T> PickerData<T>.resolve(values: kotlin.collections.List<T>, cols: 
         is PickerData.Cascading -> buildList {
             var current = options
             while (current.isNotEmpty() && size < cols) {
-                val requested = values.getOrNull(size)
+                val chosen = selected(current, size)
                 add(current)
-                val selected = current.firstOrNull { it.value == requested } ?: current.first()
-                current = selected.children
+                current = chosen.children
             }
             if (preserveColumnCount && options.isNotEmpty()) {
                 val depth = maxOf(options.cascadeDepth(), minimumColumns).coerceAtMost(cols).coerceAtLeast(size)
@@ -112,9 +115,7 @@ private fun <T> PickerData<T>.resolve(values: kotlin.collections.List<T>, cols: 
             }
         }
     }
-    val items = columns.mapIndexedNotNull { index, column ->
-        column.firstOrNull { it.value == values.getOrNull(index) } ?: column.firstOrNull()
-    }
+    val items = columns.filter { it.isNotEmpty() }.mapIndexed { index, column -> selected(column, index) }
     return PickerSelection(items.map { it.value }, items, columns)
 }
 
@@ -330,24 +331,26 @@ private fun <T> PickerWheels(
     val haptics = LocalAntHaptics.current
     val height = itemHeight.coerceAtLeast(1.dp)
     BoxWithConstraints(modifier.fillMaxWidth().height(240.dp).background(theme.fillBase)) {
-        if (loading ?: selection.columns.isEmpty()) {
+        if (loading ?: selection.items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (loadingContent != null) loadingContent() else SpinLoading()
             }
         } else {
             val padding = ((maxHeight - height) / 2).coerceAtLeast(0.dp)
             Row(Modifier.fillMaxSize()) {
+                var valueIndex = 0
                 selection.columns.forEachIndexed { columnIndex, items ->
                     if (items.isEmpty()) {
                         Spacer(Modifier.weight(1f))
                         return@forEachIndexed
                     }
+                    val index = valueIndex++
                     PickerWheel(
-                        items, selection.items[columnIndex], height, padding, Modifier.weight(1f),
+                        items, selection.items[index], height, padding, Modifier.weight(1f),
                         itemStyle, activeItemStyle, numberOfLines, mouseWheel,
                         renderLabel?.let { renderer -> { item, index -> renderer(item, index, columnIndex) } },
                     ) { chosen ->
-                        onSelect(columnIndex, chosen)
+                        onSelect(index, chosen)
                         haptics?.invoke(HapticsComponent.Picker)
                     }
                 }
