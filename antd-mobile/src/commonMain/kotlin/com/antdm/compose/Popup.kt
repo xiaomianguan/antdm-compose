@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -58,10 +59,19 @@ internal val CenterPopupMaskMotion = spring<Float>(
     visibilityThreshold = 0.01f,
 )
 
+private const val EdgePopupDampingRatio = 1.3693064f
+private const val EdgePopupStiffness = 750f
+
 private val EdgePopupMotion = spring<Float>(
-    dampingRatio = 1.3693064f,
-    stiffness = 750f,
+    dampingRatio = EdgePopupDampingRatio,
+    stiffness = EdgePopupStiffness,
     visibilityThreshold = 0.001f,
+)
+
+internal val SheetSlideMotion = spring(
+    dampingRatio = EdgePopupDampingRatio,
+    stiffness = EdgePopupStiffness,
+    visibilityThreshold = IntOffset(1, 1),
 )
 
 enum class PopupPosition { Bottom, Top, Left, Right }

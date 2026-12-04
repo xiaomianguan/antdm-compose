@@ -196,6 +196,8 @@ Popup and CenterPopup now keep the content composed after close by default. A de
 
 Centered Modal and default modal sheets now use the web 55% black backdrop. The live browser reported rgba(0, 0, 0, 0.55), and the A015 pixel sample moved from RGB 255 before opening to RGB 115 with the modal settled. Standalone masks also rise in overlay order when reopened. Both Android apps built and desktop compiled.
 
+The Picker sheet now travels its own height with the reference edge spring. The browser reached 59.1%, 87.7% and 98% of its travel at roughly 108ms, 208ms and 358ms from the click. A015 reached 54.1%, 87.3% and 99.1% at 44ms, 147ms and 363ms from the first detectable sheet frame, which already showed 19.8% of its travel. Those time origins differ. The A015 Picker prompt, dismissal, selected value and lazy loading checks passed. An offscreen test also verified that a retained Popup reopened above another visible Popup. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

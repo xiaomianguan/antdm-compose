@@ -123,12 +123,13 @@ fun Modal(
     val overlayColor = maskColor ?: if (centered || popup) Color.Black.copy(alpha = 0.55f) else theme.fillMask
     val duration = if (animation == ModalAnimation.None) 0 else animationDurationMillis.coerceAtLeast(0)
     val usesCenterSpring = centered && animation == ModalAnimation.Fade && animationDurationMillis == 300
-    val maskMotion = if (usesCenterSpring) CenterPopupMaskMotion else tween(duration)
     val slideDirection = when (animation) {
         ModalAnimation.SlideUp -> 1
         ModalAnimation.SlideDown -> -1
         else -> 0
     }
+    val usesSheetSpring = popup && slideDirection != 0 && animationDurationMillis == 300
+    val maskMotion = if (usesCenterSpring || usesSheetSpring) CenterPopupMaskMotion else tween(duration)
     val panel: @Composable () -> Unit = {
         AnimatedVisibility(state, enter = EnterTransition.None, exit = ExitTransition.None) {
             val panelScope = this
@@ -153,14 +154,16 @@ fun Modal(
                                 scaleIn(CenterPopupMotion, initialScale = 0.8f) + fadeIn(CenterPopupMotion)
                             } else scaleIn(tween(duration), initialScale = 1.05f) + fadeIn(tween(duration))
                             ModalAnimation.None -> EnterTransition.None
-                            else -> slideInVertically(tween(duration)) { travel }
+                            else -> if (usesSheetSpring) slideInVertically(SheetSlideMotion) { it * slideDirection }
+                                else slideInVertically(tween(duration)) { travel }
                         },
                         exit = when (animation) {
                             ModalAnimation.Fade -> if (usesCenterSpring) {
                                 scaleOut(CenterPopupMotion, targetScale = 0.8f) + fadeOut(CenterPopupMotion)
                             } else scaleOut(tween(duration), targetScale = 1.05f) + fadeOut(tween(duration))
                             ModalAnimation.None -> ExitTransition.None
-                            else -> slideOutVertically(tween(duration)) { travel }
+                            else -> if (usesSheetSpring) slideOutVertically(SheetSlideMotion) { it * slideDirection }
+                                else slideOutVertically(tween(duration)) { travel }
                         },
                     )
                 }
