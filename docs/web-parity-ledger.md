@@ -200,6 +200,8 @@ The Picker sheet now travels its own height with the reference edge spring. The 
 
 Collapse now uses the original labels across both examples and the reference spring coefficients. Once the accordion opening settles, async content can resize directly, as the browser does when it switches to automatic height. The A015 verified closing the preexpanded panel, exclusive selection, and the async result. The chevron path matched the live SVG and the first 19 × 19 paired crop differed above tolerance at 21 pixels. Both Android apps built and desktop compiled.
 
+Card now uses the documented gray surrounds and exposes the web header gap, padding and border options. Browser measurements gave 89px for the basic card, 45px for the header-only card and 43px for the body-only card. The A015 measured about 89dp, 46dp and 43dp, respectively, and verified the whole-card, header, body and footer-button callbacks. Both Android apps built and desktop compiled. Full paired pixels remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

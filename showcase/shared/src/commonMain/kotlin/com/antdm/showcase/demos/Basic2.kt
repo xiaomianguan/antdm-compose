@@ -69,40 +69,44 @@ fun CardDemo() {
     val theme = AntTheme.current
     val onClick = { Toast.show("点击了卡片"); Unit }
     Column(
-        Modifier.fillMaxSize().background(theme.fillBody)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
     ) {
-        ListHeader("基础用法")
-        Card("卡片标题", onClick = onClick) { Text("卡片内容") }
-        ListHeader("没有卡片内容")
-        Card("卡片标题", onClick = onClick)
-        ListHeader("没有卡片标题")
-        Card(title = null, onClick = onClick) { Text("卡片内容") }
-        ListHeader("自定义卡片内容")
-        Card(
-            title = null,
-            radius = 16.dp,
-            titleContent = { Text("卡片标题", style = TextStyle(fontWeight = FontWeight.Normal)) },
-            icon = { Icon(MobileIcon.AntOutline, size = 16.sp, color = theme.brandPrimary) },
-            extra = { Icon(MobileIcon.RightOutline, size = 16.sp) },
-            onHeaderClick = { Toast.show("点击了卡片Header区域") },
-            onBodyClick = { Toast.show("点击了卡片Body区域") },
-        ) {
-            Box(Modifier.height(50.dp)) { Text("卡片内容") }
-            Spacer(Modifier.fillMaxWidth().height(1.dp).background(theme.borderColorBase))
-            Button(
-                "底部按钮",
-                modifier = Modifier.align(Alignment.End).padding(top = 11.dp),
-                type = ButtonType.Primary,
-                onPress = { Toast.show("点击了底部按钮") },
-            )
+        WebExampleBlock("基础用法", background = Color(0xFF808080)) {
+            Card("卡片标题", onClick = onClick) { Text("卡片内容") }
         }
-        ListHeader("自定义卡片样式")
-        Card(
-            "卡片标题",
-            headerStyle = TextStyle(color = theme.brandPrimary),
-            bodyStyle = TextStyle(color = theme.brandSuccess),
-        ) { Text("卡片内容") }
+        WebExampleBlock("没有卡片内容", background = Color(0xFF808080)) {
+            Card("卡片标题", onClick = onClick)
+        }
+        WebExampleBlock("没有卡片标题", background = Color(0xFF808080)) {
+            Card(title = null, onClick = onClick) { Text("卡片内容") }
+        }
+        WebExampleBlock("自定义卡片内容", background = Color(0xFF808080)) {
+            Card(
+                title = null,
+                radius = 16.dp,
+                titleContent = { Text("卡片标题", style = TextStyle(fontWeight = FontWeight.Normal)) },
+                icon = { Icon(MobileIcon.AntOutline, size = 16.sp, color = theme.brandPrimary) },
+                extra = { Icon(MobileIcon.RightOutline, size = 16.sp) },
+                onHeaderClick = { Toast.show("点击了卡片Header区域") },
+                onBodyClick = { Toast.show("点击了卡片Body区域") },
+            ) {
+                Box(Modifier.height(50.dp)) { Text("卡片内容") }
+                Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE5E5E5)))
+                Button(
+                    "底部按钮",
+                    modifier = Modifier.align(Alignment.End).padding(top = 11.dp),
+                    type = ButtonType.Primary,
+                    onPress = { Toast.show("点击了底部按钮") },
+                )
+            }
+        }
+        WebExampleBlock("自定义卡片样式", background = Color(0xFF808080)) {
+            Card(
+                "卡片标题",
+                headerStyle = TextStyle(color = theme.brandPrimary),
+                bodyStyle = TextStyle(color = theme.brandSuccess),
+            ) { Text("卡片内容") }
+        }
     }
 }
 

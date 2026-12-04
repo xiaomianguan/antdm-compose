@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +61,12 @@ fun Card(
     onClick: (() -> Unit)? = null,
     onHeaderClick: (() -> Unit)? = null,
     onBodyClick: (() -> Unit)? = null,
+    horizontalPadding: Dp = 12.dp,
+    headerPadding: Dp = 12.dp,
+    bodyPadding: Dp = 12.dp,
+    headerGap: Dp = 8.dp,
+    headerBorderWidth: Dp = 0.5.dp,
+    headerBorderColor: Color = AntTheme.current.borderColorBase,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val theme = AntTheme.current
@@ -68,18 +75,18 @@ fun Card(
     Column(
         modifier.fillMaxWidth().clip(shape).background(theme.fillBase)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = horizontalPadding),
     ) {
         if (hasHeader) {
             Row(
                 Modifier.fillMaxWidth()
-                    .then(if (content == null) Modifier else Modifier.sideBorders(theme.borderColorBase, bottom = 0.5.dp))
+                    .then(if (content == null) Modifier else Modifier.sideBorders(headerBorderColor, bottom = headerBorderWidth))
                     .then(if (onHeaderClick == null) Modifier else Modifier.clickable {
                         onHeaderClick()
                         onClick?.invoke()
                     })
-                    .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(vertical = headerPadding),
+                horizontalArrangement = Arrangement.spacedBy(headerGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon?.invoke()
@@ -102,7 +109,7 @@ fun Card(
                         onBodyClick()
                         onClick?.invoke()
                     })
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = bodyPadding),
             ) {
                 ProvideAntTextStyle(bodyStyle) { content() }
             }
