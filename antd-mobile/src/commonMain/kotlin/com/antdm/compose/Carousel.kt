@@ -49,7 +49,7 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 private const val INFINITE_PAGES = 10_000
@@ -100,6 +100,7 @@ data class CarouselTrack(
     val matchContentHeight: Boolean = false,
     val inactiveSlideScale: Float = 1f,
     val pageAnimation: AnimationSpec<Float>? = null,
+    internal val reportTargetIndex: Boolean = false,
 )
 
 /**
@@ -152,16 +153,26 @@ fun Carousel(
 
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     val onAfter by rememberUpdatedState(afterChange)
-    LaunchedEffect(pager, count) {
+    var indicatorIndex by remember(pager, count) {
+        mutableIntStateOf(if (count > 0) pager.currentPage % count else 0)
+    }
+    LaunchedEffect(pager, count, track.reportTargetIndex) {
         var last = -1
-        snapshotFlow { pager.isScrollInProgress to pager.currentPage }
-            .filter { !it.first }
+        snapshotFlow {
+            if (track.reportTargetIndex) {
+                if (dragged) null else pager.targetPage
+            } else {
+                if (pager.isScrollInProgress) null else pager.currentPage
+            }
+        }
+            .filterNotNull()
             .distinctUntilChanged()
-            .collect { (_, page) ->
-                val idx = if (count > 0) page % count else 0
-                if (idx != last) {
-                    if (last != -1) onAfter?.invoke(idx)
-                    last = idx
+            .collect { page ->
+                val index = if (count > 0) page % count else 0
+                indicatorIndex = index
+                if (index != last) {
+                    if (last != -1) onAfter?.invoke(index)
+                    last = index
                 }
             }
     }
@@ -228,7 +239,7 @@ fun Carousel(
             ) { pageBody(it) }
         }
         if (dots && count > 0) {
-            val current = state.selectedIndex.let { if (pager.isScrollInProgress) (pager.settledPage % count) else it }
+            val current = if (track.reportTargetIndex) indicatorIndex else pager.settledPage % count
             if (pagination != null) {
                 pagination(current, count)
             } else {
@@ -267,7 +278,7 @@ fun Swiper(
         autoplayInterval = autoplayInterval, vertical = vertical, afterChange = onIndexChange,
         track = CarouselTrack(
             slideSize / 100f, trackOffset / 100f, stuckAtBoundary, trackBottomPadding,
-            matchContentHeight, inactiveSlideScale, pageAnimation = SwiperPageMotion,
+            matchContentHeight, inactiveSlideScale, pageAnimation = SwiperPageMotion, reportTargetIndex = true,
         ),
         allowTouchMove = allowTouchMove,
         pagination = { current, total ->

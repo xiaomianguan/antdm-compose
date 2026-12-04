@@ -240,6 +240,8 @@ Stepper now opens the decimal keyboard and selects the raw value after focus. On
 
 Swiper now uses the reference spring for programmatic paging, autoplay, and gesture snap settling. The manual next-slide transition reached 40.0%, 74.8%, and 94.0% at 100, 200, and 350ms in a controlled Desktop run, compared with 41.3%, 75.8%, and 94.4% in the live browser. A015 recorded intermediate frames and passed manual controls, custom and external indicators, boundary fixtures, and vertical swipes. Both Android apps built and Desktop compiled.
 
+Swiper now publishes its target to the indicator and index callback as the transition begins. The live manual pager showed the new indicator at 8.6% slide travel. A controlled Desktop run observed the new indicator and one callback at 8.75% travel and no duplicate callback at rest. The A015 manual, indicator, boundary and vertical swipe checks passed. Both Android apps, Desktop, and common metadata compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
