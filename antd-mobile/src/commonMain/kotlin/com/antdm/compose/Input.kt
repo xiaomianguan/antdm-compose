@@ -58,8 +58,8 @@ internal val LocalFormItemFeedback = androidx.compose.runtime.compositionLocalOf
 /**
  * A single-line Ant Design Mobile input.
  *
- * Controlled when [value] is non-null. Like RN, [maxLength] does not block typing: exceeding
- * it turns the input into the error status and the value is truncated on blur.
+ * Controlled when [value] is non-null. [maxLength] limits user edits in text fields, in UTF-16
+ * code units, after the keyboard has finished composing the text.
  */
 @Composable
 fun Input(
@@ -196,6 +196,8 @@ internal fun InputImpl(
 ) {
     val theme = AntTheme.current
     var inner by remember { mutableStateOf(TextFieldValue(defaultValue)) }
+    // The IME can temporarily exceed the limit while composing a character.
+    var beforeComposition by remember { mutableStateOf<TextFieldValue?>(null) }
     val text = value ?: inner.text
     // Keep selection when controlled.
     val fieldValue = if (value != null && value != inner.text) {
@@ -206,10 +208,13 @@ internal fun InputImpl(
     val focusManager = LocalFocusManager.current
     LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
 
-    val maxCfg = maxLength?.takeIf { it > 0 }
+    val maxCfg = maxLength?.takeIf { if (webSingleLine) it >= 0 else it > 0 }
+    val textEditLimit = maxCfg?.takeIf { webSingleLine && type != InputType.Number }
     val formStatus = LocalFormItemStatus.current
     val feedback = LocalFormItemFeedback.current
-    val innerStatus = status ?: if (multiline == null && maxCfg != null && text.length > maxCfg) InputStatus.Error else null
+    val innerStatus = status ?: if (!webSingleLine && multiline == null && maxCfg != null && text.length > maxCfg) {
+        InputStatus.Error
+    } else null
     val statusColor = when (innerStatus ?: formStatus) {
         InputStatus.Error -> theme.brandError
         InputStatus.Warning -> theme.brandWarning
@@ -218,6 +223,7 @@ internal fun InputImpl(
 
     fun format(t: String) = if (type == InputType.Number) t.filter { it.isDigit() || it == '.' } else t
     fun push(t: String) {
+        beforeComposition = null
         inner = TextFieldValue(t, TextRange(t.length))
         onChangeText?.invoke(t)
     }
@@ -258,6 +264,14 @@ internal fun InputImpl(
                         next = next.copy(text = next.text.take(end))
                     }
                 }
+                if (textEditLimit != null) {
+                    if (next.composition != null) {
+                        if (beforeComposition == null) beforeComposition = fieldValue
+                    } else {
+                        next = next.limitTextEdit(beforeComposition ?: fieldValue, textEditLimit)
+                        beforeComposition = null
+                    }
+                }
                 if (enforceMaxLength && maxCfg != null && next.text.length > maxCfg && next.text.length >= text.length) {
                     return@BasicTextField
                 }
@@ -295,7 +309,13 @@ internal fun InputImpl(
                             if (selectTextOnFocus) inner = inner.copy(selection = TextRange(0, inner.text.length))
                             onFocus?.invoke()
                         } else {
-                            if (multiline == null && maxCfg != null && text.length > maxCfg) push(text.take(maxCfg))
+                            val original = beforeComposition
+                            if (textEditLimit != null && original != null) {
+                                val limited = inner.limitTextEdit(original, textEditLimit)
+                                if (limited.text != text) push(limited.text)
+                                beforeComposition = null
+                            }
+                            if (!webSingleLine && multiline == null && maxCfg != null && text.length > maxCfg) push(text.take(maxCfg))
                             onBlur?.invoke()
                         }
                     }
@@ -405,4 +425,27 @@ internal fun InputImpl(
             }
         }
     }
+}
+
+/** Shortens the inserted text while keeping the unedited prefix and suffix. */
+private fun TextFieldValue.limitTextEdit(previous: TextFieldValue, maxLength: Int): TextFieldValue {
+    if (text.length <= maxLength || text.length < previous.text.length) return this
+    val prefixLength = previous.text.commonPrefixWith(text).length
+    val suffixLength = previous.text.drop(prefixLength).commonSuffixWith(text.drop(prefixLength)).length
+    val insertedEnd = text.length - suffixLength
+    var keptEnd = (maxLength - suffixLength).coerceIn(prefixLength, insertedEnd)
+    if (keptEnd > prefixLength && keptEnd < insertedEnd && text[keptEnd - 1].isHighSurrogate() &&
+        text[keptEnd].isLowSurrogate()
+    ) {
+        keptEnd--
+    }
+    fun adjustOffset(offset: Int) = when {
+        offset <= keptEnd -> offset
+        offset < insertedEnd -> keptEnd
+        else -> offset - (insertedEnd - keptEnd)
+    }
+    return copy(
+        text = text.removeRange(keptEnd, insertedEnd),
+        selection = TextRange(adjustOffset(selection.start), adjustOffset(selection.end)),
+    )
 }

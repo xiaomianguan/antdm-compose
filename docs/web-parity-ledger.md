@@ -216,6 +216,8 @@ Footer now uses the reference label margins, link divider height and chip line h
 
 Divider now applies the 16dp web margin and the font-relative vertical stroke by default. The showcase reproduces the collapsed spacing between adjacent horizontal rules. A015 verified the centered and side labels, dashed line and vertical fixture. It produced 0 of 500 pixels over tolerance for the solid rule crop and 76 of 500 for the dashed crop after changing the default dash-to-gap ratio from 3:3 to 3:2. Both Android apps built and Desktop compiled.
 
+Input’s public text-length limit now applies during editing. A temporary A015 fixture capped a controlled field at five characters while typing. The Desktop check covered paste truncation, replacement in the middle of a value, surrogate pairs, an explicit zero limit, and numeric fields ignoring the text-length limit. Both temporary fixtures were removed before the final Android and Desktop builds.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
