@@ -186,6 +186,8 @@ Grid now reproduces the two A–E layouts, including the two-column spans and fu
 
 Result now presents all six deployed examples with the original title and description text. The A015 rendered every group, including the custom smile. All six icon path strings matched the live SVG data and the browser declared each icon at 52px. Both Android apps built and desktop compiled. Paired raster comparison remains open. The integrated run immediately before this fixture update opened all 83 routes and passed the interaction and sample suites. The sample measured 77ms median and 131ms maximum across 15 timed tab switches.
 
+Dialog now uses the deployed example headings and explanatory text. The declarative example uses the reference message and single acknowledgement action. On A015, both the basic alert and the declarative dialog opened and dismissed through acknowledgement. Both Android apps built and desktop compiled. Paired dialog rasters remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

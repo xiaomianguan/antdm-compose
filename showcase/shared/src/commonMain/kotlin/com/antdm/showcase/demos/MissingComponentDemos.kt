@@ -325,93 +325,111 @@ internal fun WebEllipsisDemo() {
             closeOnAction = true,
         ) { Text("是否提交申请") }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-        ListHeader("基础用法")
-        Space(vertical = true, block = true) {
-            Button("最简单的小对话框", block = true, onPress = { alert(poem) })
-            Button("点击遮罩关闭", block = true, onPress = { alert("点击遮罩关闭", closeOnMaskClick = true) })
-        }
-        ListHeader("操作按钮")
-        Space(vertical = true, block = true) {
-            Button("自定义按钮", block = true, onPress = {
-                showDialog(
-                    actionRows = listOf(
-                        listOf(DialogAction("在线阅读")),
-                        listOf(DialogAction("下载文件")),
-                        listOf(DialogAction("取消"), DialogAction("删除", bold = true, danger = true)),
-                    ),
-                    closeOnAction = true,
-                ) { Text(longPoem) }
-            })
-            Button("异步操作执行成功", block = true, onPress = { submit(true) })
-            Button("异步操作执行失败", block = true, onPress = { submit(false) })
-        }
-        ListHeader("内容区域")
-        Space(vertical = true, block = true) {
-            Button("自定义内容区域", block = true, onPress = {
-                showDialog(
-                    title = "注意", actionRows = ok, closeOnAction = true,
-                    header = { Icon(MobileIcon.ExclamationCircleFill, size = 64.sp, color = AntTheme.current.brandWarning) },
-                ) {
-                    Column {
-                        Text("请用手机拍摄手持工牌照，注意保持照片清晰")
-                        Text("详情说明请查阅操作指引")
-                    }
-                }
-            })
-            Button("有标题和图片", block = true, onPress = {
-                showDialog(
-                    title = "手持工牌照示例", actionRows = ok, closeOnAction = true,
-                    imageUrl = "https://gw.alipayobjects.com/mdn/rms_efa86a/afts/img/A*SE7kRojatZ0AAAAAAAAAAAAAARQnAQ",
-                ) { Text("请用手机拍摄手持工牌照，注意保持照片清晰") }
-            })
-            Button("超长文本", block = true, onPress = {
-                showDialog(
-                    title = "提示",
-                    actionRows = listOf(listOf(DialogAction("取消"), DialogAction("确认", bold = true))),
-                    closeOnAction = true,
-                ) { Text(List(30) { longPoem }.joinToString("\n\n")) }
-            })
-        }
-        ListHeader("获取点击结果")
-        Space(vertical = true, block = true) {
-            Button("等待 alert 完成", block = true, onPress = { alert(poem, afterClose = { toast("已关闭") }) })
-            Button("等待 confirm 完成", block = true, onPress = {
-                showConfirmDialog(
-                    onResult = { toast(if (it) "点击了确认" else "点击了取消") },
-                ) { Text(poem) }
-            })
-        }
-        ListHeader("声明式")
-        Button("Open dialog", block = true, onPress = { visible = true })
-        ListHeader("自定义关闭操作")
-        Button("显示对话框", block = true, onPress = {
-            var tried = false
-            lateinit var handler: DialogHandle
-            handler = showDialog(actionRows = listOf(listOf(DialogAction("关闭") {
-                if (tried) handler.close() else {
-                    tried = true
-                    toast("再试一下")
-                }
-                false
-            }))) { Text(longPoem) }
-        })
-        ListHeader("关闭所有对话框")
-        Button("连续展示对话框", block = true, onPress = {
-            scope.launch {
-                repeat(3) { index ->
-                    if (index > 0) delay(500)
-                    showDialog(actionRows = ok, closeOnAction = true) {
-                        Button("close all", onPress = ::clearDialogs)
-                    }
-                }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Space(vertical = true, block = true) {
+                Button("最简单的小对话框", block = true, onPress = { alert(poem) })
+                Button("点击遮罩关闭", block = true, onPress = { alert("点击遮罩关闭", closeOnMaskClick = true) })
             }
-        })
+        }
+        WebExampleBlock("操作按钮") {
+            Space(vertical = true, block = true) {
+                Button("自定义按钮", block = true, onPress = {
+                    showDialog(
+                        actionRows = listOf(
+                            listOf(DialogAction("在线阅读")),
+                            listOf(DialogAction("下载文件")),
+                            listOf(DialogAction("取消"), DialogAction("删除", bold = true, danger = true)),
+                        ),
+                        closeOnAction = true,
+                    ) { Text(longPoem) }
+                })
+                Text("如果你想完全自由地控制按钮区域，那么可以通过 actions 参数来自定义操作按钮，当传入一个二级数组时，可以在同一行内并排放置多个按钮", style = TextStyle(color = AntTheme.current.colorTextCaption))
+                Divider()
+                Button("异步操作执行成功", block = true, onPress = { submit(true) })
+                Button("异步操作执行失败", block = true, onPress = { submit(false) })
+                Text("onAction、onConfirm、onCancel、onClick 这些事件函数都支持返回一个 Promise，通过这种方式，可以让按钮在执行异步操作的时候变为加载状态", style = TextStyle(color = AntTheme.current.colorTextCaption))
+            }
+        }
+        WebExampleBlock("内容区域") {
+            Space(vertical = true, block = true) {
+                Button("自定义内容区域", block = true, onPress = {
+                    showDialog(
+                        title = "注意", actionRows = ok, closeOnAction = true,
+                        header = { Icon(MobileIcon.ExclamationCircleFill, size = 64.sp, color = AntTheme.current.brandWarning) },
+                    ) {
+                        Column {
+                            Text("请用手机拍摄手持工牌照，注意保持照片清晰")
+                            Text("详情说明请查阅操作指引")
+                        }
+                    }
+                })
+                Button("有标题和图片", block = true, onPress = {
+                    showDialog(
+                        title = "手持工牌照示例", actionRows = ok, closeOnAction = true,
+                        imageUrl = "https://gw.alipayobjects.com/mdn/rms_efa86a/afts/img/A*SE7kRojatZ0AAAAAAAAAAAAAARQnAQ",
+                    ) { Text("请用手机拍摄手持工牌照，注意保持照片清晰") }
+                })
+                Button("超长文本", block = true, onPress = {
+                    showDialog(
+                        title = "提示",
+                        actionRows = listOf(listOf(DialogAction("取消"), DialogAction("确认", bold = true))),
+                        closeOnAction = true,
+                    ) { Text(List(30) { longPoem }.joinToString("\n\n")) }
+                })
+            }
+        }
+        WebExampleBlock("获取点击结果") {
+            Space(vertical = true, block = true) {
+                Button("等待 alert 完成", block = true, onPress = { alert(poem, afterClose = { toast("已关闭") }) })
+                Text("alert 和 confirm 方法都会返回一个 Promise，你可以通过这个 Promise 实现等待弹窗关闭", style = TextStyle(color = AntTheme.current.colorTextCaption))
+                Divider()
+                Button("等待 confirm 完成", block = true, onPress = {
+                    showConfirmDialog(
+                        onResult = { toast(if (it) "点击了确认" else "点击了取消") },
+                    ) { Text(poem) }
+                })
+                Text("confirm 返回的是 Promise<boolean> 你可以通过这个 boolean 来判断用户是点击的确认还是取消", style = TextStyle(color = AntTheme.current.colorTextCaption))
+            }
+        }
+        WebExampleBlock("声明式") {
+            Space(vertical = true, block = true) {
+                Button("显示对话框", block = true, onPress = { visible = true })
+                Text("你可以手动控制 visible 状态", style = TextStyle(color = AntTheme.current.colorTextCaption))
+            }
+        }
+        WebExampleBlock("自定义关闭操作") {
+            Space(vertical = true, block = true) {
+                Button("显示对话框", block = true, onPress = {
+                    var tried = false
+                    lateinit var handler: DialogHandle
+                    handler = showDialog(actionRows = listOf(listOf(DialogAction("关闭") {
+                        if (tried) handler.close() else {
+                            tried = true
+                            toast("再试一下")
+                        }
+                        false
+                    }))) { Text(longPoem) }
+                })
+                Text("你可以根据需求，自定义关闭弹窗的时机", style = TextStyle(color = AntTheme.current.colorTextCaption))
+            }
+        }
+        WebExampleBlock("关闭所有对话框") {
+            Button("连续展示对话框", block = true, onPress = {
+                scope.launch {
+                    repeat(3) { index ->
+                        if (index > 0) delay(500)
+                        showDialog(actionRows = ok, closeOnAction = true) {
+                            Button("close all", onPress = ::clearDialogs)
+                        }
+                    }
+                }
+            })
+        }
     }
     Dialog(
-        visible, onClose = { visible = false }, title = "Confirm action",
-        actions = listOf(ModalAction("Cancel"), ModalAction("Confirm") { Toast.show("Confirmed"); true }),
-    ) { Text("Would you like to continue?") }
+        visible, onClose = { visible = false }, actionRows = ok, closeOnAction = true,
+    ) { Text(poem) }
 }
 
 internal const val DemoPhoto = "https://images.unsplash.com/photo-1567945716310-4745a6b7844b?auto=format&fit=crop&w=800&q=60"

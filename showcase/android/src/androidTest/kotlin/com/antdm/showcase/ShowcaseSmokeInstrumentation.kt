@@ -314,12 +314,10 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
 
     private fun verifyDialog() {
         withDemo("Dialog") {
-            awaitText("Open dialog")
-            uiAutomation.waitForIdle(400, 4_000)
-            tapText("Open dialog")
-            awaitText("Would you like to continue?")
-            tapText("Confirm")
-            awaitMissing("Would you like to continue?")
+            tapText("最简单的小对话框")
+            awaitText("人在天边月上明")
+            tapText("我知道了")
+            awaitMissing("人在天边月上明")
         }
     }
 
