@@ -109,5 +109,5 @@ fun WaterMark(
             }
         }
     }
-    if (fullPage) LayeredPortal(zIndex, overlay) else overlay()
+    if (fullPage) LayeredPortal(zIndex, content = overlay) else overlay()
 }

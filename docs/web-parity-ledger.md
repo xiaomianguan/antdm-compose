@@ -192,6 +192,8 @@ DatePicker quarter confirmation now retains the reference date’s position with
 
 PickerView now reserves the position of empty independent columns, including gaps between active wheels. A desktop pointer test selected the third wheel after an empty second column and then selected an explicit null option in the first wheel. On A015, the regular trigger, prompt confirmation and cancellation, and lazy column loading passed. Both Android apps built and desktop compiled.
 
+Popup and CenterPopup now keep the content composed after close by default. A desktop scene verified one mount across reopening, a second mount with destroyOnClose, and a mount before the first opening with forceRender. A015 verified the edge panels, close controls, and layered mask dismissal after the change. Reopening raises a retained popup to the front of its layer. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

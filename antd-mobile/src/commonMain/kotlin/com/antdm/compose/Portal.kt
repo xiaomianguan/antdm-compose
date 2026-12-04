@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentCompositionLocalContext
@@ -66,6 +67,11 @@ class PortalHostState {
             entry.context = context
             entry.layer = layer
         }
+    }
+
+    internal fun bringToFront(key: Int) {
+        val index = entries.indexOfFirst { it.key == key }
+        if (index >= 0 && index < entries.lastIndex) entries.add(entries.removeAt(index))
     }
 
     fun remove(key: Int) {
@@ -156,10 +162,14 @@ fun PortalHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
  * the composition. Composition locals (theme, locale, …) of the call site are preserved.
  */
 @Composable
-fun Portal(content: @Composable () -> Unit) = LayeredPortal(1000f, content)
+fun Portal(content: @Composable () -> Unit) = LayeredPortal(1000f, content = content)
 
 @Composable
-internal fun LayeredPortal(layer: Float, content: @Composable () -> Unit) {
+internal fun LayeredPortal(
+    layer: Float,
+    bringToFront: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val host = LocalPortalHost.current ?: error(
         "Looks like you forgot to wrap your root component with `AntProvider` from antd-mobile compose.",
     )
@@ -170,6 +180,9 @@ internal fun LayeredPortal(layer: Float, content: @Composable () -> Unit) {
     DisposableEffect(host) {
         holder[0] = host.mount(stable, context, layer)
         onDispose { host.remove(holder[0]) }
+    }
+    LaunchedEffect(host, bringToFront) {
+        if (bringToFront) host.bringToFront(holder[0])
     }
     SideEffect { if (holder[0] >= 0) host.update(holder[0], stable, context, layer) }
 }
