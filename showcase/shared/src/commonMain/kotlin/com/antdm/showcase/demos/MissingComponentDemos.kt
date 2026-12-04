@@ -238,30 +238,30 @@ internal fun WebFooterDemo() {
     val chips = listOf("蚂蚁借呗", "备用金", "蚂蚁花呗").map { FooterChip(it) }
     val copyright = "@ 2004-2020 Alipay.com All rights reserved"
     val label = "没有更多了"
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-        ListHeader("基础页脚")
-        Footer(label = label)
-        ListHeader("自定义 label")
-        Footer(labelContent = {
-            Space(horizontalGap = 4.dp, align = SpaceAlign.Center) {
-                Icon(MobileIcon.HandPayCircleOutline, size = 14.sp, color = AntTheme.current.colorIconBase)
-                Text("蚂蚁财富")
-            }
-        })
-        ListHeader("带内容的页脚")
-        Footer { Text(copyright) }
-        ListHeader("带链接的页脚")
-        Footer(links = links.take(1))
-        ListHeader("通过点击事件跳转")
-        Footer(links = links, onLinkClick = { link, _ -> Toast.show("跳转到${link.href}") })
-        ListHeader("带标签的页脚")
-        Footer(chips = chips)
-        ListHeader("标签可点击")
-        Footer(chips = chips.map { it.copy(linked = true) }, onChipClick = { chip, _ ->
-            Toast.show("${chip.text}被点击了")
-        })
-        ListHeader("组合使用")
-        Footer(label = label, links = links, chips = chips) { Text(copyright) }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础页脚") { Footer(label = label) }
+        WebExampleBlock("自定义 label") {
+            Footer(labelContent = {
+                Space(horizontalGap = 4.dp, align = SpaceAlign.Center) {
+                    Icon(MobileIcon.HandPayCircleOutline, size = 14.sp, color = AntTheme.current.colorIconBase)
+                    Text("蚂蚁财富")
+                }
+            })
+        }
+        WebExampleBlock("带内容的页脚") { Footer { Text(copyright) } }
+        WebExampleBlock("带链接的页脚") { Footer(links = links.take(1)) }
+        WebExampleBlock("通过点击事件跳转") {
+            Footer(links = links, onLinkClick = { link, _ -> Toast.show("跳转到${link.href}") })
+        }
+        WebExampleBlock("带标签的页脚") { Footer(chips = chips) }
+        WebExampleBlock("标签可点击") {
+            Footer(chips = chips.map { it.copy(linked = true) }, onChipClick = { chip, _ ->
+                Toast.show("${chip.text}被点击了")
+            })
+        }
+        WebExampleBlock("组合使用") {
+            Footer(label = label, links = links, chips = chips) { Text(copyright) }
+        }
     }
 }
 

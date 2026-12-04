@@ -212,6 +212,8 @@ Input’s web text field now uses the reference line height, placeholder color, 
 
 Form now gives horizontal labels the reference 115.6dp column and uses 16dp start padding. Vertical labels use the reference caption style. On A015, the credential fields started at 131.43dp horizontally and 16dp vertically, compared with 131.6px and 16px in the browser. Both password toggles and the trailing action passed again with the shared layout. Both Android apps built and Desktop compiled.
 
+Footer now uses the reference label margins, link divider height and chip line height across its eight fixtures. On A015, the direct link opened Chrome. The custom label, callback URL, inert plain chip, linked chip and combined section also passed. Both Android apps built and Desktop compiled. Aligned chip crops are recorded in the pixel verification report. The preceding Form milestone also passed the full 83-route catalog, showcase interactions and sample smoke test on A015. The sample measured 75ms median and 135ms maximum across 15 timed tab switches.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

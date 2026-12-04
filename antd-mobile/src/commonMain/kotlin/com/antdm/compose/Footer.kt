@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
@@ -40,13 +41,16 @@ fun Footer(
 ) {
     val theme = AntTheme.current
     val uriHandler = LocalUriHandler.current
+    val lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+    val baseStyle = TextStyle(fontSize = theme.fontSizeBase, lineHeightStyle = lineHeightStyle)
     Column(modifier.fillMaxWidth().background(backgroundColor), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!label.isNullOrEmpty() || labelContent != null) {
-            Divider(contentSlot = {
-                ProvideAntTextStyle(TextStyle(color = theme.colorIconBase)) {
-                    if (labelContent != null) labelContent() else Text(label.orEmpty())
-                }
-            })
+            Divider(
+                modifier = Modifier.padding(vertical = 16.dp),
+                content = label,
+                contentSlot = labelContent,
+                contentStyle = baseStyle.copy(fontSize = 14.sp, lineHeight = 20.sp, color = theme.colorIconBase),
+            )
         }
         if (links.isNotEmpty()) {
             Row(
@@ -54,7 +58,7 @@ fun Footer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 links.forEachIndexed { index, link ->
-                    if (index != 0) Divider(Modifier.padding(horizontal = 16.dp).height(13.dp), orientation = DividerOrientation.Vertical)
+                    if (index != 0) Divider(Modifier.padding(horizontal = 16.dp).height(11.7.dp), orientation = DividerOrientation.Vertical)
                     val action = when {
                         onLinkClick != null -> ({ onLinkClick(link, index) })
                         link.onClick != null -> link.onClick
@@ -64,17 +68,17 @@ fun Footer(
                     Text(
                         link.text,
                         if (action == null) Modifier else Modifier.clickable(role = Role.Button, onClick = action),
-                        style = TextStyle(color = theme.brandPrimary),
+                        style = baseStyle.copy(color = theme.brandPrimary, lineHeight = 19.sp),
                         maxLines = 1,
                     )
                 }
             }
         }
         if (content != null) Box(Modifier.padding(vertical = 8.dp)) {
-            ProvideAntTextStyle(TextStyle(color = theme.colorIconBase), content)
+            ProvideAntTextStyle(baseStyle.copy(color = theme.colorIconBase, lineHeight = 15.sp), content)
         }
         if (chips.isNotEmpty()) {
-            Space(Modifier.padding(vertical = 8.dp), horizontalGap = 20.dp, wrap = true) {
+            Space(Modifier.padding(vertical = 8.dp), horizontalGap = 20.dp) {
                 chips.forEachIndexed { index, chip ->
                     val action = when {
                         !chip.linked -> null
@@ -86,7 +90,13 @@ fun Footer(
                             .background(if (chip.linked) theme.fillSelection else theme.fillGrey, RoundedCornerShape(100.dp))
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
-                        ProvideAntTextStyle(TextStyle(fontSize = 12.sp, color = if (chip.linked) theme.brandPrimary else theme.colorTextCaption)) {
+                        ProvideAntTextStyle(
+                            baseStyle.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                color = if (chip.linked) theme.brandPrimary else theme.colorTextCaption,
+                            ),
+                        ) {
                             if (chip.content != null) chip.content() else Text(chip.text, maxLines = 1)
                         }
                     }

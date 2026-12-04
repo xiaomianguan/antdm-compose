@@ -259,3 +259,14 @@ A015 and 411px browser captures were normalized to sRGB and aligned by each fiel
 | Disabled value | 1,146 / 4,160 |
 
 The browser computes a 25.5px field height and 40% disabled opacity. The paired text results remain open. The browser’s horizontal Form fields start at 131.6px, while the paired A015 horizontal credential fields start at about 77dp. [Input examples](https://ant-design-mobile.antgroup.com/~demos/input-demo1) · [Form layouts](https://ant-design-mobile.antgroup.com/~demos/input-demo2)
+
+## Footer chips
+
+The first chip in each row was cropped at its fill bounds in 411px browser and A015 captures and converted to sRGB. Android crops were downsampled to the 72 × 25 browser crops. The Android chip fill bounds measured about 71.6 × 25.5dp.
+
+| Chip | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Plain | 158 / 1,800 |
+| Linked | 281 / 1,800 |
+
+The crops include the text and rounded edges. Full-row and label comparisons remain open. [Footer examples](https://ant-design-mobile.antgroup.com/~demos/footer-demo1)
