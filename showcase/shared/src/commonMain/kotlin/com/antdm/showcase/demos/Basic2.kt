@@ -110,17 +110,28 @@ fun CardDemo() {
 /** components/result/demo/basic.tsx */
 @Composable
 fun ResultDemo() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        for (status in ResultStatus.entries) {
-            ListHeader(status.name)
-            Result(status = status, title = status.name, message = "Result details")
+    val examples = listOf(
+        Triple(ResultStatus.Success, "成功状态", "操作成功"),
+        Triple(ResultStatus.Waiting, "等待状态", "等待处理"),
+        Triple(ResultStatus.Info, "提示状态", "信息提示"),
+        Triple(ResultStatus.Warning, "警告状态", "警告提示"),
+        Triple(ResultStatus.Error, "失败状态", "无法完成操作"),
+    )
+    val description = "内容详情可折行，建议不超过两行建议不超过两行建议不超过两行"
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        for ((status, heading, title) in examples) {
+            WebExampleBlock(heading, contentPadding = 0.dp) {
+                Result(status = status, title = title, message = description)
+            }
         }
-        ListHeader("Custom icon")
-        Result(
-            img = { Icon(MobileIcon.SmileOutline, size = 52.sp, color = AntTheme.current.brandPrimary) },
-            title = "Custom result",
-            message = "Result details",
-        )
+        WebExampleBlock("自定义图标", contentPadding = 0.dp) {
+            Result(
+                img = { Icon(MobileIcon.SmileOutline, size = 52.sp, color = AntTheme.current.brandPrimary) },
+                title = "Well done",
+                message = description,
+                status = ResultStatus.Success,
+            )
+        }
     }
 }
 

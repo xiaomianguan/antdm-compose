@@ -184,6 +184,8 @@ ProgressBar now includes both deployed examples, gradient fill and the web 300ms
 
 Grid now reproduces the two A–E layouts, including the two-column spans and full-width final cell. Empty now uses the original labels and all four fixtures, preserves the illustration aspect ratio, and supports a URL image and composable description. The A015 rendered all Grid cells and all Empty examples. The browser measured 17px grid cells with 8px gaps and 64 × 41, 128 × 82, and 48 × 48 Empty artwork. Both Android apps built and desktop compiled. Complete paired raster comparisons remain open.
 
+Result now presents all six deployed examples with the original title and description text. The A015 rendered every group, including the custom smile. All six icon path strings matched the live SVG data and the browser declared each icon at 52px. Both Android apps built and desktop compiled. Paired raster comparison remains open. The integrated run immediately before this fixture update opened all 83 routes and passed the interaction and sample suites. The sample measured 77ms median and 131ms maximum across 15 timed tab switches.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
