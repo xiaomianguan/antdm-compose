@@ -210,6 +210,8 @@ Radio now uses the web checkmark and includes all six sections across the two re
 
 Input’s web text field now uses the reference line height, placeholder color, disabled opacity and clear icon gap. Its examples use the reference section layout and trailing accessories. On A015, the default clear action, disabled field, both password visibility toggles and the trailing action passed. Both Android apps built and Desktop compiled. Paired text crops still differ, and the horizontal Form label column is narrower than the browser reference.
 
+Form now gives horizontal labels the reference 115.6dp column and uses 16dp start padding. Vertical labels use the reference caption style. On A015, the credential fields started at 131.43dp horizontally and 16dp vertically, compared with 131.6px and 16px in the browser. Both password toggles and the trailing action passed again with the shared layout. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

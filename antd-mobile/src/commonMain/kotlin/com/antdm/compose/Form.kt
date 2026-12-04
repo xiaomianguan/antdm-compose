@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -23,6 +23,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.locale.AntLocale
@@ -207,7 +209,12 @@ private suspend fun FormRule.messageFor(value: Any?, values: Map<String, Any?>, 
 fun rememberFormState(initialValues: Map<String, Any?> = emptyMap()): FormState =
     remember { FormState(initialValues) }
 
-private data class FormContext(val state: FormState, val layout: FormLayout, val requiredMark: RequiredMark)
+private data class FormContext(
+    val state: FormState,
+    val layout: FormLayout,
+    val requiredMark: RequiredMark,
+    val labelWidth: Dp,
+)
 private val LocalForm = staticCompositionLocalOf<FormContext?> { null }
 
 @Composable
@@ -223,6 +230,7 @@ fun Form(
     onFinish: (Map<String, Any?>) -> Unit = {},
     onFinishFailed: (FormSubmission) -> Unit = {},
     mode: ListMode = ListMode.Default,
+    labelWidth: Dp = AntTheme.current.prefixWidth,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -238,7 +246,7 @@ fun Form(
         }
         onDispose(detach)
     }
-    CompositionLocalProvider(LocalForm provides FormContext(state, layout, requiredMark)) {
+    CompositionLocalProvider(LocalForm provides FormContext(state, layout, requiredMark, labelWidth)) {
         DisabledProvider(disabled) {
             List(modifier = modifier, renderHeader = renderHeader, renderFooter = renderFooter, mode = mode) { content() }
         }
@@ -343,10 +351,20 @@ fun FormItem(
     }
     val position = layout ?: context?.layout ?: FormLayout.Horizontal
     val mark = context?.requiredMark ?: RequiredMark.Required
+    val vertical = position == FormLayout.Vertical
     val labelContent: @Composable () -> Unit = {
         if (label != null) {
-            Row(Modifier.widthIn(min = theme.prefixWidth).padding(end = theme.hSpacingMd), verticalAlignment = Alignment.CenterVertically) {
-                val labelStyle = TextStyle(color = theme.colorTextBase, fontSize = theme.fontSizeHeading)
+            val labelModifier = if (vertical) Modifier else {
+                Modifier.width(context?.labelWidth ?: theme.prefixWidth).padding(end = 12.dp)
+            }
+            Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
+                val fontSize = if (vertical) theme.fontSizeBase else theme.fontSizeHeading
+                val labelStyle = TextStyle(
+                    color = if (vertical) theme.colorTextCaption else theme.colorTextBase,
+                    fontSize = fontSize,
+                    lineHeight = fontSize * 1.5f,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                )
                 if (required && mark == RequiredMark.Required) Text("*", style = labelStyle.copy(color = theme.brandError))
                 Text(label, style = labelStyle)
                 if (labelHelp != null) {
@@ -377,10 +395,10 @@ fun FormItem(
             }
         }
     }
-    ListItem(modifier = modifier, wrap = true, onPress = onPress, extra = extra, arrow = arrow) {
-        if (position == FormLayout.Vertical) {
+    ListItem(modifier = modifier, wrap = true, onPress = onPress, extra = extra, arrow = arrow, startPadding = 16.dp) {
+        if (vertical) {
             Column {
-                Box(Modifier.padding(top = theme.prefixPadding)) { labelContent() }
+                labelContent()
                 control()
             }
         } else {

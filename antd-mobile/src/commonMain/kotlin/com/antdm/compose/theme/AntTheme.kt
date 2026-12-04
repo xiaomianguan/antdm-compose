@@ -152,7 +152,7 @@ data class AntTheme(
     val pickerItemHeight: Dp = 34.dp,
 
     // form
-    val prefixWidth: Dp = 65.dp,
+    val prefixWidth: Dp = 115.6.dp,
     val prefixPadding: Dp = 6.dp,
     /** Fraction of the row width (RN: `'70%'`). */
     val extraMaxWidth: Float = 0.7f,

@@ -183,6 +183,7 @@ fun ListItem(
     title: String? = null,
     description: String? = null,
     arrowIcon: (@Composable () -> Unit)? = null,
+    startPadding: Dp = AntTheme.current.hSpacingLg,
     content: (@Composable () -> Unit)? = null,
 ) {
     val theme = AntTheme.current
@@ -202,7 +203,7 @@ fun ListItem(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = theme.hSpacingLg)
+                    .padding(start = startPadding)
                     .sideBorders(theme.borderColorBase, top = border)
                     .alpha(if (disabled) 0.4f else 1f),
                 verticalAlignment = Alignment.CenterVertically,
