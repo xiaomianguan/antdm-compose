@@ -219,6 +219,11 @@ internal fun InputImpl(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
+    LaunchedEffect(focused) {
+        if (focused && selectTextOnFocus) {
+            inner = inner.copy(selection = TextRange(0, inner.text.length))
+        }
+    }
 
     val maxCfg = maxLength?.takeIf { if (webSingleLine) it >= 0 else it > 0 }
     val textEditLimit = maxCfg?.takeIf { webSingleLine && type != InputType.Number }
@@ -323,7 +328,6 @@ internal fun InputImpl(
                     if (st.isFocused != focused) {
                         focused = st.isFocused
                         if (st.isFocused) {
-                            if (selectTextOnFocus) inner = inner.copy(selection = TextRange(0, inner.text.length))
                             onFocus?.invoke()
                         } else {
                             val original = beforeComposition

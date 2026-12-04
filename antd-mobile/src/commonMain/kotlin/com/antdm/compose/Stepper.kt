@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -247,12 +250,12 @@ private fun StepperCore(
         autoFocus = false,
         onFocus = {
             focused = true
-            inputText = merged?.let { toDisplay(it) } ?: ""
+            inputText = merged?.let(toDisplay).orEmpty()
             onFocus?.invoke()
         },
         onBlur = { focused = false; onBlur?.invoke() },
         onSubmitEditing = null,
-        keyboardOptions = null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         styles = InputStyles(
             containerWidth = width,
             inputBackground = styles.inputBackground ?: theme.fillGrey,

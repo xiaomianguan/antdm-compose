@@ -236,6 +236,8 @@ Numeric Input now accepts signed and exponent values, keeps incomplete drafts lo
 
 StringStepper now supports a caller-owned empty value. An offscreen Desktop check exercised an initially empty field with a nonempty default, a proposed increment that left the controlled field empty, exact increments beyond JavaScript’s safe integer range, and resetting the value to empty. The Android and Desktop builds passed.
 
+Stepper now opens the decimal keyboard and selects the raw value after focus. On A015, tapping the formatted $ 93 displayed 93, the Android editor advertised decimal input, and typing 7 replaced the full value. Both Android apps, Desktop, and common metadata compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
