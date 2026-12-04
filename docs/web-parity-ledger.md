@@ -242,6 +242,8 @@ Swiper now uses the reference spring for programmatic paging, autoplay, and gest
 
 Swiper now publishes its target to the indicator and index callback as the transition begins. The live manual pager showed the new indicator at 8.6% slide travel. A controlled Desktop run observed the new indicator and one callback at 8.75% travel and no duplicate callback at rest. The A015 manual, indicator, boundary and vertical swipe checks passed. Both Android apps, Desktop, and common metadata compiled.
 
+Tabs now uses the browser’s clamped spring for the underline and horizontal centering. At 50, 100, and 150ms, the Desktop underline reached 24.3%, 60.4%, and 86.0% of its travel, compared with 26.8%, 63.6%, and 88.1% in the live browser. Both reached the target by 225ms. The A015 passed content selection, disabled tabs, Swiper synchronization, anchor navigation, RTL order and all three line widths. Both Android apps, Desktop, and common metadata compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

@@ -1,7 +1,8 @@
 package com.antdm.compose
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FloatAnimationSpec
+import androidx.compose.animation.core.FloatSpringSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -48,7 +49,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import com.antdm.compose.internal.hairlineWidth
 import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.theme.AntTheme
@@ -247,6 +251,34 @@ private fun DefaultTabsBar(
     }
 }
 
+// The reference ink and scroll springs use tension 300, friction 26, and stop on first arrival.
+private object TabsInkMotion : FloatAnimationSpec {
+    private const val Decay = 13.0
+    private val frequency = sqrt(300.0 - Decay * Decay)
+    private val spring = FloatSpringSpec(dampingRatio = (Decay / sqrt(300.0)).toFloat(), stiffness = 300f)
+
+    override fun getDurationNanos(initialValue: Float, targetValue: Float, initialVelocity: Float): Long {
+        val displacement = (initialValue - targetValue).toDouble()
+        if (displacement == 0.0) return 0L
+        val sine = (initialVelocity + Decay * displacement) / frequency
+        val angle = atan2(-displacement, sine)
+        val crossing = if (angle < 0.0) angle + PI else angle
+        return (crossing / frequency * 1_000_000_000.0).toLong()
+    }
+
+    override fun getValueFromNanos(
+        playTimeNanos: Long, initialValue: Float, targetValue: Float, initialVelocity: Float,
+    ): Float =
+        if (playTimeNanos >= getDurationNanos(initialValue, targetValue, initialVelocity)) targetValue
+        else spring.getValueFromNanos(playTimeNanos, initialValue, targetValue, initialVelocity)
+
+    override fun getVelocityFromNanos(
+        playTimeNanos: Long, initialValue: Float, targetValue: Float, initialVelocity: Float,
+    ): Float =
+        if (playTimeNanos >= getDurationNanos(initialValue, targetValue, initialVelocity)) 0f
+        else spring.getVelocityFromNanos(playTimeNanos, initialValue, targetValue, initialVelocity)
+}
+
 enum class TabsLineMode { Auto, Full, Fixed }
 
 /**
@@ -295,11 +327,11 @@ fun TabsStrip(
                     TabsLineMode.Fixed -> fixedLineWidth.coerceAtLeast(0.dp)
                 }
                 val inkStart = start + (width - ink) / 2
-                val position by animateDpAsState(inkStart, spring(stiffness = 220f), label = "Tab underline position")
-                val inkWidth by animateDpAsState(ink, spring(stiffness = 220f), label = "Tab underline width")
+                val position by animateFloatAsState(inkStart.value, TabsInkMotion, label = "Tab underline position")
+                val inkWidth by animateFloatAsState(ink.value, TabsInkMotion, label = "Tab underline width")
                 LaunchedEffect(active, start, width, maxWidth) {
                     val centered = with(density) { (start + (width - maxWidth) / 2).roundToPx() }
-                    scroll.animateScrollTo(centered.coerceIn(0, scroll.maxValue))
+                    scroll.animateScrollTo(centered.coerceIn(0, scroll.maxValue), TabsInkMotion)
                 }
                 Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
                     Row(Modifier.height(height).selectableGroup()) {
@@ -326,7 +358,7 @@ fun TabsStrip(
                         }
                     }
                     Box(
-                        Modifier.align(Alignment.BottomStart).offset(x = position).width(inkWidth.coerceAtLeast(0.dp))
+                        Modifier.align(Alignment.BottomStart).offset(x = position.dp).width(inkWidth.coerceAtLeast(0f).dp)
                             .height(2.dp).background(theme.brandPrimary, RoundedCornerShape(2.dp)),
                     )
                 }
