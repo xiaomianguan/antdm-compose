@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -57,7 +56,7 @@ internal val LocalFormItemStatus = androidx.compose.runtime.compositionLocalOf<I
 internal val LocalFormItemFeedback = androidx.compose.runtime.compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
- * Port of RN `Input`.
+ * A single-line Ant Design Mobile input.
  *
  * Controlled when [value] is non-null. Like RN, [maxLength] does not block typing: exceeding
  * it turns the input into the error status and the value is truncated on blur.
@@ -89,11 +88,16 @@ fun Input(
     onSubmitEditing: ((String) -> Unit)? = null,
     keyboardOptions: KeyboardOptions? = null,
     styles: InputStyles = InputStyles(),
+    onlyShowClearWhenFocus: Boolean = true,
+    onClear: (() -> Unit)? = null,
 ) = InputImpl(
     modifier, value, onChangeText, defaultValue, placeholder, allowClear, clearIcon, disabled, readOnly,
     maxLength, prefix, suffix, showCount, countFormatter, status, type, inputStyle, inputModifier,
     selectTextOnFocus, autoFocus, onFocus, onBlur, onSubmitEditing, keyboardOptions, styles,
     multiline = null,
+    webSingleLine = true,
+    onlyShowClearWhenFocus = onlyShowClearWhenFocus,
+    onClear = onClear,
 )
 
 /** Convenience: string prefix/suffix (RN renders them as text with the input's font size). */
@@ -186,6 +190,9 @@ internal fun InputImpl(
     multiline: Multiline?,
     enforceMaxLength: Boolean = false,
     transformInput: ((TextFieldValue) -> TextFieldValue)? = null,
+    webSingleLine: Boolean = false,
+    onlyShowClearWhenFocus: Boolean = true,
+    onClear: (() -> Unit)? = null,
 ) {
     val theme = AntTheme.current
     var inner by remember { mutableStateOf(TextFieldValue(defaultValue)) }
@@ -223,7 +230,7 @@ internal fun InputImpl(
             textAlign = styles.inputTextAlign ?: TextAlign.Unspecified,
         ).merge(inputStyle),
     ).let { resolved ->
-        if (multiline == null) resolved else resolved.copy(
+        if (multiline == null && !webSingleLine) resolved else resolved.copy(
             lineHeight = resolved.fontSize * 1.5f,
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         )
@@ -298,14 +305,14 @@ internal fun InputImpl(
                 Box(
                     Modifier
                         .let { if (styles.inputBackground != null) it.background(styles.inputBackground) else it }
-                        .padding(vertical = if (multiline == null) theme.prefixPadding else 0.dp),
+                        .padding(vertical = if (multiline == null && !webSingleLine) theme.prefixPadding else 0.dp),
                     contentAlignment = if (multiline != null) Alignment.TopStart else Alignment.CenterStart,
                 ) {
                     if (text.isEmpty() && placeholder.isNotEmpty()) {
                         Text(
                             placeholder,
                             Modifier.fillMaxWidth(),
-                            style = baseStyle.copy(color = if (multiline == null) theme.colorTextPlaceholder else theme.colorIconBase),
+                            style = baseStyle.copy(color = if (multiline == null && !webSingleLine) theme.colorTextPlaceholder else theme.colorIconBase),
                             maxLines = if (multiline == null) 1 else Int.MAX_VALUE,
                         )
                     }
@@ -315,12 +322,15 @@ internal fun InputImpl(
         )
     }
 
-    val showClear = editable && allowClear && text.isNotEmpty() && focused
+    val showClear = editable && allowClear && text.isNotEmpty() && (!onlyShowClearWhenFocus || focused)
     val clear: @Composable (Modifier) -> Unit = { m ->
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
         Box(
-            m.clickable(interaction, null, onClickLabel = "Clear") { push("") }.padding(4.dp),
+            m.clickable(interaction, null, onClickLabel = "Clear") {
+                push("")
+                onClear?.invoke()
+            }.padding(4.dp),
         ) {
             (clearIcon ?: LocalAntIcons.current.inputClear)?.invoke() ?: Icon(
                 MobileIcon.CloseCircleFill,
@@ -344,6 +354,7 @@ internal fun InputImpl(
             modifier
                 .let { if (styles.containerWidth != null) it.width(styles.containerWidth) else it.fillMaxWidth() }
                 .heightIn(min = 24.dp)
+                .alpha(if (disabled && webSingleLine) 0.4f else 1f)
                 .let { if (styles.stretchAffixes) it.height(androidx.compose.foundation.layout.IntrinsicSize.Min) else it },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -357,9 +368,9 @@ internal fun InputImpl(
             field(
                 Modifier.weight(1f).heightIn(min = 24.dp)
                     .let { if (styles.stretchAffixes) it.fillMaxHeight() else it }
-                    .alpha(if (disabled && styles.containerWidth != null) 0.4f else 1f),
+                    .alpha(if (disabled && !webSingleLine && styles.containerWidth != null) 0.4f else 1f),
             )
-            if (showClear) clear(Modifier.padding(start = theme.prefixPadding))
+            if (showClear) clear(Modifier.padding(start = if (webSingleLine) 8.dp else theme.prefixPadding))
             if (countText != null) {
                 Text(
                     countText,

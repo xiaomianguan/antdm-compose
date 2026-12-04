@@ -247,3 +247,15 @@ The 411px browser capture and A015 capture were converted to sRGB. Three default
 | Disabled unchecked | 0 / 484 |
 
 The checked mark still differs. Custom glyphs and full sections need paired pixel comparisons. [Basic Radio example](https://ant-design-mobile.antgroup.com/~demos/radio-demo1) · [Custom Radio example](https://ant-design-mobile.antgroup.com/~demos/radio-demo2)
+
+## Input text crops
+
+A015 and 411px browser captures were normalized to sRGB and aligned by each field’s bounds. Android crops were downsampled to 160 × 26 with a box filter.
+
+| Field | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Placeholder | 563 / 4,160 |
+| Read-only value | 1,532 / 4,160 |
+| Disabled value | 1,146 / 4,160 |
+
+The browser computes a 25.5px field height and 40% disabled opacity. The paired text results remain open. The browser’s horizontal Form fields start at 131.6px, while the paired A015 horizontal credential fields start at about 77dp. [Input examples](https://ant-design-mobile.antgroup.com/~demos/input-demo1) · [Form layouts](https://ant-design-mobile.antgroup.com/~demos/input-demo2)

@@ -39,77 +39,85 @@ import com.antdm.compose.theme.AntTheme
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 
-/** components/input/demo/basic.tsx */
 @Composable
 fun InputDemo() {
     var value by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var formPasswordVisible by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
-        List(renderHeader = "基础用法") {
-            ListItem { Input(placeholder = "请输入内容", value = value, onChangeText = { value = it }) }
+    val theme = AntTheme.current
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).imePadding().verticalScroll(rememberScrollState()),
+    ) {
+        WebExampleBlock("基础用法") {
+            Input(placeholder = "请输入内容", value = value, onChangeText = { value = it })
         }
-        List(renderHeader = "带清除按钮") {
-            ListItem { Input(allowClear = true, placeholder = "请输入内容") }
+        WebExampleBlock("带清除按钮") {
+            Input(allowClear = true, placeholder = "请输入内容")
         }
-        List(renderHeader = "输入内容右对齐") {
-            ListItem {
-                Input(
-                    placeholder = "请输入验证码",
-                    inputStyle = TextStyle(textAlign = TextAlign.End),
-                    allowClear = true,
-                )
+        WebExampleBlock("输入内容右对齐") {
+            Input(
+                placeholder = "请输入验证码",
+                inputStyle = TextStyle(textAlign = TextAlign.End),
+                allowClear = true,
+            )
+        }
+        WebExampleBlock("只读状态") { Input(value = "只读模式的输入框", readOnly = true) }
+        WebExampleBlock("禁用状态") { Input(value = "被禁用的输入框", disabled = true) }
+        WebExampleBlock("查看密码") {
+            Input(
+                placeholder = "请输入密码",
+                type = if (passwordVisible) InputType.Text else InputType.Password,
+                styles = InputStyles(suffixMargin = 8.dp),
+                suffix = { PasswordVisibility(passwordVisible) { passwordVisible = !passwordVisible } },
+            )
+        }
+        WebExampleBlock("配合列表使用-水平布局", contentPadding = 0.dp) {
+            CredentialInputs(FormLayout.Horizontal)
+        }
+        WebExampleBlock("配合列表使用-竖直布局", contentPadding = 0.dp) {
+            CredentialInputs(FormLayout.Vertical)
+        }
+        WebExampleBlock("带辅助操作", contentPadding = 0.dp) {
+            Form(layout = FormLayout.Horizontal) {
+                FormItem(label = "短信验证码", extra = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(width = 1.dp, height = 22.dp).background(theme.fillDivider))
+                        Text(
+                            "发送验证码",
+                            Modifier.clickable(role = Role.Button) { Toast.show("点击了发送验证码") }
+                                .padding(start = 12.dp),
+                            style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, color = theme.brandPrimary),
+                        )
+                    }
+                }) {
+                    Input(placeholder = "请输入验证码", allowClear = true)
+                }
             }
         }
-        List(renderHeader = "只读状态") {
-            ListItem { Input(value = "只读模式的输入框", readOnly = true) }
-        }
-        List(renderHeader = "禁用状态") {
-            ListItem { Input(value = "被禁用的输入框", disabled = true) }
-        }
-        List(renderHeader = "查看密码") {
-            ListItem {
-                Input(
-                    placeholder = "请输入密码",
-                    type = if (passwordVisible) InputType.Text else InputType.Password,
-                    suffix = { PasswordVisibility(passwordVisible) { passwordVisible = !passwordVisible } },
-                )
-            }
-        }
-        CredentialInputs("配合列表使用-水平布局", FormLayout.Horizontal)
-        CredentialInputs("配合列表使用-竖直布局", FormLayout.Vertical)
-        Form(renderHeader = "带辅助操作", layout = FormLayout.Horizontal) {
-            FormItem(label = "短信验证码", extra = {
-                Button(
-                    "发送验证码", fill = ButtonFill.None, type = ButtonType.Primary, size = ButtonSize.Small,
-                    onPress = { Toast.show("点击了发送验证码") },
-                )
-            }) {
-                Input(placeholder = "请输入验证码", allowClear = true, type = InputType.Number)
-            }
-        }
-        Form(renderHeader = "带密码可见", layout = FormLayout.Horizontal) {
-            FormItem(label = "用户名", name = "username") { field ->
-                Input(placeholder = "请输入用户名", allowClear = true, value = field.value as? String ?: "", onChangeText = field::change)
-            }
-            FormItem(label = "密码", name = "password", extra = {
-                PasswordVisibility(formPasswordVisible) { formPasswordVisible = !formPasswordVisible }
-            }) { field ->
-                Input(
-                    placeholder = "请输入密码",
-                    allowClear = true,
-                    type = if (formPasswordVisible) InputType.Text else InputType.Password,
-                    value = field.value as? String ?: "",
-                    onChangeText = field::change,
-                )
+        WebExampleBlock("带密码可见", contentPadding = 0.dp) {
+            Form(layout = FormLayout.Horizontal) {
+                FormItem(label = "用户名", name = "username") { field ->
+                    Input(placeholder = "请输入用户名", allowClear = true, value = field.value as? String ?: "", onChangeText = field::change)
+                }
+                FormItem(label = "密码", name = "password", extra = {
+                    PasswordVisibility(formPasswordVisible) { formPasswordVisible = !formPasswordVisible }
+                }) { field ->
+                    Input(
+                        placeholder = "请输入密码",
+                        allowClear = true,
+                        type = if (formPasswordVisible) InputType.Text else InputType.Password,
+                        value = field.value as? String ?: "",
+                        onChangeText = field::change,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CredentialInputs(heading: String, layout: FormLayout) {
-    Form(renderHeader = heading, layout = layout) {
+private fun CredentialInputs(layout: FormLayout) {
+    Form(layout = layout) {
         FormItem(label = "用户名", name = "username") { field ->
             Input(placeholder = "请输入用户名", allowClear = true, value = field.value as? String ?: "", onChangeText = field::change)
         }
@@ -128,9 +136,9 @@ private fun PasswordVisibility(visible: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
-            .padding(start = 8.dp),
+            .padding(4.dp),
     ) {
-        Icon(if (visible) MobileIcon.EyeOutline else MobileIcon.EyeInvisibleOutline, size = 18.sp)
+        Icon(if (visible) MobileIcon.EyeOutline else MobileIcon.EyeInvisibleOutline, size = 15.sp)
     }
 }
 

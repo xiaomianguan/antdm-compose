@@ -208,6 +208,8 @@ Badge now renders numeric labels without an implicit cap, preserves zero, and su
 
 Radio now uses the web checkmark and includes all six sections across the two reference examples. On A015, the regular and controlled groups changed selection, tapping the selected item kept it selected, the block row accepted a tap beyond its label, the intrinsic row ignored it, and the disabled option ignored taps. The paired mark crops are recorded in the pixel verification report.
 
+Input’s web text field now uses the reference line height, placeholder color, disabled opacity and clear icon gap. Its examples use the reference section layout and trailing accessories. On A015, the default clear action, disabled field, both password visibility toggles and the trailing action passed. Both Android apps built and Desktop compiled. Paired text crops still differ, and the horizontal Form label column is narrower than the browser reference.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
