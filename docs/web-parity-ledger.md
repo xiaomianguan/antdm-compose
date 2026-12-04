@@ -198,6 +198,8 @@ Centered Modal and default modal sheets now use the web 55% black backdrop. The 
 
 The Picker sheet now travels its own height with the reference edge spring. The browser reached 59.1%, 87.7% and 98% of its travel at roughly 108ms, 208ms and 358ms from the click. A015 reached 54.1%, 87.3% and 99.1% at 44ms, 147ms and 363ms from the first detectable sheet frame, which already showed 19.8% of its travel. Those time origins differ. The A015 Picker prompt, dismissal, selected value and lazy loading checks passed. An offscreen test also verified that a retained Popup reopened above another visible Popup. Both Android apps built and desktop compiled.
 
+Collapse now uses the original labels across both examples and the reference spring coefficients. Once the accordion opening settles, async content can resize directly, as the browser does when it switches to automatic height. The A015 verified closing the preexpanded panel, exclusive selection, and the async result. The chevron path matched the live SVG and the first 19 × 19 paired crop differed above tolerance at 21 pixels. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

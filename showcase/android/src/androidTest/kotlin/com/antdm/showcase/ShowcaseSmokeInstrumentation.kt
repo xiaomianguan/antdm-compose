@@ -197,12 +197,15 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             }
             withDemo("Collapse") {
                 awaitText("Collapse")
-                uiAutomation.waitForIdle(400, 4_000)
-                clickText("第一项")
+                val accordionBottom = Rect().also(awaitText("手风琴模式")::getBoundsInScreen).bottom
+                val belowAccordion: (AccessibilityNodeInfo) -> Boolean = { node ->
+                    Rect().also(node::getBoundsInScreen).top >= accordionBottom
+                }
+                clickText("第一项", belowAccordion)
                 awaitText("手风琴模式只能同时展开一个")
-                clickText("第一项")
+                clickText("第一项", belowAccordion)
                 awaitMissing("手风琴模式只能同时展开一个")
-                clickText("第二项")
+                clickText("第二项", belowAccordion)
                 awaitText("手风琴模式只能同时展开一个")
             }
             withDemo("Modal") {
@@ -426,8 +429,8 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
         }
     }
 
-    private fun clickText(text: String) {
-        var node: AccessibilityNodeInfo? = awaitText(text)
+    private fun clickText(text: String, matches: (AccessibilityNodeInfo) -> Boolean = { true }) {
+        var node: AccessibilityNodeInfo? = awaitText(text, matches)
         while (node != null) {
             if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
             node = node.parent

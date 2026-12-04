@@ -1,8 +1,10 @@
 package com.antdm.showcase.demos
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -86,59 +88,66 @@ private fun DividerContent(content: @Composable () -> Unit) {
 
 @Composable
 fun CollapseDemo() {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        ListHeader("基础用法")
-        Collapse(
-            defaultActiveKeys = setOf("overview"),
-            panels = listOf(
-                CollapsePanel("overview", { Text("Overview") }) {
-                    Text("Expand a panel to reveal its content. Multiple panels can stay open in the basic example.")
+    val paragraphs = listOf(
+        "Cillum ea anim proident. Cillum nisi ea sunt voluptate laboris occaecat irure nisi incididunt. " +
+            "Reprehenderit labore sit ex deserunt proident. Aliqua ea nisi exercitation cillum cupidatat.",
+        "Nostrud laboris ad veniam exercitation. Ullamco irure esse officia in anim enim laboris.",
+        "Excepteur sint occaecat cupidatat non proident. Sunt in culpa qui officia deserunt mollit anim.",
+    )
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            Collapse(
+                defaultActiveKeys = setOf("1"),
+                panels = listOf("第一项", "第二项", "第三项").mapIndexed { index, label ->
+                    CollapsePanel((index + 1).toString(), { Text(label) }) { Text(paragraphs[index]) }
                 },
-                CollapsePanel("details", { Text("Details") }) { Text("Additional details about this section.") },
-                CollapsePanel("more", { Text("More") }) { Text("More information about this section.") },
-            ),
-        )
-        ListHeader("手风琴模式")
-        Collapse(
-            accordion = true,
-            panels = listOf(
-                CollapsePanel("1", { Text("第一项") }) { Text("手风琴模式只能同时展开一个") },
-                CollapsePanel("2", { Text("第二项") }) { Text("手风琴模式只能同时展开一个") },
-                CollapsePanel("3", { Text("第三项") }) { Text("手风琴模式只能同时展开一个") },
-            ),
-        )
-        ListHeader("禁用")
-        Collapse(panels = listOf(
-            CollapsePanel("1", { Text("第一项") }) { Text("这里是第一项的内容") },
-            CollapsePanel("2", { Text("第二项") }, disabled = true) { Text("这里是第二项的内容") },
-            CollapsePanel("3", { Text("第三项") }, disabled = true) { Text("这里是第三项的内容") },
-        ))
-        ListHeader("自定义折叠图标")
-        Collapse(
-            defaultActiveKeys = setOf("1"),
-            arrow = { active -> Icon(if (active) MobileIcon.MinusOutline else MobileIcon.AddOutline, size = 19.sp, color = AntTheme.current.colorIconBase) },
-            panels = listOf(
-                CollapsePanel("1", { Text("第一项") }) {
-                    Text("你可以通过 Collapse 的 arrow 属性来控制全部面板的箭头")
-                },
-                CollapsePanel("2", { Text("第二项") }, staticArrow = { Icon(MobileIcon.ArrowDownCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase) }) {
-                    Text("也可以通过 Collapse.Panel 的 arrow 属性来自定义单个面板的箭头")
-                },
-                CollapsePanel("3", { Text("第三项") }, arrow = { active ->
-                    Icon(if (active) MobileIcon.CheckCircleOutline else MobileIcon.CloseCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase)
-                }) {
-                    Text("如果你给 arrow 属性传入的是是一个渲染函数，那么 Collapse 不会为你增加动画，arrow 属性的效果就完全交由你自己来控制了")
-                },
-            ),
-        )
-        ListHeader("动态内容")
-        Collapse(
-            accordion = true,
-            panels = listOf(
-                CollapsePanel("1", { Text("第一项") }) { DynamicCollapseContent() },
-                CollapsePanel("2", { Text("第二项") }) { DynamicCollapseContent() },
-            ),
-        )
+            )
+        }
+        WebExampleBlock("手风琴模式", contentPadding = 0.dp) {
+            Collapse(
+                accordion = true,
+                panels = listOf(
+                    CollapsePanel("1", { Text("第一项") }) { Text("手风琴模式只能同时展开一个") },
+                    CollapsePanel("2", { Text("第二项") }) { Text("手风琴模式只能同时展开一个") },
+                    CollapsePanel("3", { Text("第三项") }) { Text("手风琴模式只能同时展开一个") },
+                ),
+            )
+        }
+        WebExampleBlock("禁用", contentPadding = 0.dp) {
+            Collapse(panels = listOf(
+                CollapsePanel("1", { Text("第一项") }) { Text("这里是第一项的内容") },
+                CollapsePanel("2", { Text("第二项") }, disabled = true) { Text("这里是第二项的内容") },
+                CollapsePanel("3", { Text("第三项") }, disabled = true) { Text("这里是第三项的内容") },
+            ))
+        }
+        WebExampleBlock("自定义折叠图标", contentPadding = 0.dp) {
+            Collapse(
+                defaultActiveKeys = setOf("1"),
+                arrow = { active -> Icon(if (active) MobileIcon.MinusOutline else MobileIcon.AddOutline, size = 19.sp, color = AntTheme.current.colorIconBase) },
+                panels = listOf(
+                    CollapsePanel("1", { Text("第一项") }) {
+                        Text("你可以通过 Collapse 的 arrow 属性来控制全部面板的箭头")
+                    },
+                    CollapsePanel("2", { Text("第二项") }, staticArrow = { Icon(MobileIcon.ArrowDownCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase) }) {
+                        Text("也可以通过 Collapse.Panel 的 arrow 属性来自定义单个面板的箭头")
+                    },
+                    CollapsePanel("3", { Text("第三项") }, arrow = { active ->
+                        Icon(if (active) MobileIcon.CheckCircleOutline else MobileIcon.CloseCircleOutline, size = 19.sp, color = AntTheme.current.colorIconBase)
+                    }) {
+                        Text("如果你给 arrow 属性传入的是是一个渲染函数，那么 Collapse 不会为你增加动画，arrow 属性的效果就完全交由你自己来控制了")
+                    },
+                ),
+            )
+        }
+        WebExampleBlock("动态内容", contentPadding = 0.dp) {
+            Collapse(
+                accordion = true,
+                panels = listOf(
+                    CollapsePanel("1", { Text("第一项") }) { DynamicCollapseContent() },
+                    CollapsePanel("2", { Text("第二项") }) { DynamicCollapseContent() },
+                ),
+            )
+        }
     }
 }
 
@@ -149,8 +158,6 @@ private fun DynamicCollapseContent() {
         delay(1_000)
         finished = true
     }
-    Box(Modifier.animateContentSize()) {
-        if (finished) Result(title = "处理成功", status = ResultStatus.Success)
-        else DotLoading(Modifier.semantics { contentDescription = "加载中" })
-    }
+    if (finished) Result(title = "处理成功", status = ResultStatus.Success)
+    else DotLoading(Modifier.semantics { contentDescription = "加载中" })
 }

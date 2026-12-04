@@ -195,7 +195,7 @@ private fun ExpandableBody(
     SideEffect { if (expanded) opened = true }
     val progress by animateFloatAsState(
         if (expanded) 1f else 0f,
-        if (duration != null) tween(duration) else spring(dampingRatio = 0.89f, stiffness = 200f),
+        if (duration != null) tween(duration) else spring(dampingRatio = 0.8838835f, stiffness = 200f, visibilityThreshold = 0.0001f),
     )
     if (forceRender || expanded || opened && (!destroyOnClose || progress > 0f)) {
         val semantics = if (expanded) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() }
