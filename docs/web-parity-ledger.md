@@ -224,6 +224,8 @@ Slider now uses the shared dark Popover for drag, persistent and custom value hi
 
 Plain Popover now flips to the opposite side when the requested side runs out of space. The live right-edge example flipped to the left with 12px clearance. A Desktop placement check covered all four edges and kept the requested placement when it fit. Both Android apps built and Desktop compiled.
 
+NoticeBar now rounds each horizontal marquee traversal to whole seconds as the browser does, using the text width for the first pass and the text plus viewport width on repeats. The live example measured 984px of text and a 20s first transition. An offscreen Desktop check measured 3.05s for a 3s first pass and 5.03s for a 5s reentry pass, including frame scheduling. A015 screenshot correlation measured 50.1dp/s on the long notice. Both Android apps built and Desktop compiled. The preceding Popover milestone passed the full 83-route catalog, showcase interactions and sample smoke test on A015.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

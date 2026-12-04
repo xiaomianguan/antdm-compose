@@ -175,7 +175,12 @@ fun NoticeBar(
         if (icon != null) Box(Modifier.padding(end = 8.dp)) { ProvideAntTextStyle(textStyle, icon) }
         if (style.wrap) Box(Modifier.weight(1f)) {
             ProvideAntTextStyle(textStyle, content)
-        } else Marquee(modifier = Modifier.weight(1f), options = marquee, state = marqueeState) {
+        } else MarqueeLayout(
+            modifier = Modifier.weight(1f),
+            options = marquee,
+            state = marqueeState,
+            roundCycleDuration = marquee.direction == MarqueeDirection.Left && !marquee.autoFill,
+        ) {
             ProvideAntTextStyle(textStyle, content)
         }
         if (mode != NoticeBarMode.Normal || action != null) {
@@ -205,6 +210,15 @@ fun Marquee(
     options: MarqueeOptions = MarqueeOptions(),
     state: MarqueeState = rememberMarqueeState(),
     content: @Composable () -> Unit,
+) = MarqueeLayout(modifier, options, state, roundCycleDuration = false, content)
+
+@Composable
+private fun MarqueeLayout(
+    modifier: Modifier,
+    options: MarqueeOptions,
+    state: MarqueeState,
+    roundCycleDuration: Boolean,
+    content: @Composable () -> Unit,
 ) {
     val vertical = options.direction == MarqueeDirection.Up || options.direction == MarqueeDirection.Down
     val forward = options.direction == MarqueeDirection.Left || options.direction == MarqueeDirection.Up
@@ -215,11 +229,21 @@ fun Marquee(
     var cycles by remember(extent, viewport, options.direction, fill, state.reset) { mutableIntStateOf(0) }
     val latest by rememberUpdatedState(options)
     val playing = state.playing ?: options.play
-    LaunchedEffect(playing, extent, viewport, options.direction, fill, options.fps, options.loop, state.reset) {
-        if (!playing || extent <= 0 || viewport <= 0 || options.fps <= 0f || (!fill && extent <= viewport)) return@LaunchedEffect
+    LaunchedEffect(playing, extent, viewport, options.direction, fill, options.fps, options.loop, roundCycleDuration, state.reset) {
+        if (!playing || extent <= 0 || viewport <= 0 || !options.fps.isFinite() || options.fps <= 0f ||
+            (!fill && extent <= viewport)
+        ) return@LaunchedEffect
         if (offset == 0f && cycles == 0) delay(options.leadingMillis.coerceAtLeast(0))
-        val pixelSpeed = options.fps / 1000f
         while (options.loop == 0 || cycles < options.loop.coerceAtLeast(1)) {
+            val pixelSpeed = if (roundCycleDuration) {
+                val distance = extent.toFloat() + if (cycles > 0) viewport.toFloat() else 0f
+                val seconds = (distance / options.fps).roundToInt()
+                if (seconds == 0) {
+                    offset = extent.toFloat()
+                    return@LaunchedEffect
+                }
+                distance / (seconds * 1000f)
+            } else options.fps / 1000f
             var last = withFrameNanos { it }
             while (offset < extent) {
                 val current = withFrameNanos { it }
