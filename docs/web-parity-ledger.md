@@ -222,6 +222,8 @@ Checkbox now uses the reference section layout across all three deployed example
 
 Slider now uses the shared dark Popover for drag, persistent and custom value hints. The plain Popover uses the web arrow path and 12dp body clearance. The live slider showed a 40.7 × 33px body with no CSS animation. On A015, the hint appeared during a held drag and disappeared on release. Callback, step rounding and range snapping passed. The paired hint raster still differs. Both Android apps built and Desktop compiled.
 
+Plain Popover now flips to the opposite side when the requested side runs out of space. The live right-edge example flipped to the left with 12px clearance. A Desktop placement check covered all four edges and kept the requested placement when it fit. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

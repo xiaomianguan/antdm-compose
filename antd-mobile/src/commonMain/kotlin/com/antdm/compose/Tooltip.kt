@@ -391,8 +391,8 @@ private fun Bubble(
     val density = LocalDensity.current
     val arrowPx = with(density) { arrowSize.roundToPx() }
     val gapPx = with(density) { anchorGap.roundToPx() }
-    val provider = remember(placement, arrowPx, crossOffset, gapPx) {
-        BubblePosition(placement, arrowPx, crossOffset, gapPx)
+    val provider = remember(placement, arrowPx, crossOffset, gapPx, webArrow) {
+        BubblePosition(placement, arrowPx, crossOffset, gapPx, flipOnOverflow = webArrow)
     }
     val arrowPath = remember(webArrow) {
         if (webArrow) PathParser().parsePathString(
@@ -520,6 +520,7 @@ private class BubblePosition(
     private val arrow: Int,
     private val offset: IntOffset,
     private val gap: Int,
+    private val flipOnOverflow: Boolean,
 ) : PopupPositionProvider {
     var side by mutableStateOf(Edge.Top)
         private set
@@ -535,7 +536,7 @@ private class BubblePosition(
         val width = popupContentSize.width
         val height = popupContentSize.height
         val anchor = anchorBounds
-        val edge = when (placement) {
+        val preferred = when (placement) {
             BubblePlacement.Top, BubblePlacement.TopStart, BubblePlacement.TopEnd -> Edge.Top
             BubblePlacement.Bottom, BubblePlacement.BottomStart, BubblePlacement.BottomEnd -> Edge.Bottom
             BubblePlacement.Left, BubblePlacement.LeftStart, BubblePlacement.LeftEnd -> Edge.Left
@@ -548,6 +549,26 @@ private class BubblePosition(
                 else -> if (windowSize.height - anchor.bottom > anchor.top) Edge.Bottom else Edge.Top
             }
         }
+        val edge = if (flipOnOverflow && placement != BubblePlacement.Auto) {
+            val (available, oppositeAvailable) = when (preferred) {
+                Edge.Top -> anchor.top to (windowSize.height - anchor.bottom)
+                Edge.Bottom -> (windowSize.height - anchor.bottom) to anchor.top
+                Edge.Left -> anchor.left to (windowSize.width - anchor.right)
+                Edge.Right -> (windowSize.width - anchor.right) to anchor.left
+            }
+            val depth = when (preferred) {
+                Edge.Top, Edge.Bottom -> height
+                Edge.Left, Edge.Right -> width
+            }
+            if (depth - arrow + gap > available && oppositeAvailable > available) {
+                when (preferred) {
+                    Edge.Top -> Edge.Bottom
+                    Edge.Bottom -> Edge.Top
+                    Edge.Left -> Edge.Right
+                    Edge.Right -> Edge.Left
+                }
+            } else preferred
+        } else preferred
         val cross = when (placement) {
             BubblePlacement.TopStart, BubblePlacement.BottomStart, BubblePlacement.LeftStart, BubblePlacement.RightStart -> Cross.Start
             BubblePlacement.TopEnd, BubblePlacement.BottomEnd, BubblePlacement.LeftEnd, BubblePlacement.RightEnd -> Cross.End
