@@ -293,3 +293,7 @@ Three mark crops from the 411px browser and A015 were converted to sRGB and down
 | Mixed | 28 / 484 |
 
 The other fixtures ran on the A015 and still need paired pixel measurements. [Checkbox examples](https://ant-design-mobile.antgroup.com/~demos/checkbox-demo1)
+
+## Slider drag popover
+
+Both captures show the value 60 while its thumb is held in a drag. The browser and A015 panels were aligned at the top and center, normalized to sRGB and downsampled at the original density ratio. The Android body was roughly 2dp wider than the browser body. In the 41 × 40 crop of the body and arrow, 228 of 1,640 pixels differed by more than 16 RGB levels. The A015 showed no hint before the drag or after release. [Slider example](https://ant-design-mobile.antgroup.com/~demos/slider-demo1)

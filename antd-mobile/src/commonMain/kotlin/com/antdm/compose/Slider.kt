@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +48,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import com.antdm.compose.theme.AntTheme
 import kotlin.math.abs
 import kotlin.math.floor
@@ -290,15 +288,16 @@ private fun SliderTrack(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        SliderThumb(fillColor, disabled, icon)
-                        if ((popover || renderPopover != null) && (residentPopover || sliding == index)) {
-                            val shift = with(LocalDensity.current) { 34.dp.roundToPx() }
-                            Popup(alignment = Alignment.TopCenter, offset = IntOffset(0, -shift)) {
-                                Box(Modifier.background(Color(0xE6000000), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                    if (renderPopover != null) renderPopover(number)
-                                    else Text(sliderLabel(number), style = TextStyle(color = Color.White))
-                                }
-                            }
+                        if (popover || renderPopover != null) {
+                            Popover(
+                                visible = residentPopover || sliding == index,
+                                placement = BubblePlacement.Top,
+                                mode = TooltipMode.Dark,
+                                content = { if (renderPopover != null) renderPopover(number) else Text(sliderLabel(number)) },
+                                trigger = { SliderThumb(fillColor, disabled, icon) },
+                            )
+                        } else {
+                            SliderThumb(fillColor, disabled, icon)
                         }
                     }
                 }

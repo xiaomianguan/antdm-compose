@@ -220,6 +220,8 @@ Input’s public text-length limit now applies during editing. A temporary A015 
 
 Checkbox now uses the reference section layout across all three deployed examples and gives the disabled fill precedence in the mixed state. Drawing the checked circle once improved its paired crop from 52 to 20 of 484 pixels above tolerance. Checkbox and Radio share the mark. On A015, the block and intrinsic touch widths, select and clear all, disabled state, custom icon, controlled group and both List touch targets passed. Both Android apps built and Desktop compiled.
 
+Slider now uses the shared dark Popover for drag, persistent and custom value hints. The plain Popover uses the web arrow path and 12dp body clearance. The live slider showed a 40.7 × 33px body with no CSS animation. On A015, the hint appeared during a held drag and disappeared on release. Callback, step rounding and range snapping passed. The paired hint raster still differs. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

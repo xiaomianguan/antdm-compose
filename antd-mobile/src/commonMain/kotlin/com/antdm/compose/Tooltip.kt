@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -243,6 +245,7 @@ private fun PlainPopover(
     Bubble(
         modifier, shown, placement, surface, surface, arrowSize = 8.dp, radius = 8.dp,
         elevation = if (dark) 0.dp else 12.dp, focusable = menu, animationDurationMillis = 0,
+        webArrow = true, anchorGap = 4.dp,
         onDismiss = { change(false) }, trigger = { trigger { change(!shown) } },
     ) {
         Box(Modifier.widthIn(min = 32.dp).padding(contentPadding)) {
@@ -379,12 +382,23 @@ private fun Bubble(
     easing: Easing = FastOutSlowInEasing,
     exitEasing: Easing = easing,
     scaleFromAnchor: Boolean = false,
+    webArrow: Boolean = false,
+    anchorGap: Dp = 0.dp,
     onDismiss: () -> Unit,
     trigger: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val arrowPx = with(LocalDensity.current) { arrowSize.roundToPx() }
-    val provider = remember(placement, arrowPx, crossOffset) { BubblePosition(placement, arrowPx, crossOffset) }
+    val density = LocalDensity.current
+    val arrowPx = with(density) { arrowSize.roundToPx() }
+    val gapPx = with(density) { anchorGap.roundToPx() }
+    val provider = remember(placement, arrowPx, crossOffset, gapPx) {
+        BubblePosition(placement, arrowPx, crossOffset, gapPx)
+    }
+    val arrowPath = remember(webArrow) {
+        if (webArrow) PathParser().parsePathString(
+            "M0,0 L30,0 L18.07289,14.312538 C16.65863,16.009645 14.13637,16.238942 12.43926,14.824685 C12.25341,14.669808 12.08199,14.49839 11.92711,14.312538 L0,0 Z",
+        ).toPath() else null
+    }
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = visible
     Box(modifier) {
@@ -450,6 +464,21 @@ private fun Bubble(
                                 Edge.Left -> size.width - arrow
                                 Edge.Right -> arrow
                             }
+                            if (arrowPath != null) {
+                                val rotation = when (side) {
+                                    Edge.Top -> 0f
+                                    Edge.Bottom -> 180f
+                                    Edge.Left -> -90f
+                                    Edge.Right -> 90f
+                                }
+                                withTransform({
+                                    translate(if (vertical) cross else edge, if (vertical) edge else cross)
+                                    rotate(rotation, Offset.Zero)
+                                    scale(arrow / 16f, arrow / 16f, Offset.Zero)
+                                    translate(-15f, 0f)
+                                }) { drawPath(arrowPath, arrowColor) }
+                                return@drawBehind
+                            }
                             val point = when (side) {
                                 Edge.Top -> Offset(cross, size.height)
                                 Edge.Bottom -> Offset(cross, 0f)
@@ -490,6 +519,7 @@ private class BubblePosition(
     private val placement: BubblePlacement,
     private val arrow: Int,
     private val offset: IntOffset,
+    private val gap: Int,
 ) : PopupPositionProvider {
     var side by mutableStateOf(Edge.Top)
         private set
@@ -529,8 +559,8 @@ private class BubblePosition(
         val centerX = (anchor.left + anchor.right) / 2
         val centerY = (anchor.top + anchor.bottom) / 2
         val x = when (edge) {
-            Edge.Left -> anchor.left - width
-            Edge.Right -> anchor.right
+            Edge.Left -> anchor.left - width - gap
+            Edge.Right -> anchor.right + gap
             else -> when (horizontalCross) {
                 Cross.Start -> anchor.left - arrow
                 Cross.Center -> centerX - width / 2
@@ -538,8 +568,8 @@ private class BubblePosition(
             }
         }
         val y = when (edge) {
-            Edge.Top -> anchor.top - height
-            Edge.Bottom -> anchor.bottom
+            Edge.Top -> anchor.top - height - gap
+            Edge.Bottom -> anchor.bottom + gap
             else -> when (cross) {
                 Cross.Start -> anchor.top - arrow
                 Cross.Center -> centerY - height / 2
