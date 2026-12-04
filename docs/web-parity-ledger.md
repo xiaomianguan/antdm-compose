@@ -194,6 +194,8 @@ PickerView now reserves the position of empty independent columns, including gap
 
 Popup and CenterPopup now keep the content composed after close by default. A desktop scene verified one mount across reopening, a second mount with destroyOnClose, and a mount before the first opening with forceRender. A015 verified the edge panels, close controls, and layered mask dismissal after the change. Reopening raises a retained popup to the front of its layer. Both Android apps built and desktop compiled.
 
+Centered Modal and default modal sheets now use the web 55% black backdrop. The live browser reported rgba(0, 0, 0, 0.55), and the A015 pixel sample moved from RGB 255 before opening to RGB 115 with the modal settled. Standalone masks also rise in overlay order when reopened. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

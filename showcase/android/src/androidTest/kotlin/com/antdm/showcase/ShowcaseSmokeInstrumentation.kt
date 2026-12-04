@@ -173,13 +173,20 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
             withDemo("ProgressBar") {
                 awaitText("50%")
                 awaitText("已完成 3/6 步")
-                check(visibleNodes().any { it.rangeInfo?.current == 20f })
+                fun awaitProgress(value: Float) {
+                    val deadline = SystemClock.uptimeMillis() + 5_000
+                    while (SystemClock.uptimeMillis() < deadline) {
+                        if (android.os.Build.VERSION.SDK_INT >= 34) uiAutomation.clearCache()
+                        if (visibleNodes().any { it.rangeInfo?.current == value }) return
+                        SystemClock.sleep(50)
+                    }
+                    error("Progress did not reach $value")
+                }
+                awaitProgress(20f)
                 clickText("进度+10")
-                uiAutomation.waitForIdle(400, 4_000)
-                check(visibleNodes().any { it.rangeInfo?.current == 30f })
+                awaitProgress(30f)
                 clickText("重置")
-                uiAutomation.waitForIdle(400, 4_000)
-                check(visibleNodes().any { it.rangeInfo?.current == 0f })
+                awaitProgress(0f)
             }
             withDemo("Pagination") {
                 awaitText("1")

@@ -101,6 +101,7 @@ fun Modal(
     header: (@Composable () -> Unit)? = null,
     image: (@Composable () -> Unit)? = null,
     closeOnAction: Boolean = false,
+    maskColor: Color? = null,
     content: @Composable () -> Unit = {},
 ) {
     val state = remember { MutableTransitionState(visible && !animateAppear) }
@@ -119,6 +120,7 @@ fun Modal(
 
     val theme = AntTheme.current
     val centered = transparent && !popup && !operation
+    val overlayColor = maskColor ?: if (centered || popup) Color.Black.copy(alpha = 0.55f) else theme.fillMask
     val duration = if (animation == ModalAnimation.None) 0 else animationDurationMillis.coerceAtLeast(0)
     val usesCenterSpring = centered && animation == ModalAnimation.Fade && animationDurationMillis == 300
     val maskMotion = if (usesCenterSpring) CenterPopupMaskMotion else tween(duration)
@@ -137,7 +139,7 @@ fun Modal(
             }) {
                 Box(
                     Modifier.fillMaxSize().then(with(panelScope) { Modifier.animateEnterExit(fadeIn(maskMotion), fadeOut(maskMotion)) })
-                        .background(theme.fillMask).let {
+                        .background(overlayColor).let {
                         if (maskClosable) it.clickable(onClick = onClose)
                         else it.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                     },

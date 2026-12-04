@@ -72,7 +72,7 @@ fun Mask(
     val background = if (color == Color.Black || color == Color.White) {
         color.copy(alpha = opacity.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.55f)
     } else color
-    Portal {
+    LayeredPortal(1000f, bringToFront = visible) {
         Layout(content = {
             Box(modifier.fillMaxSize().graphicsLayer { alpha = animatedOpacity.value.coerceIn(0f, 1f) }) {
                 val input = if (visible && onMaskClick != null) {
