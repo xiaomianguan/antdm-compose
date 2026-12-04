@@ -234,6 +234,8 @@ Segmented now uses the reference example headings and section layout, including 
 
 Numeric Input now accepts signed and exponent values, keeps incomplete drafts local, and clamps to configured bounds on blur. Desktop checks covered both bounds, exponent input, leading zeroes, and incomplete drafts. A temporary A015 fixture accepted −8 and clamped it to −5 on blur. The restored showcase and both app builds compiled successfully.
 
+StringStepper now supports a caller-owned empty value. An offscreen Desktop check exercised an initially empty field with a nonempty default, a proposed increment that left the controlled field empty, exact increments beyond JavaScript’s safe integer range, and resetting the value to empty. The Android and Desktop builds passed.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

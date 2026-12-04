@@ -87,7 +87,7 @@ fun Stepper(
     styles = styles,
 )
 
-/** Stepper with arbitrary precision values carried as strings. */
+/** Stepper with arbitrary precision values carried as strings. Set [controlled] to own an empty [value]. */
 @Composable
 fun StringStepper(
     modifier: Modifier = Modifier,
@@ -105,10 +105,11 @@ fun StringStepper(
     onFocus: (() -> Unit)? = null,
     onBlur: (() -> Unit)? = null,
     styles: StepperStyles = StepperStyles(),
+    controlled: Boolean = value != null,
 ) = StepperCore(
     modifier = modifier,
-    controlledValue = value?.let { MiniDecimal.parse(it) },
-    controlled = value != null,
+    controlledValue = if (controlled) value?.let(MiniDecimal::parse) else null,
+    controlled = controlled,
     defaultValue = defaultValue?.let { MiniDecimal.parse(it) },
     onChange = { onChange?.invoke(it?.toString()) },
     min = min?.let { MiniDecimal.parse(it) },
