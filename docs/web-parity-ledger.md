@@ -226,6 +226,8 @@ Plain Popover now flips to the opposite side when the requested side runs out of
 
 NoticeBar now rounds each horizontal marquee traversal to whole seconds as the browser does, using the text width for the first pass and the text plus viewport width on repeats. The live example measured 984px of text and a 20s first transition. An offscreen Desktop check measured 3.05s for a 3s first pass and 5.03s for a 5s reentry pass, including frame scheduling. A015 screenshot correlation measured 50.1dp/s on the long notice. Both Android apps built and Desktop compiled. The preceding Popover milestone passed the full 83-route catalog, showcase interactions and sample smoke test on A015.
 
+NoticeBar now renders its trailing content alongside the close button and supports independent body and close actions. It exposes the web height, border, surface, icon and text styling controls. A temporary A015 fixture verified both actions, the custom close icon, the trailing slot and the configured surface and height. The restored showcase passed its dismissal check. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

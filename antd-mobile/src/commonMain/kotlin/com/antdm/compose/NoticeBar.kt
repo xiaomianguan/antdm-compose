@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import com.antdm.compose.internal.sideBorders
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,14 @@ data class NoticeBarStyle(
     val shape: NoticeBarShape = NoticeBarShape.Rectangular,
     val border: NoticeBarBorder = NoticeBarBorder.Block,
     val wrap: Boolean = false,
+    val height: Dp = 40.dp,
+    val borderWidth: Dp = 1.dp,
+    val neutralRadius: Dp = 4.dp,
+    val fontSize: TextUnit = 15.sp,
+    val iconSize: TextUnit = 18.sp,
+    val textColor: Color? = null,
+    val backgroundColor: Color? = null,
+    val borderColor: Color? = null,
 )
 
 private data class NoticeColors(val foreground: Color, val surface: Color, val border: Color)
@@ -116,7 +126,7 @@ fun NoticeBar(
     color: Color = AntTheme.current.colorTextBaseInverse,
     backgroundColor: Color = AntTheme.current.colorTextCaption,
     icon: (@Composable () -> Unit)? = LocalAntIcons.current.noticeBarIcon ?: {
-        Icon(MobileIcon.SoundOutline, size = 18.sp, color = currentTextStyle().color)
+        Icon(MobileIcon.SoundOutline, size = currentTextStyle().fontSize, color = currentTextStyle().color)
     },
     action: (@Composable () -> Unit)? = null,
     marquee: MarqueeOptions = defaultNoticeMarquee(),
@@ -124,7 +134,8 @@ fun NoticeBar(
     onClose: () -> Unit = {},
     onPress: (() -> Unit)? = null,
     style: NoticeBarStyle = NoticeBarStyle(),
-) = NoticeBar(modifier, mode, color, backgroundColor, icon, action, marquee, marqueeState, onClose, onPress, style) {
+    closeIcon: (@Composable () -> Unit)? = null,
+) = NoticeBar(modifier, mode, color, backgroundColor, icon, action, marquee, marqueeState, onClose, onPress, style, closeIcon) {
     val vertical = marquee.direction == MarqueeDirection.Up || marquee.direction == MarqueeDirection.Down
     Text(text, maxLines = if (style.wrap || vertical) Int.MAX_VALUE else 1)
 }
@@ -136,7 +147,7 @@ fun NoticeBar(
     color: Color = AntTheme.current.colorTextBaseInverse,
     backgroundColor: Color = AntTheme.current.colorTextCaption,
     icon: (@Composable () -> Unit)? = LocalAntIcons.current.noticeBarIcon ?: {
-        Icon(MobileIcon.SoundOutline, size = 18.sp, color = currentTextStyle().color)
+        Icon(MobileIcon.SoundOutline, size = currentTextStyle().fontSize, color = currentTextStyle().color)
     },
     action: (@Composable () -> Unit)? = null,
     marquee: MarqueeOptions = defaultNoticeMarquee(),
@@ -144,35 +155,43 @@ fun NoticeBar(
     onClose: () -> Unit = {},
     onPress: (() -> Unit)? = null,
     style: NoticeBarStyle = NoticeBarStyle(),
+    closeIcon: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = noticeColors(style.tone, color, backgroundColor)
+    val baseColors = noticeColors(style.tone, color, backgroundColor)
+    val colors = NoticeColors(
+        style.textColor ?: baseColors.foreground,
+        style.backgroundColor ?: baseColors.surface,
+        style.borderColor ?: baseColors.border,
+    )
+    val stroke = style.borderWidth.coerceAtLeast(0.dp)
     val shape = RoundedCornerShape(when (style.shape) {
         NoticeBarShape.Rectangular -> 0.dp
-        NoticeBarShape.Neutral -> 4.dp
+        NoticeBarShape.Neutral -> style.neutralRadius
         NoticeBarShape.Rounded -> 1000.dp
     })
     val textStyle = TextStyle(
-        color = colors.foreground, fontSize = 15.sp,
+        color = colors.foreground, fontSize = style.fontSize,
         lineHeight = if (style.wrap) 22.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
+    val iconStyle = textStyle.copy(fontSize = style.iconSize)
     var showing by remember { mutableStateOf(true) }
     if (!showing) return
     Row(
         modifier.fillMaxWidth()
-            .then(if (style.wrap) Modifier else Modifier.height(40.dp))
+            .then(if (style.wrap) Modifier else Modifier.height(style.height))
             .clip(shape).background(colors.surface)
-            .then(when (style.border) {
-                NoticeBarBorder.Block -> Modifier.sideBorders(colors.border, top = 1.dp, bottom = 1.dp)
-                NoticeBarBorder.All -> Modifier.border(1.dp, colors.border, shape).padding(1.dp)
+            .then(if (stroke == 0.dp) Modifier else when (style.border) {
+                NoticeBarBorder.Block -> Modifier.sideBorders(colors.border, top = stroke, bottom = stroke)
+                NoticeBarBorder.All -> Modifier.border(stroke, colors.border, shape).padding(stroke)
                 NoticeBarBorder.None -> Modifier
             })
             .padding(horizontal = 12.dp, vertical = if (style.wrap) 8.dp else 0.dp)
-            .let { if (mode != NoticeBarMode.Closable && onPress != null) it.clickable(onClick = onPress) else it },
+            .let { if (onPress != null) it.clickable(onClick = onPress) else it },
         verticalAlignment = if (style.wrap) Alignment.Top else Alignment.CenterVertically,
     ) {
-        if (icon != null) Box(Modifier.padding(end = 8.dp)) { ProvideAntTextStyle(textStyle, icon) }
+        if (icon != null) Box(Modifier.padding(end = 8.dp)) { ProvideAntTextStyle(iconStyle, icon) }
         if (style.wrap) Box(Modifier.weight(1f)) {
             ProvideAntTextStyle(textStyle, content)
         } else MarqueeLayout(
@@ -184,19 +203,24 @@ fun NoticeBar(
             ProvideAntTextStyle(textStyle, content)
         }
         if (mode != NoticeBarMode.Normal || action != null) {
-            Box(
-                Modifier.let {
-                    if (mode == NoticeBarMode.Closable) it.clickable(role = Role.Button) {
-                        showing = false
-                        onClose()
-                    } else it
-                }.padding(start = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+            Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (action != null) ProvideAntTextStyle(textStyle, action)
-                else if (mode == NoticeBarMode.Link) Icon(MobileIcon.RightOutline, size = 14.sp, color = colors.foreground)
-                else Box(Modifier.size(24.dp).semantics { contentDescription = "Close notice" }, contentAlignment = Alignment.Center) {
-                    LocalAntIcons.current.noticeBarClose?.invoke() ?: Icon(MobileIcon.CloseOutline, size = 18.sp, color = colors.foreground)
+                if (mode == NoticeBarMode.Closable) {
+                    Box(
+                        Modifier.offset(x = 3.dp).size(24.dp)
+                            .clickable(role = Role.Button) {
+                                showing = false
+                                onClose()
+                            }.semantics { contentDescription = "Close notice" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ProvideAntTextStyle(iconStyle) {
+                            (closeIcon ?: LocalAntIcons.current.noticeBarClose)?.invoke()
+                                ?: Icon(MobileIcon.CloseOutline, size = style.iconSize, color = colors.foreground)
+                        }
+                    }
+                } else if (mode == NoticeBarMode.Link && action == null) {
+                    Icon(MobileIcon.RightOutline, size = 14.sp, color = colors.foreground)
                 }
             }
         }
