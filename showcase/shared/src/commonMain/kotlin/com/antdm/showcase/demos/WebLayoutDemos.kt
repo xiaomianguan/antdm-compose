@@ -1,6 +1,7 @@
 package com.antdm.showcase.demos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -197,21 +198,17 @@ internal fun WebExampleBlock(
 }
 
 @Composable
-private fun LayoutExample(title: String, content: @Composable () -> Unit) {
-    ListHeader(title)
-    Column(Modifier.fillMaxWidth().padding(12.dp)) { content() }
-}
-
-@Composable
 internal fun WebEmptyDemo() {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        LayoutExample("Basic") { Empty() }
-        LayoutExample("Description") { Empty(description = "No data") }
-        LayoutExample("Custom size") {
-            Empty(description = "No data", imageWidth = 128.dp, verticalPadding = 64.dp)
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState()),
+    ) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) { Empty() }
+        WebExampleBlock("描述文字", contentPadding = 0.dp) { Empty(description = "暂无数据") }
+        WebExampleBlock("自定义样式", contentPadding = 0.dp) {
+            Empty(description = "暂无数据", imageWidth = 128.dp, verticalPadding = 64.dp)
         }
-        LayoutExample("Custom image") {
-            Empty(description = "No data", verticalPadding = 64.dp) {
+        WebExampleBlock("自定义图片", contentPadding = 0.dp) {
+            Empty(description = "暂无数据", verticalPadding = 64.dp) {
                 Icon(MobileIcon.QuestionCircleOutline, size = 48.sp, color = AntTheme.current.colorIconBase)
             }
         }
@@ -328,27 +325,27 @@ internal fun WebMaskDemo() {
 internal fun WebGridDemo() {
     val theme = AntTheme.current
     @Composable fun cell(label: String) {
-        Text(
-            label,
-            Modifier.fillMaxWidth().background(theme.fillSelection).padding(10.dp),
-            style = TextStyle(color = theme.brandPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-        )
-    }
-    Column {
-        LayoutExample("Basic") {
-            Grid(3, (1..6).map { GridCell { cell(it.toString()) } }, horizontalGap = 8.dp, verticalGap = 8.dp)
+        Box(
+            Modifier.fillMaxWidth().height(17.dp).background(theme.fillBody)
+                .border(1.dp, Color(0xFF999999)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = TextStyle(color = Color(0xFF999999), fontSize = 13.sp))
         }
-        LayoutExample("Column spans") {
-            Grid(
-                3,
-                listOf(1, 2, 3, 2, 1, 1, 1).mapIndexed { index, span -> GridCell(span) { cell("Item ${index + 1}") } },
-                horizontalGap = 8.dp,
-                verticalGap = 8.dp,
-            )
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC))) {
+        WebExampleBlock("基础用法") {
+            val cells = ('A'..'E').map { GridCell { cell(it.toString()) } }
+            Grid(3, cells, horizontalGap = 8.dp, verticalGap = 8.dp)
+        }
+        WebExampleBlock("控制格子的跨度") {
+            val cells = listOf(1, 2, 2, 1, 3).mapIndexed { index, span ->
+                GridCell(span) { cell(('A' + index).toString()) }
+            }
+            Grid(3, cells, horizontalGap = 8.dp, verticalGap = 8.dp)
         }
     }
 }
-
 
 @Composable
 internal fun WebScrollMaskDemo() {

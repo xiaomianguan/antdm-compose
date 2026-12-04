@@ -182,6 +182,8 @@ Popup now includes the eight edge and style cases plus the separately launchable
 
 ProgressBar now includes both deployed examples, gradient fill and the web 300ms easing curve. The A015 measured 203, 305, 1,016 and 0 blue pixels on a 1,016px track at 20%, 30%, 100% and reset. The browser reached 27.4% at 140ms after the click, and the Android video reached 27.4% about 114ms after its first captured update. The recordings use different time origins. All four PageIndicator examples rendered, and Android scans measured the default active pill and vertical indicator at 34 × 8px and 8 × 34px. The interaction smoke suite passed. Complete paired raster comparisons remain open.
 
+Grid now reproduces the two A–E layouts, including the two-column spans and full-width final cell. Empty now uses the original labels and all four fixtures, preserves the illustration aspect ratio, and supports a URL image and composable description. The A015 rendered all Grid cells and all Empty examples. The browser measured 17px grid cells with 8px gaps and 64 × 41, 128 × 82, and 48 × 48 Empty artwork. Both Android apps built and desktop compiled. Complete paired raster comparisons remain open.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
