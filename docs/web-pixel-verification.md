@@ -221,3 +221,17 @@ The live Result example and the A015 used the same six SVG paths. The browser's 
 | Info | 92 / 2,704 | 1,813 |
 
 These three crops still differ after color normalization. The other icon rasters and full Result sections remain open. [Upstream Result example](https://ant-design-mobile.antgroup.com/~demos/result-demo1)
+
+## Grid cells and Empty artwork
+
+The 411px browser viewport and A015 captures were converted to a common sRGB profile. Android crops were downsampled to the corresponding browser dimensions with a box filter. Crops were aligned to each declared cell or illustration rather than the app navigation bar.
+
+| Paired case | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Grid, all ten cells across both layouts | 304 / 29,971 |
+| Empty, default illustration | 0 / 2,624 |
+| Empty, illustration with description | 0 / 2,624 |
+| Empty, enlarged illustration | 115 / 10,496 |
+| Empty, custom question icon | 310 / 2,304 |
+
+The zero-difference counts use the 16-level threshold. The heading and description text outside the selected crops still need full-page comparison. [Grid example](https://ant-design-mobile.antgroup.com/~demos/grid-demo1) · [Empty example](https://ant-design-mobile.antgroup.com/~demos/empty-demo1)
