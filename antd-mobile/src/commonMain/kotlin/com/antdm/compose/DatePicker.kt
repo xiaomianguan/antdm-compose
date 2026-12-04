@@ -135,6 +135,7 @@ fun DatePicker(
         onPickerChange = { picked -> model.selectionDate(picked.values)?.let(onPickerChange) },
         onChange = { picked ->
             model.selectionDate(picked.values)?.let { date ->
+                onOk(date)
                 val selected = picked.values.first() == TillNowValue
                 if (tillNowSelected == null) innerTillNow = selected
                 if (selected != selectedTillNow) onTillNowChange(selected)
@@ -142,7 +143,6 @@ fun DatePicker(
                 onChange(date)
             }
         },
-        onOk = { picked -> model.selectionDate(picked.values)?.let(onOk) },
         onDismiss = onDismiss,
         trigger = trigger?.let { render ->
             { _, open ->
@@ -254,8 +254,12 @@ private class DateWheelModel(
                 .coerceIn(minimum, maximum)
         }
         if (usesQuarters) {
-            val month = (values.getOrElse(1) { 1 } - 1) * 3 + 1
-            return LocalDateTime(year, month, 1, 0, 0).coerceIn(minimum, maximum)
+            val current = currentLocalDateTime()
+            val quarter = values.getOrElse(1) { 1 }
+            val month = (quarter - 1) * 3 + current.month.ordinal % 3 + 1
+            val dayInYear = minOf(current.day, daysInMonth(year, current.month.ordinal + 1))
+            val day = minOf(dayInYear, daysInMonth(year, month))
+            return LocalDateTime(year, month, day, 0, 0).coerceIn(minimum, maximum)
         }
         return LocalDateTime(
             year, values.getOrElse(1) { 1 }, values.getOrElse(2) { 1 },

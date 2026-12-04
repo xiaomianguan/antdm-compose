@@ -188,6 +188,8 @@ Result now presents all six deployed examples with the original title and descri
 
 Dialog now uses the deployed example headings and explanatory text. The declarative example uses the reference message and single acknowledgement action. On A015, both the basic alert and the declarative dialog opened and dismissed through acknowledgement. Both Android apps built and desktop compiled. Paired dialog rasters remain open.
 
+DatePicker quarter confirmation now retains the reference date’s position within the quarter. On the A015 on December 4, choosing the third quarter returned September 4. A single conversion supplies both confirmation callbacks, including when the selection is Till Now. Both Android apps built and desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
