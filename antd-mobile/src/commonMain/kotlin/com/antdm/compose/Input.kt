@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.antdm.compose.internal.MiniDecimal
 import com.antdm.compose.theme.AntTheme
 
 enum class InputStatus { Error, Warning }
@@ -59,7 +60,8 @@ internal val LocalFormItemFeedback = androidx.compose.runtime.compositionLocalOf
  * A single-line Ant Design Mobile input.
  *
  * Controlled when [value] is non-null. [maxLength] limits user edits in text fields, in UTF-16
- * code units, after the keyboard has finished composing the text.
+ * code units, after the keyboard has finished composing the text. [min] and [max] clamp
+ * numeric values when the field loses focus.
  */
 @Composable
 fun Input(
@@ -90,6 +92,8 @@ fun Input(
     styles: InputStyles = InputStyles(),
     onlyShowClearWhenFocus: Boolean = true,
     onClear: (() -> Unit)? = null,
+    min: Double? = null,
+    max: Double? = null,
 ) = InputImpl(
     modifier, value, onChangeText, defaultValue, placeholder, allowClear, clearIcon, disabled, readOnly,
     maxLength, prefix, suffix, showCount, countFormatter, status, type, inputStyle, inputModifier,
@@ -98,6 +102,8 @@ fun Input(
     webSingleLine = true,
     onlyShowClearWhenFocus = onlyShowClearWhenFocus,
     onClear = onClear,
+    min = min,
+    max = max,
 )
 
 /** Convenience: string prefix/suffix (RN renders them as text with the input's font size). */
@@ -193,17 +199,23 @@ internal fun InputImpl(
     webSingleLine: Boolean = false,
     onlyShowClearWhenFocus: Boolean = true,
     onClear: (() -> Unit)? = null,
+    min: Double? = null,
+    max: Double? = null,
 ) {
     val theme = AntTheme.current
-    var inner by remember { mutableStateOf(TextFieldValue(defaultValue)) }
+    val numberField = webSingleLine && type == InputType.Number
+    fun reported(text: String) = if (numberField) nativeNumberValue(text) else text
+    var inner by remember { mutableStateOf(TextFieldValue(reported(defaultValue))) }
     // The IME can temporarily exceed the limit while composing a character.
     var beforeComposition by remember { mutableStateOf<TextFieldValue?>(null) }
-    val text = value ?: inner.text
-    // Keep selection when controlled.
-    val fieldValue = if (value != null && value != inner.text) {
-        TextFieldValue(value, TextRange(value.length)).also { inner = it }
-    } else inner
     var focused by remember { mutableStateOf(false) }
+    val reportedInner = reported(inner.text)
+    val modelText = value?.let(::reported) ?: reportedInner
+    // Keep selection and the visible numeric draft when the value reported to the caller agrees.
+    val fieldValue = if (modelText != reportedInner || (numberField && !focused && inner.text != modelText)) {
+        TextFieldValue(modelText, TextRange(modelText.length)).also { inner = it }
+    } else inner
+    val text = fieldValue.text
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
@@ -221,7 +233,9 @@ internal fun InputImpl(
         null -> null
     }
 
-    fun format(t: String) = if (type == InputType.Number) t.filter { it.isDigit() || it == '.' } else t
+    fun format(t: String) = if (type == InputType.Number && !numberField) {
+        t.filter { it.isDigit() || it == '.' }
+    } else t
     fun push(t: String) {
         beforeComposition = null
         inner = TextFieldValue(t, TextRange(t.length))
@@ -255,7 +269,9 @@ internal fun InputImpl(
         BasicTextField(
             value = fieldValue,
             onValueChange = { nv ->
-                if (!editable) return@BasicTextField
+                if (!editable || (numberField && nv.composition == null && !NumberDraft.matches(nv.text))) {
+                    return@BasicTextField
+                }
                 var next = transformInput?.invoke(nv) ?: nv.copy(text = format(nv.text))
                 if (multiline != null && maxCfg != null && next.composition == null && next.text.length > maxCfg) {
                     val boundaries = graphemeBoundaries(next.text)
@@ -276,7 +292,8 @@ internal fun InputImpl(
                     return@BasicTextField
                 }
                 inner = next
-                if (next.text != text) onChangeText?.invoke(next.text)
+                val nextValue = reported(next.text)
+                if (nextValue != reported(text)) onChangeText?.invoke(nextValue)
             },
             enabled = !disabled,
             readOnly = readOnly,
@@ -297,7 +314,7 @@ internal fun InputImpl(
                 imeAction = if (multiline == null) ImeAction.Done else ImeAction.Default,
             ),
             keyboardActions = KeyboardActions(onDone = {
-                onSubmitEditing?.invoke(text)
+                onSubmitEditing?.invoke(reported(text))
                 focusManager.clearFocus()
             }),
             modifier = m
@@ -315,7 +332,19 @@ internal fun InputImpl(
                                 if (limited.text != text) push(limited.text)
                                 beforeComposition = null
                             }
-                            if (!webSingleLine && multiline == null && maxCfg != null && text.length > maxCfg) push(text.take(maxCfg))
+                            if (numberField) {
+                                val number = reported(inner.text).toDoubleOrNull()
+                                if (number == null) {
+                                    inner = TextFieldValue("")
+                                } else {
+                                    val lowerBound = min?.takeIf { it.isFinite() } ?: Double.NEGATIVE_INFINITY
+                                    val upperBound = max?.takeIf { it.isFinite() } ?: Double.POSITIVE_INFINITY
+                                    val bounded = number.coerceAtLeast(lowerBound).coerceAtMost(upperBound)
+                                    if (bounded != number) push(MiniDecimal.of(bounded).toString())
+                                }
+                            } else if (!webSingleLine && multiline == null && maxCfg != null && text.length > maxCfg) {
+                                push(text.take(maxCfg))
+                            }
                             onBlur?.invoke()
                         }
                     }
@@ -342,7 +371,7 @@ internal fun InputImpl(
         )
     }
 
-    val showClear = editable && allowClear && text.isNotEmpty() && (!onlyShowClearWhenFocus || focused)
+    val showClear = editable && allowClear && reported(text).isNotEmpty() && (!onlyShowClearWhenFocus || focused)
     val clear: @Composable (Modifier) -> Unit = { m ->
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
@@ -426,6 +455,12 @@ internal fun InputImpl(
         }
     }
 }
+
+private val NumberDraft = Regex("""[+-]?(?:(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]*)?|\.)?""")
+
+private fun nativeNumberValue(text: String): String = text.takeIf {
+    !it.startsWith("+") && !it.endsWith(".") && NumberDraft.matches(it) && it.toDoubleOrNull()?.isFinite() == true
+}.orEmpty()
 
 /** Shortens the inserted text while keeping the unedited prefix and suffix. */
 private fun TextFieldValue.limitTextEdit(previous: TextFieldValue, maxLength: Int): TextFieldValue {

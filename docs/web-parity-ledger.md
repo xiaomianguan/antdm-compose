@@ -232,6 +232,8 @@ Stepper now increments once on release. The browser stayed at 1 during a 1.9s pr
 
 Segmented now uses the reference example headings and section layout, including an intrinsic-width custom date strip, and exposes the five web color overrides. A015 verified basic and controlled selection, disabled options and group, appended options, and custom labels. The Desktop indicator reached 8.4%, 52.1% and 93.3% of its travel at 75, 150 and 225ms, compared with 8.7%, 51.7% and 93.1% in the live browser. Both Android apps built and Desktop compiled. The initial paired strip still differs.
 
+Numeric Input now accepts signed and exponent values, keeps incomplete drafts local, and clamps to configured bounds on blur. Desktop checks covered both bounds, exponent input, leading zeroes, and incomplete drafts. A temporary A015 fixture accepted −8 and clamped it to −5 on blur. The restored showcase and both app builds compiled successfully.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
