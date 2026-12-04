@@ -53,6 +53,15 @@ data class SegmentedOption<T : Any>(
     val labelContent: (@Composable () -> Unit)? = null,
 )
 
+/** The strip and item colors exposed by the web Segmented component. */
+data class SegmentedColors(
+    val background: Color? = null,
+    val item: Color? = null,
+    val selectedBackground: Color? = null,
+    val selectedItem: Color? = null,
+    val disabledItem: Color? = null,
+)
+
 private val SegmentedEasing = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1f)
 private val SegmentedShape = RoundedCornerShape(2.dp)
 private val SegmentedShadow = Modifier
@@ -69,6 +78,7 @@ fun <T : Any> Segmented(
     defaultValue: T? = null,
     block: Boolean = false,
     disabled: Boolean = LocalAntDisabled.current,
+    colors: SegmentedColors = SegmentedColors(),
     onChange: (T) -> Unit = {},
 ) {
     val theme = AntTheme.current
@@ -81,7 +91,7 @@ fun <T : Any> Segmented(
     val density = LocalDensity.current
     Box(
         modifier.then(if (block) Modifier.fillMaxWidth() else Modifier)
-            .background(theme.fillGrey, SegmentedShape).padding(2.dp).selectableGroup(),
+            .background(colors.background ?: theme.fillGrey, SegmentedShape).padding(2.dp).selectableGroup(),
     ) {
         if (target != null) {
             val x by animateDpAsState(with(density) { target.x.toDp() }, tween(300, easing = SegmentedEasing), label = "Segment offset")
@@ -90,7 +100,7 @@ fun <T : Any> Segmented(
                 Box(
                     Modifier.absoluteOffset { IntOffset(x.roundToPx(), 0) }.width(width)
                         .fillMaxHeight().then(SegmentedShadow)
-                        .background(theme.fillBase, SegmentedShape),
+                        .background(colors.selectedBackground ?: theme.fillBase, SegmentedShape),
                 )
             }
         }
@@ -100,9 +110,9 @@ fun <T : Any> Segmented(
                 val enabled = !disabled && !option.disabled
                 val color by animateColorAsState(
                     when {
-                        !enabled -> theme.colorTextCaption
-                        active -> theme.colorTextBase
-                        else -> theme.colorTextParagraph
+                        !enabled -> colors.disabledItem ?: theme.colorTextCaption
+                        active -> colors.selectedItem ?: theme.colorTextBase
+                        else -> colors.item ?: theme.colorTextParagraph
                     },
                     tween(300, easing = SegmentedEasing),
                     label = "Segment text",

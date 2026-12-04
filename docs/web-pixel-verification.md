@@ -297,3 +297,17 @@ The other fixtures ran on the A015 and still need paired pixel measurements. [Ch
 ## Slider drag popover
 
 Both captures show the value 60 while its thumb is held in a drag. The browser and A015 panels were aligned at the top and center, normalized to sRGB and downsampled at the original density ratio. The Android body was roughly 2dp wider than the browser body. In the 41 × 40 crop of the body and arrow, 228 of 1,640 pixels differed by more than 16 RGB levels. The A015 showed no hint before the drag or after release. [Slider example](https://ant-design-mobile.antgroup.com/~demos/slider-demo1)
+
+## Segmented indicator motion
+
+The live browser’s width and translation transitions were sampled at controlled timestamps. A Desktop Compose scene used the same times with a solid custom indicator color to identify the thumb bounds. Positions are normalized to the start and end of the move.
+
+| Time | Browser travel | Compose travel | Compose width change |
+| --- | ---: | ---: | ---: |
+| 0ms | 0% | 0% | 0% |
+| 75ms | 8.7% | 8.4% | 10% |
+| 150ms | 51.7% | 52.1% | 50% |
+| 225ms | 93.1% | 93.3% | 95% |
+| 300ms | 100% | 100% | 100% |
+
+A separate fresh A015 and 411px browser strip comparison found 1,084 of 8,192 pixels over the 16-level threshold after sRGB conversion. The browser strip measured about 244.5 × 32px and the A015 strip about 256 × 32dp. [Segmented reference](https://ant-design-mobile.antgroup.com/~demos/segmented-demo1)

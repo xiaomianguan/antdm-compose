@@ -230,6 +230,8 @@ NoticeBar now renders its trailing content alongside the close button and suppor
 
 Stepper now increments once on release. The browser stayed at 1 during a 1.9s press and advanced to 2 on click. On A015, the field stayed at 1 during a 2.4s hold, advanced to 2 on release, and advanced to 3 on the next tap. The integer, decimal, step-size, disabled, custom-size and arbitrary-precision checks also passed. Both Android apps built and Desktop compiled.
 
+Segmented now uses the reference example headings and section layout, including an intrinsic-width custom date strip, and exposes the five web color overrides. A015 verified basic and controlled selection, disabled options and group, appended options, and custom labels. The Desktop indicator reached 8.4%, 52.1% and 93.3% of its travel at 75, 150 and 225ms, compared with 8.7%, 51.7% and 93.1% in the live browser. Both Android apps built and Desktop compiled. The initial paired strip still differs.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

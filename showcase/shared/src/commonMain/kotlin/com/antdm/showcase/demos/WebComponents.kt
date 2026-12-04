@@ -560,22 +560,21 @@ internal fun WebSegmentedDemo() {
     val maps = listOf("Map", "Transit", "Satellite").map { SegmentedOption(it) }
     var selectedMap by remember { mutableStateOf("Map") }
     var moreLoaded by remember { mutableStateOf(false) }
-    val theme = AntTheme.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(theme.fillBody)) {
-        SegmentExample("Basic") {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFFFAFBFC))) {
+        WebExampleBlock("基础用法") {
             Segmented((periods + "Yearly").map { SegmentedOption(it) })
         }
-        SegmentExample("Full width") {
+        WebExampleBlock("`block` 属性使其适合父元素宽度") {
             Segmented(listOf("123", "456", "long-long-long").map { SegmentedOption(it) }, block = true)
         }
-        SegmentExample("Controlled") {
+        WebExampleBlock("受控的 Segmented") {
             Segmented(maps, value = selectedMap, onChange = { selectedMap = it })
         }
-        SegmentExample("Disabled options") {
+        WebExampleBlock("禁用状态 1") {
             Segmented((periods + "Yearly").mapIndexed { index, label -> SegmentedOption(label, disabled = index % 2 == 1) })
         }
-        SegmentExample("Disabled group") { Segmented(maps, disabled = true) }
-        SegmentExample("Dynamic options") {
+        WebExampleBlock("禁用状态 2") { Segmented(maps, disabled = true) }
+        WebExampleBlock("动态数据") {
             Space(vertical = true, verticalGap = 10.dp) {
                 val choices = if (moreLoaded) periods + listOf("Quarterly", "Yearly") else periods
                 Segmented(choices.map { SegmentedOption(it) })
@@ -583,13 +582,13 @@ internal fun WebSegmentedDemo() {
             }
         }
         val icons = listOf("List" to MobileIcon.UnorderedListOutline, "Kanban" to MobileIcon.AppOutline)
-        SegmentExample("With icons") {
+        WebExampleBlock("设置图标") {
             Segmented(icons.map { (label, icon) -> SegmentedOption(label, icon = { Icon(icon, size = 13.sp, color = it) }) })
         }
-        SegmentExample("Icons only") {
+        WebExampleBlock("只设置图标") {
             Segmented(icons.map { (label, icon) -> SegmentedOption(label, label = null, icon = { Icon(icon, size = 13.sp, color = it) }) })
         }
-        SegmentExample("Custom user content") {
+        WebExampleBlock("自定义渲染 1") {
             Segmented((1..3).map { number ->
                 SegmentedOption(number, labelContent = {
                     Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -599,7 +598,7 @@ internal fun WebSegmentedDemo() {
                 })
             })
         }
-        SegmentExample("Custom date content") {
+        WebExampleBlock("自定义渲染 2") {
             Segmented(listOf("Spring" to "Jan-Mar", "Summer" to "Apr-Jun", "Autumn" to "Jul-Sept", "Winter" to "Oct-Dec").map { (season, months) ->
                 SegmentedOption(season, labelContent = {
                     Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -607,13 +606,7 @@ internal fun WebSegmentedDemo() {
                         Text(months)
                     }
                 })
-            }, block = true)
+            })
         }
     }
-}
-
-@Composable
-private fun SegmentExample(title: String, content: @Composable () -> Unit) {
-    ListHeader(title)
-    Column(Modifier.fillMaxWidth().background(AntTheme.current.fillBase).padding(12.dp)) { content() }
 }
