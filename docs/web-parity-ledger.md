@@ -204,6 +204,8 @@ Card now uses the documented gray surrounds and exposes the web header gap, padd
 
 Badge now uses the reference example spacing and surfaces. All four groups rendered on A015. For aligned 10 × 10 browser and Android dot crops, the blue, green and orange offsets differed above tolerance at 4, 0 and 4 pixels, respectively. Bordered and text badge rasters remain open. Both Android apps built and desktop compiled.
 
+Badge now renders numeric labels without an implicit cap, preserves zero, and supports composable label content. An offscreen Desktop check exercised those cases and the explicit overflow cap. All four showcase sections opened on the A015.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

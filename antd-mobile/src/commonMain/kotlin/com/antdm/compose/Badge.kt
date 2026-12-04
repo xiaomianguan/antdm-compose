@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,7 +35,7 @@ fun Badge(
     modifier: Modifier = Modifier,
     text: Any? = null,
     size: BadgeSize = BadgeSize.Small,
-    overflowCount: Int = 99,
+    overflowCount: Int? = null,
     dot: Boolean = false,
     corner: Boolean = false,
     color: Color = AntTheme.current.brandError,
@@ -45,20 +44,21 @@ fun Badge(
     top: Dp = 0.dp,
     rightFraction: Float = 0f,
     topFraction: Float = 0f,
+    labelContent: (@Composable () -> Unit)? = null,
     content: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val label = when (text) {
         null -> ""
-        is Number -> if (text.toDouble() > overflowCount) "$overflowCount+" else text.toString()
+        is Number -> if (overflowCount != null && text.toDouble() > overflowCount) "$overflowCount+" else text.toString()
         else -> text.toString()
     }
     val foreground = AntTheme.current.colorTextBaseInverse
     val style = TextStyle(color = foreground, fontSize = 9.sp, lineHeight = 12.sp, textAlign = TextAlign.Center)
-    val visible = dot || label.isNotEmpty()
+    val visible = dot || label.isNotEmpty() || labelContent != null
     val borderWidth = if (bordered) 1.dp else 0.dp
 
     if (content == null) {
-        if (visible) BadgeMark(modifier, label, size, dot, color, borderWidth, style)
+        if (visible) BadgeMark(modifier, label, size, dot, color, borderWidth, style, labelContent)
         return
     }
     val ribbon = corner && !dot
@@ -74,7 +74,11 @@ fun Badge(
                         .width(if (large) 104.dp else 72.dp)
                         .background(color),
                     contentAlignment = Alignment.Center,
-                ) { Text(label, style = style) }
+                ) {
+                    ProvideAntTextStyle(style) {
+                        if (labelContent != null) labelContent() else Text(label)
+                    }
+                }
             }
         }
         return
@@ -83,7 +87,7 @@ fun Badge(
         modifier = modifier,
         content = {
             Box(content = content)
-            BadgeMark(Modifier, label, size, dot, color, borderWidth, style)
+            BadgeMark(Modifier, label, size, dot, color, borderWidth, style, labelContent)
         },
     ) { measurables, constraints ->
         val anchor = measurables[0].measure(constraints)
@@ -106,6 +110,7 @@ private fun BadgeMark(
     color: Color,
     borderWidth: Dp,
     style: TextStyle,
+    labelContent: (@Composable () -> Unit)?,
 ) {
     val background = modifier.background(color, CircleShape)
     val frame = if (borderWidth > 0.dp) {
@@ -114,8 +119,14 @@ private fun BadgeMark(
     if (dot) {
         Box(frame.size(if (size == BadgeSize.Large) 16.dp else 10.dp))
     } else {
-        Box(frame.defaultMinSize(minWidth = 8.dp).height(14.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = style, maxLines = 1, softWrap = false)
+        Box(
+            frame.defaultMinSize(minWidth = 8.dp, minHeight = 14.dp).padding(horizontal = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            ProvideAntTextStyle(style) {
+                if (labelContent != null) labelContent()
+                else Text(label, maxLines = 1, softWrap = false)
+            }
         }
     }
 }
