@@ -311,3 +311,17 @@ The live browser’s width and translation transitions were sampled at controlle
 | 300ms | 100% | 100% | 100% |
 
 A separate fresh A015 and 411px browser strip comparison found 1,084 of 8,192 pixels over the 16-level threshold after sRGB conversion. The browser strip measured about 244.5 × 32px and the A015 strip about 256 × 32dp. [Segmented reference](https://ant-design-mobile.antgroup.com/~demos/segmented-demo1)
+
+## Swiper paging motion
+
+The web manual-control example was advanced by one slide. The browser samples measure the original slide’s translation. The controlled Desktop samples measure how much of a 400px viewport the next slide fills.
+
+| Time | Browser travel | Compose travel |
+| --- | ---: | ---: |
+| 50ms | 16.3% | 15.5% |
+| 100ms | 41.3% | 40.0% |
+| 200ms | 75.8% | 74.8% |
+| 350ms | 94.4% | 94.0% |
+| 550ms | 99.2% | 99.3% |
+
+A015 video confirmed monotonic intermediate movement through the manual transition. The matched Desktop timestamps cover programmatic movement. Gesture release and full-page pixel pairs remain open. [Swiper reference](https://ant-design-mobile.antgroup.com/~demos/swiper-demo1)

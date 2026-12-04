@@ -1,7 +1,9 @@
 package com.antdm.compose
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -51,6 +54,13 @@ import kotlinx.coroutines.launch
 
 private const val INFINITE_PAGES = 10_000
 
+// Ant Design Mobile uses a unit-mass spring with tension 200 and friction 30.
+private val SwiperPageMotion = spring(dampingRatio = 1.0606602f, stiffness = 200f, visibilityThreshold = 0.5f)
+
+private suspend fun PagerState.animatePage(target: Int, animation: AnimationSpec<Float>?) {
+    if (animation == null) animateScrollToPage(target) else animateScrollToPage(target, animationSpec = animation)
+}
+
 /** Imperative handle of a [Carousel] (RN `ref.goTo`). */
 @Stable
 class CarouselState internal constructor(internal val initialIndex: Int) {
@@ -58,6 +68,7 @@ class CarouselState internal constructor(internal val initialIndex: Int) {
     internal var scope: CoroutineScope? = null
     internal var count: Int = 0
     internal var infinite: Boolean = false
+    internal var animation: AnimationSpec<Float>? = null
 
     /** Index of the selected page in `0 until count`. */
     val selectedIndex: Int
@@ -73,7 +84,7 @@ class CarouselState internal constructor(internal val initialIndex: Int) {
                 .filter { it in 0 until p.pageCount }
                 .minBy { abs(it - p.currentPage) }
         } else index
-        scope?.launch { if (animated) p.animateScrollToPage(target) else p.scrollToPage(target) }
+        scope?.launch { if (animated) p.animatePage(target, animation) else p.scrollToPage(target) }
     }
 }
 
@@ -88,6 +99,7 @@ data class CarouselTrack(
     val bottomPadding: Dp = 0.dp,
     val matchContentHeight: Boolean = false,
     val inactiveSlideScale: Float = 1f,
+    val pageAnimation: AnimationSpec<Float>? = null,
 )
 
 /**
@@ -122,6 +134,7 @@ fun Carousel(
     state.scope = scope
     state.count = count
     state.infinite = loop
+    state.animation = track.pageAnimation
     var previousCount by remember(pager) { mutableIntStateOf(count) }
     var previousLoop by remember(pager) { mutableStateOf(loop) }
     LaunchedEffect(pager, count, loop) {
@@ -152,11 +165,11 @@ fun Carousel(
                 }
             }
     }
-    LaunchedEffect(autoplay, dragged, pager.settledPage, count) {
+    LaunchedEffect(autoplay, dragged, pager.settledPage, count, track.pageAnimation) {
         if (!autoplay || dragged || count < 2) return@LaunchedEffect
         delay(autoplayInterval)
         val next = pager.currentPage + 1
-        if (next < total) pager.animateScrollToPage(next) else if (!loop) Unit
+        if (next < total) pager.animatePage(next, track.pageAnimation) else if (!loop) Unit
     }
 
     BoxWithConstraints(modifier) {
@@ -198,17 +211,19 @@ fun Carousel(
             } else Modifier
             Box(fill.then(transform)) { if (count > 0) pageContent(page % count) }
         }
+        val fling = if (track.pageAnimation == null) PagerDefaults.flingBehavior(pager)
+            else PagerDefaults.flingBehavior(pager, snapAnimationSpec = track.pageAnimation)
         if (vertical) {
             VerticalPager(
                 pager, trackModifier, contentPadding = padding, beyondViewportPageCount = 1,
-                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove,
+                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove, flingBehavior = fling,
             ) { pageBody(it) }
         } else {
             // The web track is as tall as its tallest child when its height is automatic.
             val measuredPages = if (track.matchContentHeight && !loop) (count - 1).coerceAtLeast(0) else 1
             HorizontalPager(
                 pager, trackModifier, contentPadding = padding, beyondViewportPageCount = measuredPages,
-                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove,
+                pageSize = pageSize, snapPosition = snap, userScrollEnabled = allowTouchMove, flingBehavior = fling,
                 verticalAlignment = if (track.matchContentHeight) Alignment.Top else Alignment.CenterVertically,
             ) { pageBody(it) }
         }
@@ -252,7 +267,7 @@ fun Swiper(
         autoplayInterval = autoplayInterval, vertical = vertical, afterChange = onIndexChange,
         track = CarouselTrack(
             slideSize / 100f, trackOffset / 100f, stuckAtBoundary, trackBottomPadding,
-            matchContentHeight, inactiveSlideScale,
+            matchContentHeight, inactiveSlideScale, pageAnimation = SwiperPageMotion,
         ),
         allowTouchMove = allowTouchMove,
         pagination = { current, total ->

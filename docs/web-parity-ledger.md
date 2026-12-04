@@ -238,6 +238,8 @@ StringStepper now supports a caller-owned empty value. An offscreen Desktop chec
 
 Stepper now opens the decimal keyboard and selects the raw value after focus. On A015, tapping the formatted $ 93 displayed 93, the Android editor advertised decimal input, and typing 7 replaced the full value. Both Android apps, Desktop, and common metadata compiled.
 
+Swiper now uses the reference spring for programmatic paging, autoplay, and gesture snap settling. The manual next-slide transition reached 40.0%, 74.8%, and 94.0% at 100, 200, and 350ms in a controlled Desktop run, compared with 41.3%, 75.8%, and 94.4% in the live browser. A015 recorded intermediate frames and passed manual controls, custom and external indicators, boundary fixtures, and vertical swipes. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |
