@@ -4,9 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,7 +17,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,11 +30,12 @@ enum class DividerPosition { Center, Left, Right }
 enum class DividerVariant { Solid, Dashed }
 
 /**
- * Port of RN `Divider` (horizontal / vertical, solid / dashed, optional content).
+ * Horizontal or vertical Ant Design Mobile divider with optional content.
  *
  * @param pattern `[dashLength, gap]` for a segmented dashed line; without it a dashed line uses
- *   the platform border dash.
+ *   a dash three times the stroke width and a gap twice the stroke width.
  * @param orientationMargin distance of the content from the start/end edge for left/right positions.
+ * @param outerMargin spacing on either side of the rule along its cross axis.
  */
 @Composable
 fun Divider(
@@ -50,6 +51,7 @@ fun Divider(
     innerPadding: Dp = 16.dp,
     orientationMargin: Dp? = null,
     contentStyle: TextStyle = TextStyle.Default,
+    outerMargin: Dp = 16.dp,
 ) {
     val theme = AntTheme.current
     val t = thickness?.takeIf { it >= 0.1.dp } ?: 1.dp
@@ -73,7 +75,12 @@ fun Divider(
         }
         Box(pad) {
             ProvideAntTextStyle(
-                TextStyle(color = theme.colorTextCaption, fontSize = 14.sp).merge(contentStyle),
+                TextStyle(
+                    color = theme.colorTextCaption,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ).merge(contentStyle),
             ) {
                 if (contentSlot != null) contentSlot() else Text(content.orEmpty())
             }
@@ -81,7 +88,7 @@ fun Divider(
     }
 
     if (horizontal) {
-        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.fillMaxWidth().padding(vertical = outerMargin), verticalAlignment = Alignment.CenterVertically) {
             if (!hasContent) {
                 line(Modifier.weight(1f))
             } else {
@@ -103,7 +110,10 @@ fun Divider(
             }
         }
     } else {
-        Column(modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val fontSize = currentTextStyle().fontSize
+        val height = with(LocalDensity.current) { (fontSize * 0.9f).toDp() }
+        val sized = if (hasContent) modifier.fillMaxHeight() else modifier.height(height)
+        Column(sized.padding(horizontal = outerMargin), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!hasContent) {
                 line(Modifier.weight(1f))
             } else {
@@ -140,7 +150,7 @@ private fun DividerLine(
         return
     }
     if (pattern == null) {
-        // Platform dashed border: dash and gap are 3× the border width.
+        // The web border uses a 3:2 dash-to-gap ratio.
         Canvas(sized.clipToBounds()) {
             val w = thickness.toPx()
             val len = if (horizontal) size.width else size.height
@@ -148,7 +158,7 @@ private fun DividerLine(
             while (p < len) {
                 val d = minOf(3 * w, len - p)
                 if (horizontal) drawRect(color, Offset(p, 0f), Size(d, w)) else drawRect(color, Offset(0f, p), Size(w, d))
-                p += 6 * w
+                p += 5 * w
             }
         }
         return

@@ -214,6 +214,8 @@ Form now gives horizontal labels the reference 115.6dp column and uses 16dp star
 
 Footer now uses the reference label margins, link divider height and chip line height across its eight fixtures. On A015, the direct link opened Chrome. The custom label, callback URL, inert plain chip, linked chip and combined section also passed. Both Android apps built and Desktop compiled. Aligned chip crops are recorded in the pixel verification report. The preceding Form milestone also passed the full 83-route catalog, showcase interactions and sample smoke test on A015. The sample measured 75ms median and 135ms maximum across 15 timed tab switches.
 
+Divider now applies the 16dp web margin and the font-relative vertical stroke by default. The showcase reproduces the collapsed spacing between adjacent horizontal rules. A015 verified the centered and side labels, dashed line and vertical fixture. It produced 0 of 500 pixels over tolerance for the solid rule crop and 76 of 500 for the dashed crop after changing the default dash-to-gap ratio from 3:3 to 3:2. Both Android apps built and Desktop compiled.
+
 ## Results
 
 | Verdict | Complete feature examples | Complete pixel examples |

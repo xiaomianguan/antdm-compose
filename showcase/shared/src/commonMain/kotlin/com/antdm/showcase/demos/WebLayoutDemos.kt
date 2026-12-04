@@ -814,11 +814,11 @@ internal fun TabBarDemo() {
         PlatformBack(enabled = routeVisible, onBack = back)
         Column(Modifier.fillMaxSize()) {
             NavBar("配合路由使用", safeArea = true, onBack = back)
-            Divider()
+            Divider(outerMargin = 0.dp)
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Text(TabBarTitles[destination])
             }
-            Divider()
+            Divider(outerMargin = 0.dp)
             TabBarStrip(showcaseTabItems(destination, { index ->
                 val route = TabBarRoutes[index]
                 if (history.last() != route) history.add(route)

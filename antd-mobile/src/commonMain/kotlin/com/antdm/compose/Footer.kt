@@ -46,7 +46,6 @@ fun Footer(
     Column(modifier.fillMaxWidth().background(backgroundColor), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!label.isNullOrEmpty() || labelContent != null) {
             Divider(
-                modifier = Modifier.padding(vertical = 16.dp),
                 content = label,
                 contentSlot = labelContent,
                 contentStyle = baseStyle.copy(fontSize = 14.sp, lineHeight = 20.sp, color = theme.colorIconBase),
@@ -58,7 +57,7 @@ fun Footer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 links.forEachIndexed { index, link ->
-                    if (index != 0) Divider(Modifier.padding(horizontal = 16.dp).height(11.7.dp), orientation = DividerOrientation.Vertical)
+                    if (index != 0) Divider(orientation = DividerOrientation.Vertical)
                     val action = when {
                         onLinkClick != null -> ({ onLinkClick(link, index) })
                         link.onClick != null -> link.onClick

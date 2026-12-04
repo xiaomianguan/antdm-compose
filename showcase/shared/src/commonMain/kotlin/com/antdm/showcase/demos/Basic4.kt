@@ -3,6 +3,7 @@ package com.antdm.showcase.demos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -96,38 +97,42 @@ private fun CountDownText() {
     Text("还剩 $count 秒", style = TextStyle(color = Color.White))
 }
 
-/** components/divider/demo/basic.tsx */
 @Composable
 fun DividerDemo() {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val theme = AntTheme.current
-    val horizontal = Modifier.padding(vertical = 16.dp)
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 12.dp)) {
-        ListHeader("基础分割线")
-        Divider(horizontal)
-        ListHeader("带内容的分割线")
-        Divider(horizontal, content = "默认内容在中间")
-        Divider(horizontal, content = "左侧内容", position = DividerPosition.Left)
-        Divider(horizontal, content = "右侧内容", position = DividerPosition.Right)
-        ListHeader("自定义样式")
-        Divider(
-            horizontal,
-            content = "自定义样式",
-            variant = DividerVariant.Dashed,
-            color = theme.brandPrimary,
-            contentStyle = TextStyle(color = theme.brandPrimary),
-        )
-        ListHeader("竖向分割线")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Text")
-            repeat(2) {
-                Divider(Modifier.padding(horizontal = 16.dp).height(13.dp), orientation = DividerOrientation.Vertical)
-                Text(
-                    "Link",
-                    Modifier.clickable { scope.launch { scroll.scrollTo(0) } },
-                    style = TextStyle(color = theme.brandPrimary),
-                )
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(scroll)) {
+        WebExampleBlock("基础分割线") { Divider() }
+        WebExampleBlock("带内容的分割线") {
+            Column(
+                Modifier.padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Divider(content = "默认内容在中间", outerMargin = 0.dp)
+                Divider(content = "左侧内容", position = DividerPosition.Left, outerMargin = 0.dp)
+                Divider(content = "右侧内容", position = DividerPosition.Right, outerMargin = 0.dp)
+            }
+        }
+        WebExampleBlock("自定义样式") {
+            Divider(
+                content = "自定义样式",
+                variant = DividerVariant.Dashed,
+                color = theme.brandPrimary,
+                contentStyle = TextStyle(color = theme.brandPrimary),
+            )
+        }
+        WebExampleBlock("竖向分割线") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Text")
+                repeat(2) {
+                    Divider(orientation = DividerOrientation.Vertical)
+                    Text(
+                        "Link",
+                        Modifier.clickable { scope.launch { scroll.scrollTo(0) } },
+                        style = TextStyle(color = theme.brandPrimary),
+                    )
+                }
             }
         }
     }

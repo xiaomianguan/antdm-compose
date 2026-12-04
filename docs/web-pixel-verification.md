@@ -270,3 +270,14 @@ The first chip in each row was cropped at its fill bounds in 411px browser and A
 | Linked | 281 / 1,800 |
 
 The crops include the text and rounded edges. Full-row and label comparisons remain open. [Footer examples](https://ant-design-mobile.antgroup.com/~demos/footer-demo1)
+
+## Divider strokes
+
+Text-free portions of the A015 and 411px browser captures were cropped at the rule and converted to sRGB. Android crops were downsampled to 100 × 5 pixels with a box filter.
+
+| Stroke | Pixels differing by more than 16 RGB levels |
+| --- | ---: |
+| Solid | 0 / 500 |
+| Dashed | 76 / 500 |
+
+The dash crop still differs after matching the 3:2 dash-to-gap ratio. Label text and vertical stroke crops remain open. [Divider example](https://ant-design-mobile.antgroup.com/~demos/divider-demo1)

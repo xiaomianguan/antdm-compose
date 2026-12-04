@@ -82,7 +82,7 @@ private fun AccordionText(text: String) {
 private fun DividerContent(content: @Composable () -> Unit) {
     Column {
         content()
-        Divider()
+        Divider(outerMargin = 0.dp)
     }
 }
 

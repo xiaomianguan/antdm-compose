@@ -84,7 +84,7 @@ fun AntSampleApp() {
                         title = demo?.title ?: page.title,
                         onBack = if (demo != null) ({ detail = null }) else null,
                     )
-                    Divider()
+                    Divider(outerMargin = 0.dp)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (demo != null) {
                             Box(Modifier.fillMaxSize().background(theme.fillBase)) { demo.content() }
@@ -106,7 +106,7 @@ fun AntSampleApp() {
                         } else {
                             Column(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f)) { SamplePages(page, showPage) }
-                                Divider()
+                                Divider(outerMargin = 0.dp)
                                 TabBarStrip(SamplePage.entries.map { item ->
                                     TabBarItem(
                                         title = item.title,

@@ -333,6 +333,6 @@ fun TabsStrip(
             }
             trailing?.invoke()
         }
-        Divider()
+        Divider(outerMargin = 0.dp)
     }
 }
