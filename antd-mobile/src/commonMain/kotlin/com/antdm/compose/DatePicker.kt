@@ -267,15 +267,10 @@ private class DateWheelModel(
         ).coerceIn(minimum, maximum)
     }
 
+    /** Web `useRenderLabel` default: plain numbers, with zero-padded time fields. */
     private fun label(field: DatePrecision, number: Int): String = when (field) {
-        DatePrecision.Year -> "$number${labels.year}"
-        DatePrecision.Month -> "$number${labels.month}"
-        DatePrecision.Day -> "$number${labels.day}"
-        DatePrecision.Hour -> "${number.toString().padStart(2, '0')}${labels.hour}"
-        DatePrecision.Minute -> "${number.toString().padStart(2, '0')}${labels.minute}"
-        DatePrecision.Second -> "${number.toString().padStart(2, '0')}${labels.second}"
-        DatePrecision.Quarter, DatePrecision.Week -> "$number"
-        DatePrecision.WeekDay -> "$number"
+        DatePrecision.Hour, DatePrecision.Minute, DatePrecision.Second -> number.toString().padStart(2, '0')
+        else -> number.toString()
     }
 }
 

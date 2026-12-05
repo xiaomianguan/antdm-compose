@@ -1,5 +1,11 @@
 package com.antdm.compose
 
+import androidx.compose.foundation.layout.offset
+
+import androidx.compose.foundation.layout.wrapContentSize
+
+import androidx.compose.ui.platform.LocalDensity
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -358,15 +364,27 @@ fun FormItem(
                 Modifier.width(context?.labelWidth ?: theme.prefixWidth).padding(end = 12.dp)
             }
             Row(labelModifier, verticalAlignment = Alignment.CenterVertically) {
-                val fontSize = if (vertical) theme.fontSizeBase else theme.fontSizeHeading
+                // Web `.adm-form-item-label`: text-secondary, line-height 1.5; vertical labels are 15px,
+                // horizontal ones inherit the 17px list item size.
+                val fontSize = if (vertical) 15.sp else theme.fontSizeHeading
                 val labelStyle = TextStyle(
-                    color = if (vertical) theme.colorTextCaption else theme.colorTextBase,
+                    color = theme.colorTextParagraph,
                     fontSize = fontSize,
                     lineHeight = fontSize * 1.5f,
                     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                 )
-                if (required && mark == RequiredMark.Required) Text("*", style = labelStyle.copy(color = theme.brandError))
-                Text(label, style = labelStyle)
+                Box {
+                    Text(label, style = labelStyle)
+                    if (required && mark == RequiredMark.Required) {
+                        // `.adm-form-item-required-asterisk`: absolutely positioned at left: -0.6em.
+                        val shift = with(LocalDensity.current) { (fontSize * 0.6f).toDp() }
+                        Text(
+                            "*",
+                            Modifier.align(Alignment.TopStart).wrapContentSize(unbounded = true).offset(x = -shift),
+                            style = labelStyle.copy(color = theme.brandError),
+                        )
+                    }
+                }
                 if (labelHelp != null) {
                     Tooltip(labelHelp, mode = TooltipMode.Dark) { toggle ->
                         Box(Modifier.clickable(onClickLabel = "Help", onClick = toggle).padding(horizontal = 4.dp)) {
@@ -402,7 +420,9 @@ fun FormItem(
                 control()
             }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Web horizontal items use `--align-items: stretch`: the label column and the field both
+            // start at the item's top padding, so multi-line fields keep the label on their first line.
+            Row(verticalAlignment = Alignment.Top) {
                 labelContent()
                 Box(Modifier.weight(1f)) { control() }
             }

@@ -433,5 +433,5 @@ val koKR: AntLocale = AntLocale(
 )
 
 
-val zhTW = zhCN.copy(locale = "zh_TW", errorBlock = zhTWErrorBlock)
-val zhHK = zhCN.copy(locale = "zh_HK", errorBlock = zhHKErrorBlock)
+val zhTW = zhCN.copy(locale = "zh_TW", errorBlock = zhTWErrorBlock, calendar = calendarLocaleFor("zh_TW"), cascaderPlaceholder = cascaderPlaceholderFor("zh_TW"))
+val zhHK = zhCN.copy(locale = "zh_HK", errorBlock = zhHKErrorBlock, calendar = calendarLocaleFor("zh_HK"), cascaderPlaceholder = cascaderPlaceholderFor("zh_HK"))

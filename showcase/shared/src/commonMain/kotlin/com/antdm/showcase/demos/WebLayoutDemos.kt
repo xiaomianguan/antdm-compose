@@ -109,11 +109,9 @@ internal fun WebSafeAreaDemo(onBack: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize()) {
         SafeArea(SafeAreaPosition.Top, Modifier.background(Color(0xFFACE0FF)))
         if (onBack != null) NavBar(title = "SafeArea", onBack = onBack)
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            repeat(10) { Text(AutoCenterLongText) }
+        // `lorem.generateParagraphs(10)` inside a div: HTML collapses the newlines into one text run.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Text(List(10) { AutoCenterLongText }.joinToString(" "))
         }
         SafeArea(SafeAreaPosition.Bottom, Modifier.background(Color(0xFFFFCFAC)))
     }
@@ -175,6 +173,9 @@ internal fun WebProgressCircleDemo() {
     }
 }
 
+/** Background of the upstream demo pages (`#fafbfc`), shown around each demo block. */
+internal val WebDemoPageBackground = Color(0xFFFAFBFC)
+
 @Composable
 internal fun WebExampleBlock(
     title: String,
@@ -184,17 +185,23 @@ internal fun WebExampleBlock(
 ) {
     Text(
         title,
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().background(WebDemoPageBackground).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
         style = TextStyle(
             fontSize = 14.sp, lineHeight = 20.sp, color = Color(0xFF697B8C),
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         ),
     )
     Column(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).background(background).padding(contentPadding),
+        Modifier.fillMaxWidth().background(WebDemoPageBackground).padding(bottom = 12.dp).background(background).padding(contentPadding),
     ) {
         content()
     }
+}
+
+/** Upstream `DemoDescription`: weak-colored note inside a demo block. */
+@Composable
+internal fun WebDemoDescription(text: String, textAlign: androidx.compose.ui.text.style.TextAlign? = null) {
+    Text(text, style = TextStyle(color = Color(0xFF999999), textAlign = textAlign ?: androidx.compose.ui.text.style.TextAlign.Unspecified))
 }
 
 @Composable
@@ -598,7 +605,7 @@ internal fun SwipeActionDemo() {
                             ) { Text("确定要删除吗？") }
                         })),
                     ) {
-                        ListItem("A", onPress = { Toast.show("你点击了列表项") }, arrow = ListArrow.Empty)
+                        ListItem("A", onPress = { Toast.show("你点击了列表项") })
                     }
                 }
             }

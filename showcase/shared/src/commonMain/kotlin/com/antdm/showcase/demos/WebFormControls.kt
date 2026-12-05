@@ -48,7 +48,7 @@ internal fun MixedLayoutFormExample() {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Form(state = horizontal, layout = FormLayout.Horizontal, renderHeader = "水平布局表单") {
             FormItem(name = "name", label = "姓名", rules = nameRule) { DemoFormInput(it, "请输入姓名") }
-            FormItem(name = "address", label = "地址", help = "详情地址") {
+            FormItem(name = "address", label = "地址", labelHelp = "详情地址") {
                 TextArea(value = it.value as? String ?: "", onChangeText = it::change,
                     placeholder = "请输入地址", maxLength = 100, rows = 2, showCount = true)
             }
@@ -73,7 +73,7 @@ internal fun MixedLayoutFormExample() {
             },
         ) {
             FormItem(name = "name", label = "姓名", rules = nameRule) { DemoFormInput(it, "请输入姓名") }
-            FormItem(name = "address", label = "地址", help = "详情地址") { DemoFormInput(it, "请输入地址") }
+            FormItem(name = "address", label = "地址", labelHelp = "详情地址") { DemoFormInput(it, "请输入地址") }
             FormItem(name = "birthday", label = "生日") {
                 DatePicker(value = it.value as? LocalDateTime, onOk = it::change) { value, open ->
                     Text(value, Modifier.fillMaxWidth().clickable(onClick = open))

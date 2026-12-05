@@ -1,5 +1,9 @@
 package com.antdm.showcase.demos
 
+import androidx.compose.foundation.layout.fillMaxSize
+
+import androidx.compose.foundation.background
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -47,7 +51,7 @@ fun PickerViewDemo() {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         WebExampleBlock("基础用法", contentPadding = 0.dp) { PickerView(weekdays) }
         WebExampleBlock("自定义高度", contentPadding = 0.dp) {
-            PickerView(weekdays, Modifier.height(500.dp), itemHeight = 28.dp)
+            PickerView(weekdays, Modifier.height(500.dp), itemHeight = 44.8.dp)
         }
         WebExampleBlock("受控模式", contentPadding = 0.dp) {
             PickerView(weekdays, value = selected, onChange = { selected = it.values })
@@ -89,7 +93,7 @@ fun PickerDemo() {
         WebExampleBlock("使用 actions 来控制显示/隐藏") {
             Space(vertical = true, block = true) {
                 Picker(weekdays, defaultValue = listOf("M")) { _, open -> Button("选择", onPress = open) }
-                Text("在 children 渲染函数中，你可以使用第二个参数 actions 来非常方便的控制 Picker 的显示或隐藏")
+                WebDemoDescription("在 children 渲染函数中，你可以使用第二个参数 actions 来非常方便的控制 Picker 的显示或隐藏")
             }
         }
         WebExampleBlock("指令式调用") {
@@ -103,7 +107,7 @@ fun PickerDemo() {
         WebExampleBlock("自定义样式") {
             Space(vertical = true, block = true) {
                 Button("选择", onPress = { customVisible = true })
-                Text("你可以通过 CSS 变量对 Picker 的字号等进行自定义，CascadePicker 和 DatePicker 也同样支持自定义样式。")
+                WebDemoDescription("你可以通过 CSS 变量对 Picker 的字号等进行自定义，CascadePicker 和 DatePicker 也同样支持自定义样式。")
             }
             val typography = TextStyle(fontSize = 13.sp)
             Picker(
@@ -115,7 +119,7 @@ fun PickerDemo() {
         WebExampleBlock("懒加载数据") {
             Space(vertical = true, block = true) {
                 Button("懒加载数据", onPress = { requested = true; lazyVisible = true })
-                Text("你可以在 Picker 显示时发起异步请求获取数据，默认提供了转圈加载中的加载效果，CascadePicker 和 DatePicker 同样支持，你也可以传入 loadingContent 自定义 loading 样式。")
+                WebDemoDescription("你可以在 Picker 显示时发起异步请求获取数据，默认提供了转圈加载中的加载效果，CascadePicker 和 DatePicker 同样支持，你也可以传入 loadingContent 自定义 loading 样式。")
             }
             Picker(
                 lazyData, visible = lazyVisible, loading = lazyData != weekdays,
@@ -343,70 +347,74 @@ fun ProviderDemo() {
     val seasons = PickerData.Independent(listOf(listOf("2013", "2014"), listOf("春", "夏")).map { column ->
         column.map { PickerOption(it, it) }
     })
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
         for ((label, sampleLocale) in listOf(
             "中文" to zhCN, "英文" to enUS, "中文(台湾繁体)" to zhTW,
             "中文(香港繁体)" to zhHK, "波斯语" to faIR,
         )) {
-            ListHeader(label)
-            AntProvider(locale = sampleLocale, isRTL = sampleLocale == faIR) {
-                ErrorBlock(status = if (sampleLocale == faIR) ErrorBlockStatus.Default else ErrorBlockStatus.Disconnected)
+            WebExampleBlock(label) {
+                AntProvider(locale = sampleLocale, isRTL = sampleLocale == faIR) {
+                    ErrorBlock(status = if (sampleLocale == faIR) ErrorBlockStatus.Default else ErrorBlockStatus.Disconnected)
+                }
             }
         }
-        ListHeader("设置全局默认值")
-        Space(Modifier.padding(horizontal = 12.dp), wrap = true) {
-            Button("切换到中文", onPress = {
-                setDefaultConfig(getDefaultConfig().copy(locale = zhCN))
-                showAlertDialog { Text("已切换到中文") }
-            })
-            Button("Switch to English", onPress = {
-                setDefaultConfig(getDefaultConfig().copy(locale = enUS))
-                showAlertDialog { Text("Switched to English") }
-            })
+        WebExampleBlock("设置全局默认值") {
+            Space(wrap = true) {
+                Button("切换到中文", onPress = {
+                    setDefaultConfig(getDefaultConfig().copy(locale = zhCN))
+                    showAlertDialog { Text("已切换到中文") }
+                })
+                Button("Switch to English", onPress = {
+                    setDefaultConfig(getDefaultConfig().copy(locale = enUS))
+                    showAlertDialog { Text("Switched to English") }
+                })
+            }
         }
-        ListHeader("组件图标默认值")
-        AntProvider(icons = AntComponentIcons(
-            searchBarIcon = { ProviderDemoIcon(MobileIcon.SetOutline, "默认搜索图标") },
-            listArrow = { ProviderDemoIcon(MobileIcon.RightOutline, "继承的列表箭头") },
-        )) {
-            SearchBar(placeholder = "默认图标", modifier = Modifier.padding(horizontal = 12.dp))
+        WebExampleBlock("组件图标默认值") {
             AntProvider(icons = AntComponentIcons(
-                searchBarIcon = { ProviderDemoIcon(MobileIcon.FilterOutline, "嵌套搜索图标") },
+                searchBarIcon = { ProviderDemoIcon(MobileIcon.SetOutline, "默认搜索图标") },
+                listArrow = { ProviderDemoIcon(MobileIcon.RightOutline, "继承的列表箭头") },
             )) {
-                SearchBar(placeholder = "嵌套默认图标", modifier = Modifier.padding(horizontal = 12.dp))
-                List {
-                    ListItem("继承外层配置", onPress = {})
+                SearchBar(placeholder = "默认图标", modifier = Modifier.padding(horizontal = 12.dp))
+                AntProvider(icons = AntComponentIcons(
+                    searchBarIcon = { ProviderDemoIcon(MobileIcon.FilterOutline, "嵌套搜索图标") },
+                )) {
+                    SearchBar(placeholder = "嵌套默认图标", modifier = Modifier.padding(horizontal = 12.dp))
+                    List {
+                        ListItem("继承外层配置", onPress = {})
+                    }
+                    SearchBar(
+                        placeholder = "显式传入图标",
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        searchIcon = { ProviderDemoIcon(MobileIcon.AddOutline, "显式搜索图标") },
+                    )
                 }
-                SearchBar(
-                    placeholder = "显式传入图标",
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    searchIcon = { ProviderDemoIcon(MobileIcon.AddOutline, "显式搜索图标") },
-                )
             }
         }
         ProviderComponentIconDemo()
-        ListHeader("选择语言")
-        AntProvider(locale = locale) {
-            WingBlank {
-                Picker(options, value = listOf(language), onChange = { language = it.values.first() }) { extra, open ->
-                    ListItem("Choose language", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
-                }
-                WhiteSpace()
-                Pagination(total = 5)
-                WhiteSpace()
-                List(backgroundColor = Color.White) {
-                    DatePicker(
-                        title = "Select date",
-                        minDate = LocalDateTime(2015, 8, 6, 8, 30),
-                        maxDate = LocalDateTime(2018, 12, 3, 22, 0),
-                    ) { extra, open ->
-                        ListItem("DatePicker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
-                    }
-                    Picker(seasons) { extra, open ->
-                        ListItem("Picker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+        WebExampleBlock("选择语言") {
+            AntProvider(locale = locale) {
+                WingBlank {
+                    Picker(options, value = listOf(language), onChange = { language = it.values.first() }) { extra, open ->
+                        ListItem("Choose language", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
                     }
                     WhiteSpace()
-                    SearchBar(placeholder = "Search", showCancelButton = true)
+                    Pagination(total = 5)
+                    WhiteSpace()
+                    List(backgroundColor = Color.White) {
+                        DatePicker(
+                            title = "Select date",
+                            minDate = LocalDateTime(2015, 8, 6, 8, 30),
+                            maxDate = LocalDateTime(2018, 12, 3, 22, 0),
+                        ) { extra, open ->
+                            ListItem("DatePicker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+                        }
+                        Picker(seasons) { extra, open ->
+                            ListItem("Picker", extra = extra, arrow = ListArrow.Horizontal, onPress = open)
+                        }
+                        WhiteSpace()
+                        SearchBar(placeholder = "Search", showCancelButton = true)
+                    }
                 }
             }
         }

@@ -46,11 +46,6 @@ import kotlinx.coroutines.launch
 private val SideBarOptions = listOf("选项一", "选项二", "选项三").mapIndexed { index, title ->
     NavigationItem("key${index + 1}", title)
 }
-private val Destinations = listOf(
-    PickerOption("Europe", "Europe", listOf(PickerOption("Poland", "Poland"), PickerOption("Portugal", "Portugal"))),
-    PickerOption("Asia", "Asia", listOf(PickerOption("Japan", "Japan"), PickerOption("Thailand", "Thailand"))),
-)
-
 @Composable internal fun WebCapsuleTabsDemo() {
     val categories = listOf(
         NavigationItem("fruits", "水果"), NavigationItem("vegetables", "蔬菜"), NavigationItem("animals", "动物"),
@@ -180,35 +175,42 @@ private fun LinkedSideBarExample() {
     var visible by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf("A") }
     var query by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ListHeader("Popup + SearchBar + CheckList 组合使用")
-        Space(Modifier.padding(horizontal = 12.dp), align = SpaceAlign.Center) {
-            Button("显示面板", onPress = { visible = true })
-            Text("你选择了 $selected")
-        }
-        ListHeader("基础用法")
-        CheckList(
-            items.map { it.copy(disabled = it.value == "C") } + CheckListOption("D", "D", readOnly = true),
-            defaultValue = setOf("B"),
-        )
-        ListHeader("多选")
-        CheckList(items, multiple = true, defaultValue = setOf("B", "C"))
-        ListHeader("自定义选中图标")
-        CheckList(items, defaultValue = setOf("B"), activeIcon = {
-            Icon(MobileIcon.SmileOutline, size = 18.sp, color = AntTheme.current.brandPrimary)
-        })
-        ListHeader("自定义列表右侧区域")
-        CheckList(items, defaultValue = setOf("B"), trailingContent = { _, active ->
-            Icon(
-                if (active) MobileIcon.CheckCircleFill else MobileIcon.CheckCircleOutline,
-                size = 18.sp,
-                color = if (active) AntTheme.current.brandPrimary else AntTheme.current.colorTextBase,
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            CheckList(
+                items.map { it.copy(disabled = it.value == "C") } + CheckListOption("D", "D", readOnly = true),
+                defaultValue = setOf("B"),
             )
-        })
-        ListHeader("整组只读")
-        CheckList(items.take(2), readOnly = true, defaultValue = setOf("B"))
-        ListHeader("整组禁用")
-        CheckList(items.take(2), disabled = true)
+        }
+        WebExampleBlock("多选", contentPadding = 0.dp) {
+            CheckList(items, multiple = true, defaultValue = setOf("B", "C"))
+        }
+        WebExampleBlock("自定义选中图标", contentPadding = 0.dp) {
+            CheckList(items, defaultValue = setOf("B"), activeIcon = {
+                Icon(MobileIcon.SmileOutline, size = 18.sp, color = AntTheme.current.brandPrimary)
+            })
+        }
+        WebExampleBlock("自定义列表右侧区域", contentPadding = 0.dp) {
+            CheckList(items, defaultValue = setOf("B"), trailingContent = { _, active ->
+                Icon(
+                    if (active) MobileIcon.CheckCircleFill else MobileIcon.CheckCircleOutline,
+                    size = 18.sp,
+                    color = AntTheme.current.brandPrimary,
+                )
+            })
+        }
+        WebExampleBlock("整组只读", contentPadding = 0.dp) {
+            CheckList(items.take(2), readOnly = true, defaultValue = setOf("B"))
+        }
+        WebExampleBlock("整组禁用", contentPadding = 0.dp) {
+            CheckList(items.take(2), disabled = true)
+        }
+        WebExampleBlock("Popup + SearchBar + CheckList 组合使用") {
+            Space(align = SpaceAlign.Center) {
+                Button("显示面板", onPress = { visible = true })
+                Text("你选择了 $selected")
+            }
+        }
     }
     Popup(visible, onClose = { visible = false }, closeOnMaskClick = true) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
@@ -269,35 +271,44 @@ internal fun WebFooterDemo() {
 internal fun WebEllipsisDemo() {
     val sample = "蚂蚁的企业级产品是一个庞大且复杂的体系。这类产品不仅量级巨大且功能复杂，而且变动和并发频繁，常常需要设计与开发能够快速的做出响应。同时这类产品中有存在很多类似的页面以及组件，可以通过抽象得到一些稳定且高复用性的内容。"
     val theme = AntTheme.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-        ListHeader("尾部省略")
-        Ellipsis(sample)
-        ListHeader("头部省略")
-        Ellipsis(sample, direction = EllipsisDirection.Start)
-        ListHeader("中间省略")
-        Ellipsis(sample, direction = EllipsisDirection.Middle)
-        ListHeader("多行省略")
-        Ellipsis(sample, rows = 3)
-        ListHeader("展开收起")
-        Ellipsis(sample, expandText = "展开", collapseText = "收起", onExpand = {
-            Toast.show(if (it) "展开了" else "收起了")
-        })
-        ListHeader("仅展开")
-        Space(vertical = true, block = true) {
-            for (direction in listOf(EllipsisDirection.End, EllipsisDirection.Start, EllipsisDirection.Middle)) {
-                Ellipsis(sample, direction = direction, expandText = "展开")
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("尾部省略") {
+            Ellipsis(sample)
+        }
+        WebExampleBlock("头部省略") {
+            Ellipsis(sample, direction = EllipsisDirection.Start)
+        }
+        WebExampleBlock("中间省略") {
+            Ellipsis(sample, direction = EllipsisDirection.Middle)
+        }
+        WebExampleBlock("多行省略") {
+            Ellipsis(sample, rows = 3)
+        }
+        WebExampleBlock("展开收起") {
+            Ellipsis(sample, expandText = "展开", collapseText = "收起", onExpand = {
+                Toast.show(if (it) "展开了" else "收起了")
+            })
+        }
+        WebExampleBlock("仅展开") {
+            Space(vertical = true, block = true) {
+                for (direction in listOf(EllipsisDirection.End, EllipsisDirection.Start, EllipsisDirection.Middle)) {
+                    Ellipsis(sample, direction = direction, expandText = "展开")
+                }
             }
         }
-        ListHeader("默认展开")
-        Ellipsis(sample, defaultExpanded = true, expandText = "展开", collapseText = "收起")
-        ListHeader("emoji")
-        Ellipsis("🎉".repeat(26), expandText = "展开", collapseText = "收起")
-        ListHeader("这是一个使用icon的例子")
-        Ellipsis(
-            sample, expandText = "展开", collapseText = "收起",
-            expandIcon = { Icon(MobileIcon.DownOutline, size = 14.sp, color = theme.brandPrimary) },
-            collapseIcon = { Icon(MobileIcon.UpOutline, size = 14.sp, color = theme.brandPrimary) },
-        )
+        WebExampleBlock("默认展开") {
+            Ellipsis(sample, defaultExpanded = true, expandText = "展开", collapseText = "收起")
+        }
+        WebExampleBlock("emoji") {
+            Ellipsis("🎉".repeat(26), expandText = "展开", collapseText = "收起")
+        }
+        WebExampleBlock("这是一个使用icon的例子") {
+            Ellipsis(
+                sample, expandText = "展开", collapseText = "收起",
+                expandIcon = { Icon(MobileIcon.DownOutline, size = 14.sp, color = theme.brandPrimary) },
+                collapseIcon = { Icon(MobileIcon.UpOutline, size = 14.sp, color = theme.brandPrimary) },
+            )
+        }
     }
 }
 
@@ -566,21 +577,23 @@ internal fun WebNumberKeyboardDemo() {
         if (selected in 0..5) Toast.show("closed")
         selected = -1
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ListHeader("基础用法")
-        List {
-            listOf("默认键盘", "带标题键盘", "带确认键盘", "乱序键盘", "弹窗内展示键盘")
-                .forEachIndexed { index, label ->
-                    ListItem(label, onPress = { if (index == 4) dialog = true else open(index) })
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) {
+            List {
+                listOf("默认键盘", "带标题键盘", "带确认键盘", "乱序键盘", "弹窗内展示键盘")
+                    .forEachIndexed { index, label ->
+                        ListItem(label, onPress = { if (index == 4) dialog = true else open(index) })
+                    }
+                ListItem(onPress = { open(5) }, arrow = ListArrow.Empty) {
+                    Input(value = input, readOnly = true, placeholder = "请输入内容", onFocus = { open(5) })
                 }
-            ListItem(onPress = { open(5) }, arrow = ListArrow.Empty) {
-                Input(value = input, readOnly = true, placeholder = "请输入内容", onFocus = { open(5) })
             }
         }
-        ListHeader("自定义按钮")
-        List {
-            listOf("自定义键盘", "多个自定义键盘", "带确认键盘", "多个自定义带确认键盘")
-                .forEachIndexed { index, label -> ListItem(label, onPress = { open(index + 6) }) }
+        WebExampleBlock("自定义按钮", contentPadding = 0.dp) {
+            List {
+                listOf("自定义键盘", "多个自定义键盘", "带确认键盘", "多个自定义带确认键盘")
+                    .forEachIndexed { index, label -> ListItem(label, onPress = { open(index + 6) }) }
+            }
         }
     }
     Dialog(
@@ -629,22 +642,27 @@ internal fun WebPasscodeInputDemo() {
     var native by remember { mutableStateOf("") }
     var rtl by remember { mutableStateOf("") }
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).imePadding().verticalScroll(rememberScrollState()),
     ) {
         titles.forEachIndexed { index, label ->
-            ListHeader(label)
-            PasscodeInput(
-                values[index], length = if (index == 1) 4 else 6,
-                masked = index != 1, error = index == 2 && values[index].length == 6,
-                separated = index == 3, focused = selected == index,
-                onPress = { selected = index },
-            )
-            if (index == 2) Text("尝试输入一些内容吧，当你输入完成时会提示错误")
+            WebExampleBlock(label) {
+                Space(vertical = true, block = true) {
+                    PasscodeInput(
+                        values[index], length = if (index == 1) 4 else 6,
+                        masked = index != 1, error = index == 2 && values[index].length == 6,
+                        separated = index == 3, focused = selected == index,
+                        onPress = { selected = index },
+                    )
+                    if (index == 2) WebDemoDescription("尝试输入一些内容吧，当你输入完成时会提示错误")
+                }
+            }
         }
-        ListHeader("使用系统原生键盘")
-        PasscodeInput(native, masked = false, onChange = { native = it })
-        ListHeader("输入框方向")
-        PasscodeInput(rtl, direction = LayoutDirection.Rtl, onChange = { rtl = it })
+        WebExampleBlock("使用系统原生键盘") {
+            PasscodeInput(native, masked = false, onChange = { native = it })
+        }
+        WebExampleBlock("输入框方向") {
+            PasscodeInput(rtl, direction = LayoutDirection.Rtl, onChange = { rtl = it })
+        }
     }
     Popup(selected >= 0, onClose = { selected = -1 }, closeOnMaskClick = true) {
         val index = selected
@@ -763,7 +781,38 @@ internal fun WebVirtualInputDemo() {
     }
 }
 
-@Composable internal fun WebCascaderViewDemo() { CascaderView(Destinations) }
+/** Upstream `cascader/demos/data.ts` `sameValueOptions`: equal values on every level. */
+private val SameValueOptions: List<PickerOption<String>> = listOf("左转", "右转").map { a ->
+    PickerOption(a, a, listOf("左转", "右转").map { b ->
+        PickerOption(b, b, listOf("左转", "右转").map { c -> PickerOption(c, c) })
+    })
+}
+
+/** components/cascader-view/demos/demo1.tsx */
+@Composable
+internal fun WebCascaderViewDemo() {
+    var value by remember { mutableStateOf<List<String>>(emptyList()) }
+    val disabled: (PickerOption<String>) -> Boolean = { it.value in DisabledLocations }
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法", contentPadding = 0.dp) { CascaderView(CascaderLocations, isDisabled = disabled) }
+        WebExampleBlock("受控模式", contentPadding = 0.dp) {
+            CascaderView(CascaderLocations, value = value, isDisabled = disabled, onChange = { value = it })
+        }
+        WebExampleBlock("自定义选项渲染", contentPadding = 0.dp) {
+            CascaderView(CascaderLocations, isDisabled = disabled, optionContent = { option ->
+                Space(horizontalGap = 4.dp, align = SpaceAlign.Center) {
+                    Text(option.label, style = TextStyle(fontSize = 14.sp, lineHeight = 21.sp))
+                    if (disabled(option)) Text("已满", style = TextStyle(fontSize = 12.sp, lineHeight = 21.sp, color = Color(0xFF999999)))
+                }
+            })
+        }
+        WebExampleBlock("自定义高度", contentPadding = 0.dp) {
+            CascaderView(CascaderLocations, isDisabled = disabled, height = 320.dp)
+        }
+        WebExampleBlock("不同层级中存在 value 重复的选项", contentPadding = 0.dp) { CascaderView(SameValueOptions) }
+        WebExampleBlock("开启骨架屏", contentPadding = 0.dp) { CascaderView(CascaderLocations, loading = true) }
+    }
+}
 
 private val CascaderLocations = listOf(
     PickerOption("浙江", "浙江", listOf(
@@ -841,24 +890,28 @@ private fun longCascaderOptions(prefix: String = "", depth: Int = 0): List<Picke
     fun report(result: List<String>?) {
         Toast.show(result?.joinToString(" - ", prefix = "你选择了 ") ?: "你没有进行选择")
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-        ListHeader("基础用法")
-        Button("选择", onPress = { open("基础用法") })
-        ListHeader("渲染所选值")
-        Space(align = SpaceAlign.Center) {
-            Button("选择地址", onPress = { open("渲染所选值") })
-            Text(selection.joinToString("-").ifEmpty { "未选择" })
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") { Button("选择", onPress = { open("基础用法") }) }
+        WebExampleBlock("渲染所选值") {
+            Space(align = SpaceAlign.Center) {
+                Button("选择", onPress = { open("渲染所选值") })
+                Text(selection.joinToString("-").ifEmpty { "未选择" })
+            }
         }
-        ListHeader("指令式调用")
-        Button("弹出 Cascader", onPress = { showCascader(CascaderLocations, title = "选择地址", isDisabled = { it.value in DisabledLocations }, onResult = ::report) })
-        ListHeader("长数据")
-        Button("选择长数据", onPress = { showCascader(longCascaderOptions(), placeholder = "请选择", onResult = ::report) })
-        ListHeader("自定义选项渲染")
-        Button("选择自定义选项", onPress = { open("自定义选项渲染") })
-        ListHeader("使用 actions 来控制显示/隐藏")
-        Button("打开选择器", onPress = { open("使用 actions 来控制显示/隐藏") })
-        ListHeader("异步加载数据")
-        Button("选择异步选项", onPress = { open("异步加载数据") })
+        WebExampleBlock("指令式调用") {
+            Button("弹出 Cascader", onPress = { showCascader(CascaderLocations, title = "选择地址", isDisabled = { it.value in DisabledLocations }, onResult = ::report) })
+        }
+        WebExampleBlock("长数据") {
+            Button("选择", onPress = { showCascader(longCascaderOptions(), placeholder = "请选择", onResult = ::report) })
+        }
+        WebExampleBlock("自定义选项渲染") { Button("选择", onPress = { open("自定义选项渲染") }) }
+        WebExampleBlock("使用 actions 来控制显示/隐藏") {
+            Space(vertical = true, block = true) {
+                Button("选择", onPress = { open("使用 actions 来控制显示/隐藏") })
+                WebDemoDescription("在 children 渲染函数中，你可以使用第二个参数 actions 来非常方便的控制 Picker 的显示或隐藏")
+            }
+        }
+        WebExampleBlock("异步加载数据") { Button("选择", onPress = { open("异步加载数据") }) }
     }
     val asynchronous = example == "异步加载数据"
     Cascader(

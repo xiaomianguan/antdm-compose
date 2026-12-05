@@ -1,5 +1,9 @@
 package com.antdm.showcase.demos
 
+import androidx.compose.foundation.layout.Column
+
+import androidx.compose.foundation.layout.fillMaxSize
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,8 +47,8 @@ internal fun WebCalendarDemo() {
     val start = LocalDate(2022, 3, 9)
     val end = LocalDate(2022, 3, 21)
     val initialRange = remember(today) { today.plus(-2, DateTimeUnit.DAY)..today.plus(2, DateTimeUnit.DAY) }
-    var controlled by remember { mutableStateOf<ClosedRange<LocalDate>>(initialRange) }
-    var styled by remember { mutableStateOf<ClosedRange<LocalDate>>(initialRange) }
+    var controlled by remember { mutableStateOf<ClosedRange<LocalDate>?>(initialRange) }
+    var styled by remember { mutableStateOf<ClosedRange<LocalDate>?>(initialRange) }
     val custom = CalendarNavigation(
         previousYear = { Text("上一年") },
         previousMonth = { Text("上一月") },
@@ -52,33 +56,27 @@ internal fun WebCalendarDemo() {
         nextYear = { Text("下一年") },
     )
     val theme = AntTheme.current
-    LazyColumn {
-        item {
-            ListHeader("仅展示")
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("仅展示") {
             Calendar()
+            WebDemoDescription("如果你不设置 selectionMode 属性，那么日历默认是不支持进行选择操作的")
         }
-        item {
-            ListHeader("自定义导航")
+        WebExampleBlock("自定义导航") {
             Calendar(navigation = custom)
         }
-        item {
-            ListHeader("选择某一天")
+        WebExampleBlock("选择某一天") {
             Calendar(defaultValue = start..start, onChange = {})
         }
-        item {
-            ListHeader("选择日期范围")
+        WebExampleBlock("选择日期范围") {
             Calendar(defaultValue = start..end, range = true, onChange = {})
         }
-        item {
-            ListHeader("受控模式")
+        WebExampleBlock("受控模式") {
             Calendar(value = controlled, range = true, onChange = { controlled = it })
         }
-        item {
-            ListHeader("周一作为每周的第一天")
+        WebExampleBlock("周一作为每周的第一天") {
             Calendar(mondayFirst = true)
         }
-        item {
-            ListHeader("给日期添加一些标记")
+        WebExampleBlock("给日期添加一些标记") {
             Calendar(renderLabel = { date ->
                 when {
                     date == today -> "今天"
@@ -87,8 +85,7 @@ internal fun WebCalendarDemo() {
                 }
             })
         }
-        item {
-            ListHeader("限制日期范围")
+        WebExampleBlock("限制日期范围") {
             Calendar(
                 min = LocalDate(today.year, today.month, 5),
                 max = LocalDate(today.year, today.month, 20),
@@ -96,18 +93,15 @@ internal fun WebCalendarDemo() {
                 onChange = {},
             )
         }
-        item {
-            ListHeader("限制可切换的页面")
+        WebExampleBlock("限制可切换的页面") {
             Calendar(minPage = LocalDate(2022, 8, 1), maxPage = LocalDate(2022, 12, 1))
         }
-        item {
-            ListHeader("默认展示 4 月")
+        WebExampleBlock("默认展示 4 月") {
             val state = rememberCalendarState()
             LaunchedEffect(state) { state.jumpTo(LocalDate(2022, 4, 1)) }
             Calendar(state = state)
         }
-        item {
-            ListHeader("自定义样式")
+        WebExampleBlock("自定义样式") {
             Calendar(
                 value = styled,
                 range = true,
@@ -139,8 +133,7 @@ internal fun WebCalendarDemo() {
                 },
             )
         }
-        item {
-            ListHeader("自定义日期渲染")
+        WebExampleBlock("自定义日期渲染") {
             Calendar(renderDate = { date ->
                 Box(
                     Modifier.size(26.dp).background(
@@ -151,8 +144,7 @@ internal fun WebCalendarDemo() {
                 ) { Text(date.day.toString(), style = TextStyle(fontSize = 18.sp)) }
             })
         }
-        item {
-            ListHeader("自定义日期单元格渲染")
+        WebExampleBlock("自定义日期单元格渲染") {
             Calendar(onChange = {}, renderCell = { cell, default ->
                 val color = when {
                     cell.date.dayOfWeek.isoDayNumber >= 6 -> theme.fillSelection
@@ -164,12 +156,10 @@ internal fun WebCalendarDemo() {
                 Box(Modifier.fillMaxSize().padding(1.dp).background(color)) { default() }
             })
         }
-        item {
-            ListHeader("禁用导航按钮")
+        WebExampleBlock("禁用导航按钮") {
             Calendar(navigation = CalendarNavigation(null, null, null, null))
         }
-        item {
-            ListHeader("自定义部分导航按钮")
+        WebExampleBlock("自定义部分导航按钮") {
             Calendar(navigation = custom.copy(previousYear = null, nextYear = null))
         }
     }
@@ -177,9 +167,8 @@ internal fun WebCalendarDemo() {
 
 @Composable
 internal fun WebCalendarPickerViewDemo() {
-    Column {
-        ListHeader("只展示内容区域")
-        CalendarPickerView()
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC))) {
+        WebExampleBlock("只展示内容区域") { CalendarPickerView() }
     }
 }
 
@@ -310,50 +299,57 @@ internal fun WebDropdownDemo() {
         DropdownItem("bizop", "商机筛选") { DropdownText("商机筛选内容", 4) },
     )
     val threeItems = twoItems + DropdownItem("more", "更多筛选") { DropdownText("更多筛选内容", 4) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ListHeader("一列")
-        Dropdown(listOf(DropdownItem("sorter", "排序") {
-            RadioGroup(Modifier.padding(12.dp), value = sort, onChange = { sort = it as String }) {
-                Space(vertical = true, block = true) {
-                    for (label in listOf("综合排序", "距离最近", "评分最高")) {
-                        Radio(label, Modifier.fillMaxWidth(), value = label)
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("一列", contentPadding = 0.dp) {
+            Dropdown(listOf(DropdownItem("sorter", "排序") {
+                RadioGroup(Modifier.padding(12.dp), value = sort, onChange = { sort = it as String }) {
+                    Space(vertical = true, block = true) {
+                        for (label in listOf("综合排序", "距离最近", "评分最高")) {
+                            Radio(label, Modifier.fillMaxWidth(), value = label)
+                        }
                     }
                 }
-            }
-        }))
-        ListHeader("两列")
-        Dropdown(twoItems)
-        ListHeader("三列")
-        Dropdown(threeItems)
-        ListHeader("自定义arrow")
-        Dropdown(
-            threeItems.map { item ->
-                if (item.key == "bizop") item.copy(arrow = {
-                    Icon(MobileIcon.ArrowDownCircleOutline, size = 9.sp, color = theme.colorIconBase)
-                }) else item
-            },
-            arrow = { Icon(MobileIcon.DownOutline, size = 9.sp, color = theme.colorIconBase) },
-        )
-        ListHeader("点击内部按钮隐藏")
-        Dropdown(
-            listOf(DropdownItem("sorter", "排序") {
-                DropdownText("排序内容", 4)
-                Button(
-                    "确定", type = ButtonType.Primary, block = true,
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                    onPress = imperative::close,
-                )
-            }),
-            state = imperative,
-        )
-        ListHeader("避免自动关闭")
-        Dropdown(
-            listOf(DropdownItem("sorter", "排序") { DropdownText("内容", 4) }),
-            closeOnMaskClick = false,
-            closeOnClickAway = false,
-        )
-        ListHeader("点击外部关闭")
-        Button("外部操作 $outsideTaps", modifier = Modifier.padding(horizontal = 12.dp), onPress = { outsideTaps++ })
+            }))
+        }
+        WebExampleBlock("两列", contentPadding = 0.dp) {
+            Dropdown(twoItems)
+        }
+        WebExampleBlock("三列", contentPadding = 0.dp) {
+            Dropdown(threeItems)
+        }
+        WebExampleBlock("自定义arrow", contentPadding = 0.dp) {
+            Dropdown(
+                threeItems.map { item ->
+                    if (item.key == "bizop") item.copy(arrow = {
+                        Icon(MobileIcon.ArrowDownCircleOutline, size = 9.sp, color = theme.colorIconBase)
+                    }) else item
+                },
+                arrow = { Icon(MobileIcon.DownOutline, size = 9.sp, color = theme.colorIconBase) },
+            )
+        }
+        WebExampleBlock("点击内部按钮隐藏", contentPadding = 0.dp) {
+            Dropdown(
+                listOf(DropdownItem("sorter", "排序") {
+                    DropdownText("排序内容", 4)
+                    Button(
+                        "确定", type = ButtonType.Primary, block = true,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                        onPress = imperative::close,
+                    )
+                }),
+                state = imperative,
+            )
+        }
+        WebExampleBlock("避免自动关闭", contentPadding = 0.dp) {
+            Dropdown(
+                listOf(DropdownItem("sorter", "排序") { DropdownText("内容", 4) }),
+                closeOnMaskClick = false,
+                closeOnClickAway = false,
+            )
+        }
+        WebExampleBlock("点击外部关闭", contentPadding = 0.dp) {
+            Button("外部操作 $outsideTaps", modifier = Modifier.padding(horizontal = 12.dp), onPress = { outsideTaps++ })
+        }
         Dropdown(
             listOf(DropdownItem("sorter", "外部关闭排序") { DropdownText("外部关闭内容", 4) }),
             closeOnMaskClick = false,
@@ -377,48 +373,53 @@ internal fun WebErrorBlockDemo() {
             ErrorBlock(Modifier.weight(1f), fullPage = true)
         }
     } else {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-            ListHeader("全页错误")
-            Button("显示全页错误", onPress = { fullPage = true })
-            ListHeader("四种状态")
-            Space(vertical = true, block = true, verticalGap = 16.dp) {
-                for (status in ErrorBlockStatus.entries) ErrorBlock(status = status)
+        Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+            WebExampleBlock("全页错误") {
+                Button("显示全页错误", onPress = { fullPage = true })
             }
-            ListHeader("自定义")
-            ErrorBlock(
-                imageHeight = 150.dp,
-                image = {
-                    androidx.compose.foundation.Image(
-                        painterResource(Res.drawable.error_custom_empty), null, Modifier.fillMaxHeight(),
-                    )
-                },
-                descriptionContent = {
-                    Row {
-                        Text("Customize ")
-                        Text("Description", style = TextStyle(color = theme.brandPrimary))
-                    }
-                },
-            ) {
-                Button("Create Now", type = ButtonType.Primary)
+            WebExampleBlock("四种状态") {
+                Space(vertical = true, block = true, verticalGap = 16.dp) {
+                    for (status in ErrorBlockStatus.entries) ErrorBlock(status = status)
+                }
             }
-            ListHeader("替换图片")
-            Space(vertical = true, block = true, verticalGap = 16.dp) {
-                ErrorBlock()
-                ErrorBlock(status = ErrorBlockStatus.Empty, image = {
-                    androidx.compose.foundation.Image(
-                        painterResource(Res.drawable.error_alternate_empty), null, Modifier.fillMaxHeight(),
-                    )
-                })
+            WebExampleBlock("自定义") {
+                ErrorBlock(
+                    imageHeight = 150.dp,
+                    image = {
+                        androidx.compose.foundation.Image(
+                            painterResource(Res.drawable.error_custom_empty), null, Modifier.fillMaxHeight(),
+                        )
+                    },
+                    descriptionContent = {
+                        Row {
+                            Text("Customize ")
+                            Text("Description", style = TextStyle(color = theme.brandPrimary))
+                        }
+                    },
+                ) {
+                    Button("Create Now", type = ButtonType.Primary)
+                }
             }
-            ListHeader("使用图标")
-            Space(vertical = true, block = true, verticalGap = 16.dp) {
-                for ((status, icon) in listOf(
-                    ErrorBlockStatus.Default to MobileIcon.FileWrongOutline,
-                    ErrorBlockStatus.Empty to MobileIcon.SearchOutline,
-                )) {
-                    ErrorBlock(status = status, image = {
-                        Icon(icon, size = 48.sp, color = theme.colorTextCaption)
+            WebExampleBlock("替换图片") {
+                Space(vertical = true, block = true, verticalGap = 16.dp) {
+                    ErrorBlock()
+                    ErrorBlock(status = ErrorBlockStatus.Empty, image = {
+                        androidx.compose.foundation.Image(
+                            painterResource(Res.drawable.error_alternate_empty), null, Modifier.fillMaxHeight(),
+                        )
                     })
+                }
+            }
+            WebExampleBlock("使用图标") {
+                Space(vertical = true, block = true, verticalGap = 16.dp) {
+                    for ((status, icon) in listOf(
+                        ErrorBlockStatus.Default to MobileIcon.FileWrongOutline,
+                        ErrorBlockStatus.Empty to MobileIcon.SearchOutline,
+                    )) {
+                        ErrorBlock(status = status, image = {
+                            Icon(icon, size = 48.sp, color = theme.colorTextCaption)
+                        })
+                    }
                 }
             }
         }
@@ -439,16 +440,16 @@ internal fun WebFloatingBubbleDemo() {
             onChange = { variant = it },
         )
         Column(Modifier.align(Alignment.Center).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(when (variant) {
+            WebDemoDescription(when (variant) {
                 "磁吸" -> "在 x 轴、y 轴方向上都允许拖动，并且会自动磁吸到 x 轴方向上最近的一边"
                 "角落" -> "只允许在左下角和右下角"
                 "受控" -> "受控模式"
                 else -> "尝试拖拽和点击一下气泡吧"
-            })
+            }, androidx.compose.ui.text.style.TextAlign.Center)
             if (variant == "受控") {
                 Divider()
-                Text("x: ${controlled.x.value.toInt()}")
-                Text("y: ${controlled.y.value.toInt()}")
+                WebDemoDescription("x: ${controlled.x.value.toInt()}")
+                WebDemoDescription("y: ${controlled.y.value.toInt()}")
             }
         }
         key(variant) {
@@ -490,7 +491,7 @@ internal fun WebFloatingPanelDemo() {
             block = true,
             onChange = { variant = it },
         )
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(theme.fillGrey)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).background(Color(0xFFFAFBFC))) {
             val maxPanel = maxHeight * 0.8f
             val stops = when (variant) {
                 "组合" -> listOf(72.dp, 191.dp, maxPanel)

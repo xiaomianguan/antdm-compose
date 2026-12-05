@@ -47,28 +47,28 @@ fun ActionSheetDemo() {
     val actions = remember {
         listOf(ActionSheetAction("copy", "复制"), ActionSheetAction("edit", "修改"), ActionSheetAction("save", "保存"))
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        ListHeader("基础用法")
-        Space(wrap = true) {
-            Button("最简单的用法", onPress = { example = 0 })
-            Button("取消按钮和额外描述", onPress = { example = 1 })
+    Column(Modifier.fillMaxSize().background(Color(0xFFFAFBFC)).verticalScroll(rememberScrollState())) {
+        WebExampleBlock("基础用法") {
+            Space(wrap = true) {
+                Button("最简单的用法", onPress = { example = 0 })
+                Button("取消按钮和额外描述", onPress = { example = 1 })
+            }
         }
-        ListHeader("选项状态")
-        Button("禁用和危险的选项", onPress = { example = 2 })
-        ListHeader("事件处理")
-        Button("事件处理", onPress = { example = 3 })
-        ListHeader("指令式")
-        Button("显示", onPress = {
-            imperative = ActionSheet.show(
-                actions = actions.take(2).map { action ->
-                    if (action.key == "edit") action.copy(onClick = { imperative?.close() }) else action
-                },
-                onClose = {
-                    imperative = null
-                    Toast.show("动作面板关闭")
-                },
-            )
-        })
+        WebExampleBlock("选项状态") { Button("禁用和危险的选项", onPress = { example = 2 }) }
+        WebExampleBlock("事件处理") { Button("事件处理", onPress = { example = 3 }) }
+        WebExampleBlock("指令式") {
+            Button("显示", onPress = {
+                imperative = ActionSheet.show(
+                    actions = actions.take(2).map { action ->
+                        if (action.key == "edit") action.copy(onClick = { imperative?.close() }) else action
+                    },
+                    onClose = {
+                        imperative = null
+                        Toast.show("动作面板关闭")
+                    },
+                )
+            })
+        }
     }
 
     for (index in 0..3) {

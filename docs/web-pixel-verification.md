@@ -13,6 +13,29 @@ These are comparisons of individual default states, inside the example rather th
 
 These measurements cover one state each. No complete deployed example is marked as a pixel pass. Other states, dark theme, and animation frames still need paired captures.
 
+## Same-device Chrome sweep
+
+On 2026-12-05 the first screen of every deployed component page (78 pages, `<component>-demo1`, plus `error-block-demo-basic`) was captured in Chrome on the A015 and paired with the matching Compose showcase page on the same phone, font and density. The pairs were reviewed side by side. Pages whose demos differ only by random sample data (IndexBar, PullToRefresh, AutoCenter, SafeArea), cycling state (Popover placement, Swiper autoplay) or animation phase (spinners) were treated as matching.
+
+Differences found and fixed in this pass:
+
+| Area | Difference | Fix |
+| --- | --- | --- |
+| Demo layout | ActionSheet, Calendar, CalendarPickerView, Cascader, CheckList, ConfigProvider, Dropdown, Ellipsis, ErrorBlock, NumberKeyboard and PasscodeInput used list-style headings instead of `DemoBlock` | Converted to `WebExampleBlock`, which now also paints the `#fafbfc` page color behind titles and gaps |
+| Ellipsis | Lines broke one CJK character early | A leftover 12dp outer page padding narrowed every block; removed. Line breaks now match Chrome |
+| Calendar | English `2026 - 12` title and weekdays, gray arrows, 5-week grids, rounded week edges | Rewritten from `calendar.tsx`: locale title and marks, link-colored SVG arrows (and link-colored custom nav labels), a fixed 6×7 grid with adjacent-month days, re-tap to clear, page-bounded navigation |
+| Locales | Calendar and Cascader strings were hard-coded zh/en switches | `AntLocale.calendar` and `cascaderPlaceholder` carry upstream values for every bundled locale, including the untranslated English fallbacks |
+| CalendarPickerView | White month headers | `--adm-color-box` headers |
+| DatePicker | `2026年 12月 5日` labels | Web default: plain numbers, zero-padded time fields |
+| CapsuleTabs | Compact pills centered in equal cells | `flex: auto` wrappers: intrinsic width plus an equal share of the free space, pill filling its wrapper |
+| Card | Title pinned next to the icon | `space-between` header with an 8dp minimum gap, title centered between icon and extra |
+| CascaderView | Fixed 324dp height, `Select` placeholder, separators, stretched tab, wrong demo | Auto height (`--height` applies to the options area, 310dp in the Cascader popup), locale placeholder, borderless 45dp rows, left-aligned non-stretched tab, `loading` skeleton, and the six upstream demo blocks |
+| Form | Demo1 was hidden under the 11th tab; inline asterisk; help shown as text; centered labels | Tabs follow upstream documentation order; asterisk overlaid at −0.6em; `labelHelp` icon; #666 labels with 15sp vertical size; top-aligned horizontal rows |
+| PickerView | `--item-height: 2.8rem` rendered as 28dp | 44.8dp (rem = 16px) |
+| Smaller demo fixes | Picker and FloatingBubble descriptions were black, FloatingPanel background white, SwipeAction row missing its arrow, Segmented button wrapped, SafeArea paragraphs spaced | `DemoDescription` styling, `#fafbfc` background, default arrow, baseline flow row, single collapsed text run |
+
+Measured after the fixes: CascaderView rows 120px vs 118px in Chrome; Rate's 32px character stars 56px tall in both; Segmented strip 635px vs 636px. Remaining known differences: the deployed site is a slightly different revision from the pinned source for the Cascader and VirtualInput demos, and Compose demo pages with several upstream demos use a segmented selector where the web shows one demo per page.
+
 ## Web font stack on Android
 
 The A015's system sans-serif is Inter, but the web `--adm-font-family` stack names `roboto` before the generic fallback. Chrome on the same phone therefore renders antd-mobile in Roboto, while Compose used Inter, so every label was wider. `AntTheme.fontFamily` now defaults to the system Roboto file on Android, using its `wght` axis on Android 12+ and static weight files on older releases. iOS and Desktop keep the platform font, which is what the stack resolves to there. Set `fontFamily = FontFamily.Default` to use the OS font.

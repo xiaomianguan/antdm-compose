@@ -1,5 +1,11 @@
 package com.antdm.compose
 
+import androidx.compose.foundation.layout.fillMaxWidth
+
+import androidx.compose.ui.text.style.TextAlign
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -67,33 +73,40 @@ fun CapsuleTabs(
         scroll.animateScrollTo(target)
     }
     Column(modifier.fillMaxWidth().background(theme.fillBase)) {
-        Row(
+        BoxWithConstraints(
             Modifier.fillMaxWidth().sideBorders(theme.borderColorBase, bottom = 1.dp)
-                .scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal)
-                .horizontalScroll(scroll).selectableGroup()
-                .padding(horizontal = 6.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
+                .scrollEdgeFade(scroll, theme.fillBase, 30.dp, Orientation.Horizontal),
         ) {
-            items.forEach { item ->
-                val isSelected = item == current
-                val click = Modifier.selectable(isSelected, enabled = !item.disabled, role = Role.Tab) {
-                    if (!isSelected) {
-                        selected = item.key
-                        onChange(item.key)
+            val viewport = with(LocalDensity.current) { (maxWidth - 12.dp).roundToPx() }
+            FlexAutoRow(
+                viewport,
+                Modifier.horizontalScroll(scroll).selectableGroup().padding(horizontal = 6.dp, vertical = 12.dp),
+            ) {
+                items.forEach { item ->
+                    val isSelected = item == current
+                    val click = Modifier.selectable(isSelected, enabled = !item.disabled, role = Role.Tab) {
+                        if (!isSelected) {
+                            selected = item.key
+                            onChange(item.key)
+                        }
+                    }.alpha(if (item.disabled) 0.5f else 1f)
+                    Box(
+                        Modifier.onPlaced {
+                            if (isSelected) activeCenter = it.positionInParent().x + it.size.width / 2f + inset
+                        }.padding(horizontal = 6.dp),
+                    ) {
+                        Text(
+                            item.title,
+                            click.fillMaxWidth()
+                                .background(if (isSelected) theme.brandPrimary else theme.fillGrey, RoundedCornerShape(20.dp))
+                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                            style = TextStyle(
+                                fontSize = 15.sp, textAlign = TextAlign.Center,
+                                color = if (isSelected) theme.colorTextBaseInverse else theme.colorTextBase,
+                            ),
+                            maxLines = 1,
+                        )
                     }
-                }.alpha(if (item.disabled) 0.5f else 1f)
-                Box(
-                    Modifier.onPlaced {
-                        if (isSelected) activeCenter = it.positionInParent().x + it.size.width / 2f + inset
-                    }.padding(horizontal = 6.dp),
-                ) {
-                    Text(
-                        item.title,
-                        click.background(if (isSelected) theme.brandPrimary else theme.fillGrey, RoundedCornerShape(20.dp))
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        style = TextStyle(fontSize = 15.sp, color = if (isSelected) theme.colorTextBaseInverse else theme.colorTextBase),
-                        maxLines = 1,
-                    )
                 }
             }
         }
@@ -330,3 +343,27 @@ private fun Modifier.sideBarCorners(radius: Dp, color: Color, top: Boolean, bott
             close()
         }, color)
     }
+
+/**
+ * CSS `flex: auto` children in a non-wrapping row: each child starts at its intrinsic width and
+ * receives an equal share of the space left in [viewport]; overflowing rows keep intrinsic widths.
+ */
+@Composable
+internal fun FlexAutoRow(viewport: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val intrinsic = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val free = viewport - intrinsic.sum()
+        val share = if (free > 0 && measurables.isNotEmpty()) free / measurables.size else 0
+        var remainder = if (free > 0 && measurables.isNotEmpty()) free - share * measurables.size else 0
+        val placeables = measurables.mapIndexed { i, m ->
+            val extra = share + if (remainder > 0) { remainder--; 1 } else 0
+            val w = intrinsic[i] + extra
+            m.measure(androidx.compose.ui.unit.Constraints.fixedWidth(w).copy(maxHeight = constraints.maxHeight))
+        }
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        layout(placeables.sumOf { it.width }, height) {
+            var x = 0
+            placeables.forEach { p -> p.placeRelative(x, (height - p.height) / 2); x += p.width }
+        }
+    }
+}

@@ -166,6 +166,12 @@ private fun Modifier.overlayLinesAfter(color: Color, width: Dp, top: Boolean = f
  * @param wrap when false, string children are single-line with ellipsis.
  * @param onPress makes the row tappable and shows a trailing arrow by default.
  */
+/**
+ * Whether [ListItem]s draw their separator (web `--border-inner`). Containers such as
+ * [CascaderView] provide `false`, like upstream's `--border-inner: none`.
+ */
+val LocalListItemBorders = androidx.compose.runtime.compositionLocalOf { true }
+
 @Composable
 fun ListItem(
     modifier: Modifier = Modifier,
@@ -204,7 +210,7 @@ fun ListItem(
                 Modifier
                     .fillMaxWidth()
                     .padding(start = startPadding)
-                    .sideBorders(theme.borderColorBase, top = border)
+                    .let { if (LocalListItemBorders.current) it.sideBorders(theme.borderColorBase, top = border) else it }
                     .alpha(if (disabled) 0.4f else 1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

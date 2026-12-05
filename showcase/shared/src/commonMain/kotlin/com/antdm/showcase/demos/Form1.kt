@@ -374,7 +374,9 @@ fun InputItemDemo() {
 
 @Composable
 fun FormDemo() {
-    val examples = listOf("基础", "监听", "订阅", "静默校验", "值转换", "数组", "标识", "卡片分组", "自定义", "联动", "布局", "焦点")
+    // Upstream documentation order (demo1, demo3, demo5, demo2, validate-only, demo6, normalize,
+    // demo4, use-watch, subscribe, array). The address form is an extra example.
+    val examples = listOf("布局", "卡片分组", "标识", "联动", "静默校验", "焦点", "值转换", "自定义", "监听", "订阅", "数组", "地址")
     var current by remember { mutableStateOf(examples[0]) }
     Column(Modifier.fillMaxSize().imePadding()) {
         listOf(examples.take(6), examples.drop(6)).forEach { row ->
@@ -383,18 +385,18 @@ fun FormDemo() {
         }
         key(current) {
             when (current) {
-                examples[0] -> AddressFormDemo()
-                examples[1] -> LoginFormExample(subscribe = false)
-                examples[2] -> LoginFormExample(subscribe = true)
-                examples[3] -> SilentValidationFormExample()
-                examples[4] -> NormalizedFormExample()
-                examples[5] -> ContactArrayFormExample()
-                examples[6] -> RequiredMarksFormExample()
-                examples[7] -> GroupedCardFormExample()
-                examples[8] -> CustomFieldFormExample()
-                examples[9] -> LinkedFormExample()
-                examples[10] -> MixedLayoutFormExample()
-                else -> FocusReferenceFormExample()
+                "布局" -> MixedLayoutFormExample()
+                "卡片分组" -> GroupedCardFormExample()
+                "标识" -> RequiredMarksFormExample()
+                "联动" -> LinkedFormExample()
+                "静默校验" -> SilentValidationFormExample()
+                "焦点" -> FocusReferenceFormExample()
+                "值转换" -> NormalizedFormExample()
+                "自定义" -> CustomFieldFormExample()
+                "监听" -> LoginFormExample(subscribe = false)
+                "订阅" -> LoginFormExample(subscribe = true)
+                "数组" -> ContactArrayFormExample()
+                else -> AddressFormDemo()
             }
         }
     }

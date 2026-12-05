@@ -308,6 +308,7 @@ class ShowcaseSmokeInstrumentation : Instrumentation() {
                 awaitMissing("这条通知可以关闭")
             }
             withDemo("Form") {
+                clickText("地址") // the address form is now the last tab, after the upstream examples
                 clickText("保存")
                 awaitText("地址不能为空")
                 clickText("重置")

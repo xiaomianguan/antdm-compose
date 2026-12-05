@@ -52,7 +52,7 @@ fun CalendarPickerView(
 ) {
     val today = currentCalendarDate()
     val initialMonth = remember { (value?.start ?: today).monthStart() }
-    val chinese = AntLocale.current.locale.startsWith("zh", ignoreCase = true)
+    val calendarLocale = AntLocale.current.calendar
     val theme = AntTheme.current
     var pending by remember { mutableStateOf<LocalDate?>(null) }
     val first = min ?: minOf(initialMonth, value?.start?.monthStart() ?: initialMonth, max?.monthStart() ?: initialMonth)
@@ -65,8 +65,7 @@ fun CalendarPickerView(
     val initialIndex = monthDistance(firstMonth, target) * 2
     val scroll = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     LaunchedEffect(initialIndex, state?.jumpRevision) { scroll.scrollToItem(initialIndex) }
-    val weekdays = if (chinese) listOf("日", "一", "二", "三", "四", "五", "六")
-        else listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    val weekdays = calendarLocale.marks(mondayFirst = false)
     val selection = if (onSelectionChange == null) pending?.let { it..it } ?: value else value
     val selectable = onSelectionChange != null || onChange != null
     fun select(date: LocalDate) {
@@ -85,7 +84,7 @@ fun CalendarPickerView(
     Column(modifier.fillMaxWidth().background(theme.fillBase)) {
         if (showTitle) {
             Text(
-                title ?: if (chinese) "日期选择" else "Select a date",
+                title ?: calendarLocale.title,
                 Modifier.fillMaxWidth().sideBorders(theme.borderColorBase, bottom = 1.dp).padding(12.dp),
                 style = TextStyle(fontSize = 18.sp, textAlign = TextAlign.Center),
             )
@@ -106,9 +105,8 @@ fun CalendarPickerView(
                 val month = firstMonth.plus(index, DateTimeUnit.MONTH)
                 stickyHeader(key = "title-$month") {
                     Text(
-                        if (chinese) "${month.year}年${month.month.ordinal + 1}月"
-                        else "${month.year} - ${month.month.ordinal + 1}",
-                        Modifier.fillMaxWidth().background(theme.fillBase).padding(horizontal = 20.dp, vertical = 8.dp),
+                        calendarLocale.title(month.year, month.month.ordinal + 1),
+                        Modifier.fillMaxWidth().background(theme.fillGrey).padding(horizontal = 20.dp, vertical = 8.dp),
                         style = TextStyle(fontSize = 18.sp),
                     )
                 }
@@ -136,7 +134,7 @@ fun CalendarPickerView(
                                         Box(cell.then(click)) {
                                             val original: @Composable () -> Unit = {
                                                 PickerDay(
-                                                    status, range, chinese, renderTop, renderLabel, renderDate,
+                                                    status, range, calendarLocale, renderTop, renderLabel, renderDate,
                                                     showTopLabel, showBottomLabel,
                                                 )
                                             }
@@ -160,7 +158,7 @@ private fun monthDistance(first: LocalDate, last: LocalDate): Int =
 private fun PickerDay(
     day: CalendarCellState,
     range: Boolean,
-    chinese: Boolean,
+    calendarLocale: com.antdm.compose.locale.CalendarLocale,
     renderTop: ((LocalDate) -> String?)?,
     renderLabel: ((LocalDate) -> String?)?,
     renderDate: (@Composable (LocalDate) -> Unit)?,
@@ -184,10 +182,10 @@ private fun PickerDay(
     }
     val labelColor = if (edge || !day.enabled) foreground else theme.colorTextCaption
     val top = renderTop?.invoke(day.date) ?: when {
-        range && day.rangeStart && day.rangeEnd -> if (chinese) "开始/结束" else "Start/End"
-        range && day.rangeStart -> if (chinese) "开始" else "Start"
-        range && day.rangeEnd -> if (chinese) "结束" else "End"
-        day.today && !day.selected -> if (chinese) "今日" else "Today"
+        range && day.rangeStart && day.rangeEnd -> calendarLocale.startAndEnd
+        range && day.rangeStart -> calendarLocale.start
+        range && day.rangeEnd -> calendarLocale.end
+        day.today && !day.selected -> calendarLocale.today
         else -> ""
     }
     Column(

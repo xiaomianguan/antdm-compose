@@ -86,7 +86,7 @@ fun Card(
                         onClick?.invoke()
                     })
                     .padding(vertical = headerPadding),
-                horizontalArrangement = Arrangement.spacedBy(headerGap),
+                horizontalArrangement = spaceBetweenWithGap(headerGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon?.invoke()
@@ -94,7 +94,7 @@ fun Card(
                     color = theme.colorTextBase, fontSize = 15.sp, lineHeight = 21.sp,
                     fontWeight = FontWeight.Bold,
                 ).merge(headerStyle)
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f, fill = false)) {
                     ProvideAntTextStyle(style) {
                         if (titleContent != null) titleContent() else if (title != null) Text(title)
                     }
@@ -192,5 +192,29 @@ fun CardFooter(
         else Text(content ?: "", Modifier.weight(1f), style = style)
         if (extraSlot != null) Box(Modifier.weight(1f)) { extraSlot() }
         else if (!extra.isNullOrEmpty()) Text(extra, style = style.copy(textAlign = TextAlign.End))
+    }
+}
+
+/** CSS `justify-content: space-between` combined with a minimum `gap`. */
+internal fun spaceBetweenWithGap(gap: Dp): Arrangement.Horizontal = object : Arrangement.Horizontal {
+    override val spacing: Dp = gap
+
+    override fun androidx.compose.ui.unit.Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        outPositions: IntArray,
+    ) {
+        val n = sizes.size
+        if (n == 0) return
+        val free = totalSize - sizes.sum()
+        val between = if (n > 1) maxOf(gap.roundToPx().toFloat(), free / (n - 1f)) else 0f
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        var x = 0f
+        for (i in 0 until n) {
+            val index = if (rtl) n - 1 - i else i
+            outPositions[index] = if (rtl) totalSize - kotlin.math.round(x).toInt() - sizes[index] else kotlin.math.round(x).toInt()
+            x += sizes[index] + between
+        }
     }
 }
