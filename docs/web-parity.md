@@ -14,7 +14,7 @@ The implementation reference is [Ant Design Mobile](https://ant-design-mobile.an
 | Switch | Web track and thumb dimensions, checked and loading states, 200 ms motion, and asynchronous approval before changing state |
 | New composables | CenterPopup, DotLoading, PageIndicator, Popup, ProgressBar, Segmented, Selector, and Space |
 | ActionSheet and Badge | Web action rows with descriptions, disabled and destructive states, cancellation and imperative dismissal. Standalone and anchored badges with border and positioning options |
-| Calendar | Month state, navigation slots and bounds, date marks, custom date and cell rendering, and single and range selection |
+| Calendar | Locale title and weekday marks, link-colored navigation with page bounds, a fixed 6×7 grid with adjacent-month days, date marks, custom date and cell rendering, and single and range selection with re-tap clearing |
 | Result and Collapse | Web status artwork and Result layout, and a single rotating web chevron per Collapse header |
 
 This is a work in progress. Existing demos in the web catalog can still use earlier implementations. Inclusion in the catalog does not establish API, motion, or visual parity. Compose state, modifiers, insets, and platform navigation cover some features that are DOM APIs upstream.
@@ -32,11 +32,15 @@ NavBar uses the web component’s 45dp height, 12dp side insets, 18sp title, and
 
 See the [verification verdicts for all 168 examples](web-parity-ledger.md). See [paired pixel measurements and catalog coverage](web-pixel-verification.md). See the [deployed example sweep](web-example-sweep.md) for all 168 reference examples and their Compose coverage.
 
+## Verification against the live site
+
+Visual comparisons use the deployed demos opened in Chrome on the same Android phone as the Compose showcase, so both render with the same font, density and system settings. On 2026-12-05 the first screen of all 78 deployed component pages was paired this way and every difference found was fixed. See the [same-device Chrome sweep](web-pixel-verification.md#same-device-chrome-sweep). Earlier crops compared against desktop Firefox and used a different font, so their text-width differences are not comparable.
+
 ## Remaining coverage
 
 - Audit the existing implementations and demos against their individual web pages, especially forms, pickers, dialogs, sheets, toasts, tabs, steppers, swipers, and validation.
 - Expand the initial implementations to cover remaining reference variants and interaction cases.
-- Add a repeatable visual comparison across representative screen sizes and light and dark themes. Android smoke tests check behavior and navigation.
+- Extend the same-device comparison beyond the first screen of each page to lower sections, opened overlays, other screen sizes and the dark theme. Android smoke tests check behavior and navigation.
 
 ## Upstream component inventory
 

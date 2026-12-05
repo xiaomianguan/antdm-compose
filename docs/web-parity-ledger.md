@@ -2,6 +2,10 @@
 
 This run accounts for every deployed reference example on the [77 component pages](https://ant-design-mobile.antgroup.com/components). There are 167 standalone demo IDs and one inline icon gallery. All 168 rendered in the browser at a mobile-width viewport. Android instrumentation opened all 80 Compose catalog entries in four batches. The 21 targeted behavior checks passed. The sample smoke test first reported an unstable accessibility heading bound and passed on retry. These checks cover app flows and selected interactions, and do not assign an all-cases pass to a reference example by themselves.
 
+## Same-device Chrome sweep (2026-12-05)
+
+The first screen of all 78 deployed component pages was captured in Chrome on the A015 and paired with the Compose showcase on the same phone. Text now follows the web font stack (Roboto on Android), which removed most label-width differences. The remaining differences were fixed in the library and showcase. The fixes covered demo-block layout on eleven pages, a rebuilt Calendar, locale Calendar and Cascader strings, CapsuleTabs slot widths, Card headers, CascaderView sizing and rows, Form labels and tab order, DatePicker labels and smaller demo corrections. Both Android smoke suites passed afterwards. Details are in the [pixel verification notes](web-pixel-verification.md#same-device-chrome-sweep). The baseline tables below predate this sweep.
+
 ## Changes after this verification run
 
 The tables below record the baseline. The following implementation and showcase changes are available for a new comparison of the affected examples.
@@ -11,7 +15,7 @@ The tables below record the baseline. The following implementation and showcase 
 | ActionSheet and Popup | Descriptive and disabled actions, danger and bold styles, close handles and callbacks, rounded sheets, stacked popups and centered popups |
 | Badge and Icon | Standalone and anchored badges with border, color, and relative offsets. All 151 web icons, size and color examples, and a searchable gallery with style filters and clipboard actions |
 | Button and NavBar | Centered mixed-size buttons, large block buttons, icon and label, static loading, shape variants, and a subtitle example |
-| Calendar | Controlled and default selections, customizable navigation, separate page bounds, imperative month jumps, and label, date and cell renderers |
+| Calendar | Rebuilt from `calendar.tsx` with locale title and marks, link-colored navigation, a 6×7 grid with adjacent-month days and re-tap clearing. Also controlled and default selections, separate page bounds, imperative month jumps, and label, date and cell renderers |
 | CalendarPicker and CalendarPickerView | Added showcase cases for single and range presets, controlled selection, custom title and confirmation labels, Monday-first weeks, bounds, date decoration, and programmatic jumps. The A015 check passed custom title, custom confirmation text, preselected June 2023, and confirmation dismissal. Implemented vertically scrolling months with sticky month headings, pinned weekdays, and a fixed confirmation footer. On A015, swipes advanced past the initial month while weekday pixels and confirmation bounds stayed fixed. Added clear-on-retap configuration, optional title and date labels, a date disabling predicate, and a repeatable jump-to-today action. Controlled showcase examples retain cleared selections independently. Paired web and Android visuals remain open. |
 | Grid, List and Space | Column spans, list title and description slots, list virtualization and reorder examples, and cross-axis and main-axis alignment |
 | SearchBar and Selector | Imperative search actions and customizable focus/cancel examples. Styled selectors and external option mapping examples |

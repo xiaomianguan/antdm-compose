@@ -31,3 +31,7 @@ adb shell am instrument -w com.antdm.sample.test/com.antdm.sample.SampleSmokeTes
 ```
 
 The component runner opens each demo and exercises representative interactions. The sample runner verifies tab switching, pinned navigation, and opening and closing a demo. Add `-e interactionsOnly true` after `-w` in the component command to run only its interaction checks.
+
+## Paired screenshots with the live site
+
+The component showcase accepts a deep link, so a demo can be opened directly: `adb shell am start -S -W -a android.intent.action.VIEW -d antdshowcase://Calendar com.antdm.showcase.compose`. Open the matching deployed demo in Chrome on the same device, for example `https://ant-design-mobile.antgroup.com/~demos/calendar-demo1`, and capture both with `adb exec-out screencap -p`. Comparing on one device keeps the font, density and system settings identical. Some demo IDs differ from the `-demo1` pattern. Error Block, for example, uses `error-block-demo-basic`. The [example sweep](web-example-sweep.md) lists every ID.

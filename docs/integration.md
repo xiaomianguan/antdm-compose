@@ -77,7 +77,7 @@ fun App() {
 }
 ```
 
-The default locale is Simplified Chinese. Pass a locale to change built-in labels and validation messages. Your app supplies its own screen text.
+The default locale is Simplified Chinese. Pass a locale to change built-in labels and validation messages. Your app supplies its own screen text. The locale also supplies the Calendar title and weekday labels, the calendar picker strings and the Cascader placeholder, using the upstream web values. Locales that upstream translates only partly keep its English fallbacks.
 
 ## Theme a screen or the app
 
@@ -92,5 +92,9 @@ AntProvider(theme = theme, locale = enUS) {
 ```
 
 The theme snippet uses `androidx.compose.ui.graphics.Color` and `com.antdm.compose.theme.AntTheme`. `AppContent()` is your screen content.
+
+### Typography
+
+Text follows the web `--adm-font-family` stack by default. On Android that stack resolves to the system Roboto font, even when the device's own system font is different, which is what Android browsers render. On iOS and Desktop it resolves to the platform system font. Set `AntTheme(fontFamily = FontFamily.Default)` to use the OS font instead, or pass any other `FontFamily`.
 
 See the [Compose Multiplatform publication guide](https://kotlinlang.org/docs/multiplatform/multiplatform-publish-lib-setup.html) and the [Android desugaring guide](https://developer.android.com/studio/write/java8-support) for the underlying Gradle configuration.
