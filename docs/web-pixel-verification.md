@@ -13,6 +13,22 @@ These are comparisons of individual default states, inside the example rather th
 
 These measurements cover one state each. No complete deployed example is marked as a pixel pass. Other states, dark theme, and animation frames still need paired captures.
 
+## Web font stack on Android
+
+The A015's system sans-serif is Inter, but the web `--adm-font-family` stack names `roboto` before the generic fallback. Chrome on the same phone therefore renders antd-mobile in Roboto, while Compose used Inter, so every label was wider. `AntTheme.fontFamily` now defaults to the system Roboto file on Android, using its `wght` axis on Android 12+ and static weight files on older releases. iOS and Desktop keep the platform font, which is what the stack resolves to there. Set `fontFamily = FontFamily.Default` to use the OS font.
+
+Rechecked on 2026-12-05 against the deployed demos in Chrome on the same A015:
+
+| State | Chrome | Compose before | Compose after |
+| --- | --- | --- | --- |
+| Segmented · first basic strip | 636px | 672px | 635px |
+| Segmented · Map/Transit/Satellite | 476px | — | 478px |
+| Segmented · Load more options row | Button inline after the strip, x=521–871 | Button on the next line | Button inline, x=518–869, and wraps after loading more options |
+| Slider · popover body while dragging | 107 × 109px | about 2dp wider than Firefox | 108 × 109px, same arrow profile |
+| Button · semantic row | Warning wraps to a second line | — | Same wrap |
+
+The dynamic Segmented example now uses a baseline-aligned flow row, matching the upstream inline-block layout. Earlier Firefox crops used a desktop font, so their label-width differences are not comparable with these results. The Sample Home SearchBar offset (x=326 vs 330) came only from the Cancel label width against a Firefox font and was not remeasured.
+
 ## Segmented shadow recheck
 
 The selected thumb now uses three shadow layers based on the upstream CSS offsets, spreads, and opacities. On A015, tapping another segment and appending options worked. Against the saved browser crop, the same 256×32 comparison still had 1,795 pixels beyond the tolerance of 16. Mean absolute gray-level error dropped from 12.20 to 12.05. Label width and platform rasterization still differ.

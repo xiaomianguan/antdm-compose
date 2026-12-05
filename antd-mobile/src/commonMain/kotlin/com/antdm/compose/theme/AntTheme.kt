@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,12 @@ data class AntTheme(
     val borderColorThin: Color = Color(0xFFEEEEEE),
 
     // font sizes
+    /**
+     * Text family. Null follows the web `--adm-font-family` stack: Roboto on Android (even when the
+     * OEM system font differs) and the platform system font elsewhere. Use `FontFamily.Default` for
+     * the OS font.
+     */
+    val fontFamily: FontFamily? = null,
     val fontSizeIcontext: TextUnit = 10.sp,
     val fontSizeCaptionSm: TextUnit = 12.sp,
     val fontSizeBase: TextUnit = 13.sp,

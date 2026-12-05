@@ -1,5 +1,7 @@
 package com.antdm.showcase.demos
 
+import androidx.compose.foundation.layout.FlowRow
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.LazyColumn
@@ -575,10 +577,15 @@ internal fun WebSegmentedDemo() {
         }
         WebExampleBlock("禁用状态 2") { Segmented(maps, disabled = true) }
         WebExampleBlock("动态数据") {
-            Space(vertical = true, verticalGap = 10.dp) {
+            // Both are inline-blocks upstream: the button follows the strip on its line (baseline
+            // aligned, 10px top margin) and wraps below once the strip grows.
+            FlowRow {
                 val choices = if (moreLoaded) periods + listOf("Quarterly", "Yearly") else periods
-                Segmented(choices.map { SegmentedOption(it) })
-                Button("Load more options", size = ButtonSize.Mini, disabled = moreLoaded, onPress = { moreLoaded = true })
+                Segmented(choices.map { SegmentedOption(it) }, Modifier.alignByBaseline())
+                Button(
+                    "Load more options", size = ButtonSize.Mini, disabled = moreLoaded, onPress = { moreLoaded = true },
+                    modifier = Modifier.padding(top = 10.dp).alignByBaseline(),
+                )
             }
         }
         val icons = listOf("List" to MobileIcon.UnorderedListOutline, "Kanban" to MobileIcon.AppOutline)

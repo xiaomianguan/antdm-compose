@@ -9,6 +9,13 @@ import androidx.compose.ui.text.PlatformTextStyle
  */
 internal expect val RnPlatformTextStyle: PlatformTextStyle?
 
+/**
+ * The family the web `--adm-font-family` stack resolves to on this platform, or null for the
+ * platform default. The stack names `roboto` before the generic fallback, so Android browsers
+ * use Roboto even where the OEM system font differs.
+ */
+internal expect val WebStackFontFamily: androidx.compose.ui.text.font.FontFamily?
+
 /** Hardware back (Android) — RN's `BackHandler` / `Modal.onRequestClose`. */
 @Composable
 internal expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)

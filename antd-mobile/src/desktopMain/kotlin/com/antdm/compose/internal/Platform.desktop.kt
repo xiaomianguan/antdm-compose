@@ -6,6 +6,8 @@ import java.util.TimeZone
 
 internal actual val RnPlatformTextStyle: PlatformTextStyle? = null
 
+internal actual val WebStackFontFamily: androidx.compose.ui.text.font.FontFamily? = null
+
 @Composable
 internal actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 

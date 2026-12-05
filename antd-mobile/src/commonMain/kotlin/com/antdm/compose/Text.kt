@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.antdm.compose.theme.AntTheme
 import com.antdm.compose.internal.RnPlatformTextStyle
+import com.antdm.compose.internal.WebStackFontFamily
 
 /**
  * Default text color of a bare React Native `<Text>` on Android.
@@ -52,8 +53,11 @@ fun ProvideAntTextStyle(style: TextStyle, content: @Composable () -> Unit) {
 @Composable
 @ReadOnlyComposable
 fun currentTextStyle(style: TextStyle = TextStyle.Default): TextStyle =
-    TextStyle(fontSize = AntTheme.current.fontSizeBase, color = AntTheme.current.colorTextBase)
-        .merge(LocalAntTextStyle.current).merge(style)
+    TextStyle(
+        fontSize = AntTheme.current.fontSizeBase,
+        color = AntTheme.current.colorTextBase,
+        fontFamily = AntTheme.current.fontFamily ?: WebStackFontFamily,
+    ).merge(LocalAntTextStyle.current).merge(style)
 
 /**
  * Themed Compose text with optional single-line ellipsis.
