@@ -158,7 +158,7 @@ fun Button(
     ) {
         Row(
             Modifier.padding(
-                horizontal = horizontal + stroke, vertical = vertical + stroke,
+                horizontal = horizontal + stroke, vertical = (LocalButtonVerticalPadding.current ?: vertical) + stroke,
             ).then(if (isLoading) Modifier.heightIn(min = lineHeight) else Modifier),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -206,6 +206,9 @@ fun Button(
     fill = fill, shape = shape, block = block, loadingText = loadingText,
     onPressAsync = onPressAsync, loadingIcon = loadingIcon,
 ) { Text(text) }
+
+/** A vertical padding that replaces the size's own (the centered Modal's link-style actions use none). */
+internal val LocalButtonVerticalPadding = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.unit.Dp?> { null }
 
 object ButtonDefaults {
     /** Theme-driven press feedback. */

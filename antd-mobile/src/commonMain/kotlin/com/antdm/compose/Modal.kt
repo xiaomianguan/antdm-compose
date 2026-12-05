@@ -288,17 +288,20 @@ private fun CenteredModalBody(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 actions.forEach { action ->
-                    Button(
-                        action.text,
-                        type = if (action.danger) ButtonType.Danger else ButtonType.Primary,
-                        size = if (action.primary) ButtonSize.Large else ButtonSize.Middle,
-                        fill = if (action.primary) ButtonFill.Solid else ButtonFill.None,
-                        block = true,
-                        disabled = action.disabled,
-                        textStyle = TextStyle(fontSize = 18.sp, lineHeight = 25.sp).merge(action.style),
-                        modifier = Modifier.height(if (action.primary) 49.dp else 25.dp),
-                        onPressAsync = { if (action.onPress() && closeOnAction) onClose() },
-                    )
+                    // Link-style actions are a 25 dp text line, without the button's own vertical padding.
+                    androidx.compose.runtime.CompositionLocalProvider(LocalButtonVerticalPadding provides if (action.primary) null else 0.dp) {
+                        Button(
+                            action.text,
+                            type = if (action.danger) ButtonType.Danger else ButtonType.Primary,
+                            size = if (action.primary) ButtonSize.Large else ButtonSize.Middle,
+                            fill = if (action.primary) ButtonFill.Solid else ButtonFill.None,
+                            block = true,
+                            disabled = action.disabled,
+                            textStyle = TextStyle(fontSize = 18.sp, lineHeight = 25.sp).merge(action.style),
+                            modifier = Modifier.height(if (action.primary) 49.dp else 25.dp),
+                            onPressAsync = { if (action.onPress() && closeOnAction) onClose() },
+                        )
+                    }
                 }
             }
         }
