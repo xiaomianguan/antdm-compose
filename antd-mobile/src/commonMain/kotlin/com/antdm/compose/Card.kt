@@ -27,11 +27,15 @@ import androidx.compose.ui.unit.sp
 import com.antdm.compose.internal.sideBorders
 import com.antdm.compose.theme.AntTheme
 
-/** Port of RN `Card`. [full] removes the radius and side borders. */
+/**
+ * Port of RN `Card`. [full] removes the radius and side borders. [footerSpace] is the RN
+ * card's padding under its body (v_spacing_sm, for a `Card.Footer`); 0 for a card without one.
+ */
 @Composable
 fun Card(
     modifier: Modifier = Modifier,
     full: Boolean = false,
+    footerSpace: Dp = AntTheme.current.vSpacingSm,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val theme = AntTheme.current
@@ -44,7 +48,7 @@ fun Card(
             .border(theme.borderWidthMd, theme.borderColorBase, shape)
             .padding(theme.borderWidthMd)
     }
-    Column(modifier.fillMaxWidth().then(m).padding(bottom = theme.vSpacingSm), content = content)
+    Column(modifier.fillMaxWidth().then(m).padding(bottom = footerSpace), content = content)
 }
 
 /** Web card with optional header and body, each with its own click target. */
