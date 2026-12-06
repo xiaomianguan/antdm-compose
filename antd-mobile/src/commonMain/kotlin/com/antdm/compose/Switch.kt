@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -209,7 +210,7 @@ private fun SwitchLoadingIcon() {
     Canvas(Modifier.size(14.dp)) {
         rotate(angle) {
             scale(size.width / 28f, size.height / 28f, pivot = Offset.Zero) {
-                translate(-4f, -4f) { drawPath(path, Color(0xFF1576FE)) }
+                translate(-4f, -4f) { drawPath(path, AntPalette.light.blue[5]) }
             }
         }
     }

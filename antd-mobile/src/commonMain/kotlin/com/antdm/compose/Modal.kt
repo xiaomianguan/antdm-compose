@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -211,7 +212,7 @@ fun Modal(
                             "×",
                             Modifier.align(Alignment.TopStart).clickable(role = Role.Button, onClick = onClose)
                                 .padding(horizontal = theme.hSpacingLg, vertical = theme.vSpacingMd),
-                            style = TextStyle(fontSize = theme.modalFontSizeHeading * 2, color = Color(0xFFBCBCBC)),
+                            style = TextStyle(fontSize = theme.modalFontSizeHeading * 2, color = AntPalette.gray[5]),
                         )
                     }
                 }

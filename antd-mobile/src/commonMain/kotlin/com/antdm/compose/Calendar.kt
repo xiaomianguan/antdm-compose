@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -274,8 +275,8 @@ fun Calendar(
     }
 }
 
-private val CalendarLight = Color(0xFFCCCCCC)
-private val CalendarWeak = Color(0xFF999999)
+private val CalendarLight = AntPalette.gray[5]
+private val CalendarWeak = AntPalette.gray[6]
 
 private fun LocalDate.isBefore(other: LocalDate, unit: DateTimeUnit.DateBased): Boolean =
     if (unit == DateTimeUnit.YEAR) year < other.year else (year * 12 + month.ordinal) < (other.year * 12 + other.month.ordinal)

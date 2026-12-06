@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,9 +56,9 @@ private fun rememberAvatarFallback(): Painter {
         object : Painter() {
             override val intrinsicSize get() = Size(88f, 88f)
             override fun DrawScope.onDraw() {
-                drawRect(Color(0xFFEEEEEE))
+                drawRect(AntPalette.gray[3])
                 scale(this.size.width / 88f, this.size.height / 88f, pivot = Offset.Zero) {
-                    drawPath(fallbackPath, Color(0xFFCCCCCC))
+                    drawPath(fallbackPath, AntPalette.gray[5])
                 }
             }
         }

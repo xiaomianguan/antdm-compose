@@ -49,7 +49,7 @@ fun TextareaItem(
     val limit = maxLength?.takeIf { it > 0 } ?: count.takeIf { it > 0 }
     val hasCount = rows > 1 && count > 0
     val fieldStyle = TextStyle(
-        color = if (error) Color(0xFFFF5500) else theme.colorTextBase,
+        color = if (error) theme.brandError else theme.colorTextBase,
         lineHeight = (1.3f * theme.fontSizeHeading.value).roundToInt().sp,
     ).merge(inputStyle)
     val height = when {

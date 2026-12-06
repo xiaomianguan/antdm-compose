@@ -84,7 +84,7 @@ fun InputItem(
     val style = TextStyle(
         color = when {
             disabled -> theme.colorTextDisabled
-            error -> Color(0xFFFF5500)
+            error -> theme.brandError
             else -> theme.colorTextBase
         },
         textAlign = textAlign,

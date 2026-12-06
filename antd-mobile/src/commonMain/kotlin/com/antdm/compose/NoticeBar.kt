@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,10 +79,10 @@ private fun noticeColors(tone: NoticeBarTone?, foreground: Color, surface: Color
     return when (tone) {
         null -> NoticeColors(foreground, surface, surface)
         NoticeBarTone.Default -> NoticeColors(theme.colorTextBaseInverse, theme.colorTextCaption, theme.colorTextCaption)
-        NoticeBarTone.Success -> NoticeColors(theme.brandSuccess, Color(0xFFD1FFF0), Color(0xFFA8F0D8))
-        NoticeBarTone.Alert -> NoticeColors(theme.brandWarning, Color(0xFFFFF9ED), Color(0xFFFFF3E9))
-        NoticeBarTone.Error -> NoticeColors(Color.White, theme.brandError, Color(0xFFD9281E))
-        NoticeBarTone.Info -> NoticeColors(theme.brandPrimary, Color(0xFFD0E4FF), Color(0xFFBCD8FF))
+        NoticeBarTone.Success -> NoticeColors(theme.brandSuccess, AntPalette.light.green[0], AntPalette.light.green[2])
+        NoticeBarTone.Alert -> NoticeColors(theme.brandWarning, AntPalette.light.gold[0], AntPalette.light.gold[1])
+        NoticeBarTone.Error -> NoticeColors(Color.White, theme.brandError, AntPalette.light.red[6])
+        NoticeBarTone.Info -> NoticeColors(theme.brandPrimary, AntPalette.light.blue[0], AntPalette.light.blue[1])
     }
 }
 

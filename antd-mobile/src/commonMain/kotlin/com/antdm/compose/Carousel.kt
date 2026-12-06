@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -329,7 +330,7 @@ private fun androidx.compose.foundation.layout.BoxScope.CarouselDots(
         Modifier
             .padding(horizontal = theme.hSpacingSm / 2, vertical = theme.vSpacingSm / 2)
             .size(8.dp)
-            .background(if (i == current) dotActiveColor ?: Color(0xFF888888) else dotColor ?: theme.colorIconBase, CircleShape),
+            .background(if (i == current) dotActiveColor ?: AntPalette.gray[6] else dotColor ?: theme.colorIconBase, CircleShape),
     )
     if (vertical) {
         Column(

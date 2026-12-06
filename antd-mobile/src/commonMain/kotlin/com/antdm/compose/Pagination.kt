@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,7 @@ fun Pagination(
                     Box(
                         Modifier.padding(horizontal = theme.hSpacingSm / 2, vertical = theme.vSpacingSm / 2)
                             .size(8.dp)
-                            .background(if (index + 1 == page) Color(0xFF888888) else theme.colorIconBase, CircleShape),
+                            .background(if (index + 1 == page) AntPalette.gray[6] else theme.colorIconBase, CircleShape),
                     )
                 }
             }

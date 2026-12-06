@@ -1,5 +1,6 @@
 package com.antdm.compose
 
+import com.antdm.compose.theme.AntPalette
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -41,7 +42,7 @@ sealed class IndicatorSize(val dp: Dp) {
     class Custom(size: Dp) : IndicatorSize(size)
 }
 
-private val Gray = Color(0xFF808080)
+private val Gray = AntPalette.gray[6]
 
 /**
  * The platform spinner behind RN `<ActivityIndicator>` (Android `ProgressBar`, Material
