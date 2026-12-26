@@ -1,10 +1,10 @@
 [versions]
 agp = "9.4.1"
-kotlin = "2.4.21"
-compose-multiplatform = "1.12.2"
-activity-compose = "1.13.0"
-coil = "3.6.3"
-ktor = "3.6.0"
+kotlin = "2.5.0"
+compose-multiplatform = "1.13.0"
+activity-compose = "1.13.1"
+coil = "3.7.0"
+ktor = "3.6.3"
 coroutines = "1.11.0"
 
 [libraries]
@@ -19,7 +19,7 @@ coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.r
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
-kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0"
+kotlinx-serialization-json = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
 kotlinx-datetime = "org.jetbrains.kotlinx:kotlinx-datetime:0.7.1"
 android-desugar-jdk-libs = "com.android.tools:desugar_jdk_libs:2.1.5"
 

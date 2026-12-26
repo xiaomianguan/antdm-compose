@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.antdm.sample"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.antdm.sample"
         minSdk = 24

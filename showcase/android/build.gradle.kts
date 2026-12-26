@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.antdm.showcase"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "com.antdm.showcase.compose"
         minSdk = 24

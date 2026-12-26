@@ -10,7 +10,7 @@ kotlin {
 
     android {
         namespace = "com.antdm.showcase.shared"
-        compileSdk = 37
+        compileSdk { version = release(37) { minorApiLevel = 2 } }
         minSdk = 24
         androidResources { enable = true }
     }
